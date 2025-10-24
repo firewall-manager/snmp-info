@@ -37,13 +37,12 @@ use SNMP::Info::Layer7;
 @SNMP::Info::Layer7::Neoteris::ISA       = qw/SNMP::Info::Layer7 Exporter/;
 @SNMP::Info::Layer7::Neoteris::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
 %MIBS = (
-    %SNMP::Info::Layer7::MIBS,
-    'PULSESECURE-PSG-MIB' => 'productVersion',
+    %SNMP::Info::Layer7::MIBS, 'PULSESECURE-PSG-MIB' => 'productVersion',
 );
 
 %GLOBALS = (
@@ -65,9 +64,9 @@ sub os_ver {
     my $neoteris = shift;
     my $p_os_ver = $neoteris->pulse_os_ver();
 
-    if (defined $p_os_ver) {
-      chomp ($p_os_ver);
-      return $p_os_ver;
+    if ( defined $p_os_ver ) {
+        chomp($p_os_ver);
+        return $p_os_ver;
     }
     return '';
 }
@@ -81,14 +80,15 @@ sub serial {
 }
 
 sub model {
-    my $neoteris = shift;
-    my $id       = $neoteris->id();
+    my $neoteris     = shift;
+    my $id           = $neoteris->id();
     my $product_name = $neoteris->product_name() || '';
 
-    my $model    = &SNMP::translateObj($id);
-    if ($product_name =~ /^(Ivanti|Pulse) Connect Secure,(\S+)/) {
+    my $model = &SNMP::translateObj($id);
+    if ( $product_name =~ /^(Ivanti|Pulse) Connect Secure,(\S+)/ ) {
         $model = $2;
-    } else {
+    }
+    else {
         $model =~ s/^ive//i;
     }
 

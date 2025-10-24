@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Netscreen
-#
+# SNMP::Info::Layer3::Netscreen - NetScreen防火墙设备SNMP接口模块
+# 本模块提供对NetScreen防火墙设备的SNMP信息获取功能
+# 支持NetScreen防火墙和网络安全设备的网络管理
+
+# 版权信息
 # Copyright (c) 2012 Eric Miller
 # All rights reserved.
 #
@@ -32,45 +35,51 @@ package SNMP::Info::Layer3::Netscreen;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
-use SNMP::Info::IEEE802dot11;
 
+# 导入NetScreen相关的功能模块
+use SNMP::Info::Layer3;          # 基础三层功能
+use SNMP::Info::IEEE802dot11;    # IEEE 802.11无线功能
+
+# 定义继承关系，继承基础三层和IEEE 802.11功能
 @SNMP::Info::Layer3::Netscreen::ISA
     = qw/SNMP::Info::Layer3 SNMP::Info::IEEE802dot11 Exporter/;
 @SNMP::Info::Layer3::Netscreen::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层、IEEE 802.11和NetScreen专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
     %SNMP::Info::IEEE802dot11::MIBS,
-    'NETSCREEN-SMI'           => 'netscreenSetting',
-    'NETSCREEN-PRODUCTS-MIB'  => 'netscreenGeneric',
-    'NETSCREEN-INTERFACE-MIB' => 'nsIfIndex',
-    'NETSCREEN-SET-GEN-MIB'   => 'nsSetGenSwVer',
-    'NETSCREEN-IP-ARP-MIB'    => 'nsIpArpAOD',
+    'NETSCREEN-SMI'           => 'netscreenSetting',    # NetScreen SMI
+    'NETSCREEN-PRODUCTS-MIB'  => 'netscreenGeneric',    # NetScreen产品MIB
+    'NETSCREEN-INTERFACE-MIB' => 'nsIfIndex',           # NetScreen接口MIB
+    'NETSCREEN-SET-GEN-MIB'   => 'nsSetGenSwVer',       # NetScreen设置通用MIB
+    'NETSCREEN-IP-ARP-MIB'    => 'nsIpArpAOD',          # NetScreen IP ARP MIB
 );
 
+# 定义全局变量，合并基础三层、IEEE 802.11和NetScreen专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
     %SNMP::Info::IEEE802dot11::GLOBALS,
-    'os_version' => 'nsSetGenSwVer',
+    'os_version' => 'nsSetGenSwVer',                    # NetScreen操作系统版本
 );
 
+# 定义函数映射，合并基础三层、IEEE 802.11和NetScreen专用函数
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS,
     %SNMP::Info::IEEE802dot11::FUNCS,
 
-    ns_i_index       => 'nsIfIndex',
-    ns_i_name        => 'nsIfName',
-    ns_i_description => 'nsIfDescr',
-    ns_i_mac         => 'nsIfMAC',
-    ns_i_up          => 'nsIfStatus',
-    ns_ip_table      => 'nsIfIp',
-    ns_ip_netmask    => 'nsIfNetmask',
-    bp_index         => 'nsIfInfo',
+    ns_i_index       => 'nsIfIndex',                    # NetScreen接口索引
+    ns_i_name        => 'nsIfName',                     # NetScreen接口名称
+    ns_i_description => 'nsIfDescr',                    # NetScreen接口描述
+    ns_i_mac         => 'nsIfMAC',                      # NetScreen接口MAC地址
+    ns_i_up          => 'nsIfStatus',                   # NetScreen接口状态
+    ns_ip_table      => 'nsIfIp',                       # NetScreen IP表
+    ns_ip_netmask    => 'nsIfNetmask',                  # NetScreen IP子网掩码
+    bp_index         => 'nsIfInfo',                     # NetScreen桥接端口索引
     std_at_paddr     => 'ipNetToMediaPhysAddress',
     ns_at_paddr      => 'nsIpArpMac',
 );
@@ -256,7 +265,7 @@ sub i_lastchange {
     my $netscreen = shift;
 
     my $if_i_lastchange = $netscreen->SUPER::i_lastchange() || {};
-    my $ns_i_map = $netscreen->_nsif_if_map();
+    my $ns_i_map        = $netscreen->_nsif_if_map();
     my %i_lastchange;
 
     foreach my $iid ( keys %$ns_i_map ) {
@@ -290,7 +299,7 @@ sub i_type {
     my $netscreen = shift;
 
     my $if_i_type = $netscreen->SUPER::i_type() || {};
-    my $ns_i_map = $netscreen->_nsif_if_map();
+    my $ns_i_map  = $netscreen->_nsif_if_map();
     my %i_type;
 
     foreach my $iid ( keys %$ns_i_map ) {
@@ -302,7 +311,7 @@ sub i_type {
 sub i_mtu {
     my $netscreen = shift;
 
-    my $i_type = $netscreen->SUPER::i_mtu() || {};
+    my $i_type   = $netscreen->SUPER::i_mtu() || {};
     my $ns_i_map = $netscreen->_nsif_if_map();
     my %i_mtu;
 
@@ -386,7 +395,7 @@ sub ip_table {
 sub ip_netmask {
     my $netscreen = shift;
 
-    my $ip_index = $netscreen->ip_index() || {};
+    my $ip_index   = $netscreen->ip_index() || {};
     my $ns_netmask = $netscreen->ns_ip_netmask();
 
     my %ip_netmask = ();
@@ -438,7 +447,7 @@ sub fw_port {
     my $netscreen = shift;
 
     my $fw_index = $netscreen->fw_index();
-    my $arp_if = $netscreen->nsIpArpIfIdx() || {};
+    my $arp_if   = $netscreen->nsIpArpIfIdx() || {};
 
     my %fw_port;
     foreach my $iid ( keys %$arp_if ) {
@@ -453,7 +462,7 @@ sub i_ssidlist {
     my $netscreen = shift;
 
     my $i_ssidlist = $netscreen->SUPER::i_ssidlist() || {};
-    my $ns_i_map = $netscreen->_if_nsif_map();
+    my $ns_i_map   = $netscreen->_if_nsif_map();
 
     my %i_ssidlist;
     foreach my $iid ( keys %$i_ssidlist ) {
@@ -466,7 +475,7 @@ sub i_80211channel {
     my $netscreen = shift;
 
     my $i_80211channel = $netscreen->SUPER::i_80211channel() || {};
-    my $ns_i_map = $netscreen->_if_nsif_map();
+    my $ns_i_map       = $netscreen->_if_nsif_map();
 
     my %i_80211channel;
     foreach my $iid ( keys %$i_80211channel ) {
@@ -479,7 +488,7 @@ sub at_index {
     my $netscreen = shift;
 
     my $std = $netscreen->ipNetToMediaIfIndex();
-    return $std if (ref {} eq ref $std and scalar keys %$std);
+    return $std if ( ref {} eq ref $std and scalar keys %$std );
 
     return $netscreen->nsIpArpIfIdx();
 }
@@ -488,7 +497,7 @@ sub at_paddr {
     my $netscreen = shift;
 
     my $std = $netscreen->std_at_paddr();
-    return $std if (ref {} eq ref $std and scalar keys %$std);
+    return $std if ( ref {} eq ref $std and scalar keys %$std );
 
     return $netscreen->ns_at_paddr();
 }
@@ -497,7 +506,7 @@ sub at_netaddr {
     my $netscreen = shift;
 
     my $std = $netscreen->ipNetToMediaNetAddress();
-    return $std if (ref {} eq ref $std and scalar keys %$std);
+    return $std if ( ref {} eq ref $std and scalar keys %$std );
 
     return $netscreen->nsIpArpIp();
 }

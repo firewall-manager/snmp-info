@@ -35,62 +35,91 @@ use SNMP::Info::Layer3;
 @SNMP::Info::Layer3::SonicWALL::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::SonicWALL::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer3::MIBS,
-    'SNWL-COMMON-MIB' => 'snwlCommonModule',
-);
+%MIBS
+    = ( %SNMP::Info::Layer3::MIBS, 'SNWL-COMMON-MIB' => 'snwlCommonModule', );
 
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
+
     #From SNWL-COMMON-MIB
     'sw_model'    => 'snwlSysModel',
     'sw_serial'   => 'snwlSysSerialNumber',
     'sw_firmware' => 'snwlSysFirmwareVersion',
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
+# 获取SonicWALL设备的厂商信息
+# 返回固定的SonicWALL厂商标识
 sub vendor {
     return 'sonicwall';
 }
 
+# 获取SonicWALL设备的操作系统信息
+# 从固件版本中识别操作系统类型（增强版或标准版）
 sub os {
-        my $sonicos = shift;
-        my $swos = $sonicos->sw_firmware();
-        if ($swos =~ /Enhanced/) {
-            return 'sonicos enhanced';
-        }
-        return 'sonicos standard';
+    my $sonicos = shift;
+
+    # 获取固件版本信息
+    # sw_firmware: SonicWALL固件版本
+    my $swos = $sonicos->sw_firmware();
+
+    # 检查是否为增强版操作系统
+    # Enhanced版本提供更多功能
+    if ( $swos =~ /Enhanced/ ) {
+        return 'sonicos enhanced';
+    }
+
+    # 默认为标准版操作系统
+    return 'sonicos standard';
 }
 
+# 获取SonicWALL设备的操作系统版本
+# 从固件版本字符串中提取版本号
 sub os_ver {
     my $sonicosver = shift;
-        my $osver = $sonicosver->sw_firmware();
-        if ( $osver =~ /\S+\s\S+\s(\S+)/) {
-            return $1
-        }
+
+    # 获取固件版本信息
+    my $osver = $sonicosver->sw_firmware();
+
+    # 从固件版本字符串中提取版本号
+    # 格式通常为："产品名称 版本类型 版本号"
+    # 例如："SonicOS Enhanced 6.5.4.0" -> "6.5.4.0"
+    if ( $osver =~ /\S+\s\S+\s(\S+)/ ) {
+        return $1;
+    }
 }
 
+# 获取SonicWALL设备的序列号
+# 从SonicWALL专用MIB中获取设备序列号
 sub serial {
-        my $sw = shift;
-        my $serial = $sw->sw_serial();
-        return $serial;
+    my $sw = shift;
+
+    # 获取SonicWALL序列号
+    # sw_serial: SonicWALL系统序列号
+    my $serial = $sw->sw_serial();
+
+    # 返回序列号
+    return $serial;
 }
 
+# 获取SonicWALL设备的型号信息
+# 从SonicWALL专用MIB中获取设备型号
 sub model {
-        my $swmodel = shift;
-        my $model = $swmodel->sw_model();
-        return $model;
+    my $swmodel = shift;
+
+    # 获取SonicWALL型号
+    # sw_model: SonicWALL系统型号
+    my $model = $swmodel->sw_model();
+
+    # 返回型号信息
+    return $model;
 }
 
 1;

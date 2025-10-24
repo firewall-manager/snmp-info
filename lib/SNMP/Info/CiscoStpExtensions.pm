@@ -28,240 +28,271 @@
 
 package SNMP::Info::CiscoStpExtensions;
 
+# Cisco STP扩展模块 - 提供对CISCO-STP-EXTENSIONS-MIB的SNMP接口
+# 用于获取Cisco设备的生成树协议扩展信息，包括MST、RootGuard、LoopGuard等
+
 use strict;
 use warnings;
 use Exporter;
 use SNMP::Info;
 use SNMP::Info::Bridge;
 
-our ($VERSION, $DEBUG, %MIBS, %FUNCS, %GLOBALS, %MUNGE, %PORTSTAT, $INIT);
+our ( $VERSION, $DEBUG, %MIBS, %FUNCS, %GLOBALS, %MUNGE, %PORTSTAT, $INIT );
 
 $VERSION = '3.974000';
 
-@SNMP::Info::CiscoStpExtensions::ISA = qw/SNMP::Info::Bridge SNMP::Info Exporter/;
+@SNMP::Info::CiscoStpExtensions::ISA
+    = qw/SNMP::Info::Bridge SNMP::Info Exporter/;
 @SNMP::Info::CiscoStpExtensions::EXPORT_OK = qw//;
 
-%MIBS    = (
-            %SNMP::Info::Bridge::MIBS,
-            'CISCO-STP-EXTENSIONS-MIB' => 'stpxSpanningTreeType',
-           );
+# MIB模块定义 - Cisco STP扩展相关的MIB模块
+%MIBS = (
+    %SNMP::Info::Bridge::MIBS,                               # 基础网桥MIB
+    'CISCO-STP-EXTENSIONS-MIB' => 'stpxSpanningTreeType',    # Cisco STP扩展MIB
+);
 
+# 全局变量定义 - Cisco STP扩展的全局SNMP对象
 %GLOBALS = (
-            %SNMP::Info::Bridge::GLOBALS,
-            'stpx_mst_config_digest' => 'stpxSMSTConfigDigest',
-            'stpx_mst_region_name'   => 'stpxMSTRegionName',
-            'stpx_mst_region_rev'    => 'stpxSMSTRegionRevision',
-            'stpx_stp_type'          => 'stpxSpanningTreeType',
-            'stpx_bpduguard_enable'  => 'stpxFastStartBpduGuardEnable',
-            'stpx_bpdufilter_enable' => 'stpxFastStartBpduFilterEnable',
-            'stpx_faststart_default' => 'stpxFastStartGlobalDefaultMode',
-           );
+    %SNMP::Info::Bridge::GLOBALS,                                  # 基础网桥全局变量
+    'stpx_mst_config_digest' => 'stpxSMSTConfigDigest',            # MST配置摘要
+    'stpx_mst_region_name'   => 'stpxMSTRegionName',               # MST区域名称
+    'stpx_mst_region_rev'    => 'stpxSMSTRegionRevision',          # MST区域修订版本
+    'stpx_stp_type'          => 'stpxSpanningTreeType',            # STP类型
+    'stpx_bpduguard_enable'  => 'stpxFastStartBpduGuardEnable',    # BPDU守护启用
+    'stpx_bpdufilter_enable' => 'stpxFastStartBpduFilterEnable',   # BPDU过滤启用
+    'stpx_faststart_default' => 'stpxFastStartGlobalDefaultMode',  # 快速启动默认模式
+);
 
-%FUNCS   = (
-            %SNMP::Info::Bridge::FUNCS,
-            'stpx_rootguard_enabled'      => 'stpxRootGuardConfigEnabled',
-            'stpx_loopguard_enabled'      => 'stpxLoopGuardConfigEnabled',
-            'stpx_faststart_enabled'      => 'stpxFastStartPortEnable',
-            'stpx_faststart_operational'  => 'stpxFastStartPortMode',
-            'stpx_port_bpduguard_mode'    => 'stpxFastStartPortBpduGuardMode',
-            'stpx_port_bpdufilter_mode'   => 'stpxFastStartPortBpduFilterMode',
-            'stpx_smst_root'              => 'stpxSMSTInstanceCISTRegionalRoot',
-            'stpx_smst_vlans_mapped_1k2k' => 'stpxSMSTInstanceVlansMapped1k2k',
-            'stpx_smst_vlans_mapped_3k4k' => 'stpxSMSTInstanceVlansMapped3k4k',
-           );
+# 功能函数定义 - Cisco STP扩展相关的SNMP查询函数
+%FUNCS = (
+    %SNMP::Info::Bridge::FUNCS,                                    # 基础网桥功能函数
+    'stpx_rootguard_enabled' => 'stpxRootGuardConfigEnabled',  # RootGuard启用状态
+    'stpx_loopguard_enabled' => 'stpxLoopGuardConfigEnabled',  # LoopGuard启用状态
+    'stpx_faststart_enabled' => 'stpxFastStartPortEnable',     # 快速启动启用状态
+    'stpx_faststart_operational' => 'stpxFastStartPortMode',    # 快速启动操作模式
+    'stpx_port_bpduguard_mode'   =>
+        'stpxFastStartPortBpduGuardMode',                       # 端口BPDU守护模式
+    'stpx_port_bpdufilter_mode' =>
+        'stpxFastStartPortBpduFilterMode',                      # 端口BPDU过滤模式
+    'stpx_smst_root' => 'stpxSMSTInstanceCISTRegionalRoot',    # SMST实例CIST区域根
+    'stpx_smst_vlans_mapped_1k2k' =>
+        'stpxSMSTInstanceVlansMapped1k2k',    # SMST VLAN映射1k-2k
+    'stpx_smst_vlans_mapped_3k4k' =>
+        'stpxSMSTInstanceVlansMapped3k4k',    # SMST VLAN映射3k-4k
+);
 
-%MUNGE   = (
-            %SNMP::Info::Bridge::MUNGE,
-           'stpx_mst_config_digest'      => \&SNMP::Info::CiscoStpExtensions::oct2str,
-           );
+# 数据转换函数定义 - Cisco STP扩展的数据格式化函数
+%MUNGE = (
+    %SNMP::Info::Bridge::MUNGE,                       # 基础网桥数据转换函数
+    'stpx_mst_config_digest' =>
+        \&SNMP::Info::CiscoStpExtensions::oct2str,    # MST配置摘要转换
+);
 
-
-# Report version of STP via standard method
+# STP版本获取方法 - 通过标准方法报告STP版本
 sub stp_ver {
-     my $self = shift;
-     my $stp_ver = $self->SUPER::stp_ver();
-     if ( !defined($stp_ver) || $stp_ver eq 'unknown' ){
-         if ( defined $self->stpx_stp_type() ){
-             $stp_ver = $self->stpx_stp_type();
-         }
-     }
-     return $stp_ver;
+    my $self    = shift;                              # STP扩展对象
+    my $stp_ver = $self->SUPER::stp_ver();            # 调用父类方法获取STP版本
+    if ( !defined($stp_ver) || $stp_ver eq 'unknown' ) {
+        if ( defined $self->stpx_stp_type() ) {
+            $stp_ver = $self->stpx_stp_type();        # 使用Cisco STP类型
+        }
+    }
+    return $stp_ver;
 }
 
+# MST配置摘要获取方法 - 获取多生成树配置摘要
 sub mst_config_digest {
-    my $self = shift;
-    return $self->stpx_mst_config_digest;
+    my $self = shift;                        # STP扩展对象
+    return $self->stpx_mst_config_digest;    # 返回MST配置摘要
 }
 
+# MST区域名称获取方法 - 获取多生成树区域名称
 sub mst_region_name {
-    my $self = shift;
-    return $self->stpx_mst_region_name;
+    my $self = shift;                        # STP扩展对象
+    return $self->stpx_mst_region_name;      # 返回MST区域名称
 }
 
+# MST区域修订版本获取方法 - 获取多生成树区域修订版本
 sub mst_region_rev {
-    my $self = shift;
-    return $self->stpx_mst_region_rev;
+    my $self = shift;                        # STP扩展对象
+    return $self->stpx_mst_region_rev;       # 返回MST区域修订版本
 }
 
-
+# MST VLAN到实例映射方法 - 获取VLAN到MST实例的映射关系
 sub mst_vlan2instance {
-    my $self = shift;
+    my $self = shift;                        # STP扩展对象
 
-    # Get MST vlan-to-instance mapping
-    my $m1k2k = $self->stpx_smst_vlans_mapped_1k2k;
-    my $m3k4k = $self->stpx_smst_vlans_mapped_3k4k;
+    # 获取MST VLAN到实例映射
+    my $m1k2k = $self->stpx_smst_vlans_mapped_1k2k;    # 1k-2k VLAN映射
+    my $m3k4k = $self->stpx_smst_vlans_mapped_3k4k;    # 3k-4k VLAN映射
 
-    # Get list of VLANs
-    my $vlan_membership = $self->i_vlan_membership;
+    # 获取VLAN列表
+    my $vlan_membership = $self->i_vlan_membership;    # VLAN成员关系
     my @vlans;
-    foreach my $iid ( keys %$vlan_membership ){
-        if ( my $vm = $vlan_membership->{$iid} ){
-            foreach my $vid ( @$vm ){
-                push @vlans, $vid;
+    foreach my $iid ( keys %$vlan_membership ) {
+        if ( my $vm = $vlan_membership->{$iid} ) {
+            foreach my $vid (@$vm) {
+                push @vlans, $vid;    # 收集所有VLAN ID
             }
         }
     }
     my %res;
-    foreach my $vlan ( @vlans ){
-        if ( $vlan < 2048 ){
-            foreach my $inst ( keys %$m1k2k ){
+    foreach my $vlan (@vlans) {
+        if ( $vlan < 2048 ) {
+
+            # 处理1k-2k范围的VLAN
+            foreach my $inst ( keys %$m1k2k ) {
                 my $list = $m1k2k->{$inst};
-                my $vlanlist = [split(//, unpack("B*", $list))];
-                if ( @$vlanlist[$vlan] ){
-                    $res{$vlan} = $inst;
+                my $vlanlist
+                    = [ split( //, unpack( "B*", $list ) ) ];    # 解包二进制数据
+                if ( @$vlanlist[$vlan] ) {
+                    $res{$vlan} = $inst;    # 设置VLAN到实例的映射
                     last;
                 }
             }
-        }else{
-            foreach my $inst ( keys %$m3k4k ){
+        }
+        else {
+            # 处理3k-4k范围的VLAN
+            foreach my $inst ( keys %$m3k4k ) {
                 my $list = $m3k4k->{$inst};
-                my $vlanlist = [split(//, unpack("B*", $list))];
-                if ( @$vlanlist[$vlan-2048] ){
-                    $res{$vlan} = $inst;
+                my $vlanlist
+                    = [ split( //, unpack( "B*", $list ) ) ];    # 解包二进制数据
+                if ( @$vlanlist[ $vlan - 2048 ] ) {
+                    $res{$vlan} = $inst;    # 设置VLAN到实例的映射
                     last;
                 }
             }
         }
     }
-    return \%res;
+    return \%res;    # 返回VLAN到实例的映射哈希
 }
 
+# 接口RootGuard启用状态方法 - 获取接口的RootGuard启用状态
 sub i_rootguard_enabled {
-    my $self    = shift;
-    my $partial = shift;
+    my $self    = shift;    # STP扩展对象
+    my $partial = shift;    # 部分查询标志
 
-    my $rg_enabled = $self->stpx_rootguard_enabled();
-    my $bp_index   = $self->bp_index($partial);
+    my $rg_enabled = $self->stpx_rootguard_enabled();    # 获取RootGuard启用状态
+    my $bp_index   = $self->bp_index($partial);          # 获取网桥端口索引
 
     my %res;
-    foreach my $index ( keys %$rg_enabled ){
-        my $enabled = $rg_enabled->{$index};
-        my $iid     = $bp_index->{$index};
+    foreach my $index ( keys %$rg_enabled ) {
+        my $enabled = $rg_enabled->{$index};    # 获取启用状态
+        my $iid     = $bp_index->{$index};      # 获取接口索引
         next unless defined $iid;
         next unless defined $enabled;
-        $res{$iid} = $enabled;
+        $res{$iid} = $enabled;                  # 设置接口的RootGuard状态
     }
-    return \%res;
+    return \%res;                               # 返回接口RootGuard状态哈希
 }
 
+# 接口LoopGuard启用状态方法 - 获取接口的LoopGuard启用状态
 sub i_loopguard_enabled {
-    my $self    = shift;
-    my $partial = shift;
+    my $self    = shift;                        # STP扩展对象
+    my $partial = shift;                        # 部分查询标志
 
-    my $lg_enabled = $self->stpx_loopguard_enabled();
-    my $bp_index   = $self->bp_index($partial);
+    my $lg_enabled = $self->stpx_loopguard_enabled();    # 获取LoopGuard启用状态
+    my $bp_index   = $self->bp_index($partial);          # 获取网桥端口索引
 
     my %res;
-    foreach my $index ( keys %$lg_enabled ){
-        my $enabled = $lg_enabled->{$index};
-        my $iid     = $bp_index->{$index};
+    foreach my $index ( keys %$lg_enabled ) {
+        my $enabled = $lg_enabled->{$index};    # 获取启用状态
+        my $iid     = $bp_index->{$index};      # 获取接口索引
         next unless defined $iid;
         next unless defined $enabled;
-        $res{$iid} = $enabled;
+        $res{$iid} = $enabled;                  # 设置接口的LoopGuard状态
     }
-    return \%res;
+    return \%res;                               # 返回接口LoopGuard状态哈希
 }
 
+# 接口BPDU守护启用状态方法 - 获取接口的BPDU守护启用状态
 sub i_bpduguard_enabled {
-    my $self    = shift;
-    my $partial = shift;
+    my $self    = shift;                        # STP扩展对象
+    my $partial = shift;                        # 部分查询标志
 
-    my $bpdugm_default = $self->stpx_bpduguard_enable();
-    my $bp_index       = $self->bp_index($partial);
-    my $bpdugm         = $self->stpx_port_bpduguard_mode();
+    my $bpdugm_default = $self->stpx_bpduguard_enable();       # 获取BPDU守护默认状态
+    my $bp_index       = $self->bp_index($partial);            # 获取网桥端口索引
+    my $bpdugm         = $self->stpx_port_bpduguard_mode();    # 获取端口BPDU守护模式
 
     my %res;
-    foreach my $index ( keys %$bpdugm ){
-        my $mode = $bpdugm->{$index};
-        my $iid  = $bp_index->{$index};
+    foreach my $index ( keys %$bpdugm ) {
+        my $mode = $bpdugm->{$index};                          # 获取端口模式
+        my $iid  = $bp_index->{$index};                        # 获取接口索引
         next unless defined $iid;
         next unless defined $mode;
-        if ( $mode eq 'default' ){
-            $res{$iid} =  $bpdugm_default;
-        }else{
-            $res{$iid} = $mode;
+        if ( $mode eq 'default' ) {
+            $res{$iid} = $bpdugm_default;                      # 使用默认状态
+        }
+        else {
+            $res{$iid} = $mode;                                # 使用端口特定模式
         }
     }
-    return \%res;
+    return \%res;    # 返回接口BPDU守护状态哈希
 }
 
+# 接口BPDU过滤启用状态方法 - 获取接口的BPDU过滤启用状态
 sub i_bpdufilter_enabled {
-    my $self    = shift;
-    my $partial = shift;
+    my $self    = shift;    # STP扩展对象
+    my $partial = shift;    # 部分查询标志
 
-    my $bpdufm_default = $self->stpx_bpdufilter_enable();
-    my $bp_index       = $self->bp_index($partial);
-    my $bpdufm         = $self->stpx_port_bpdufilter_mode();
+    my $bpdufm_default = $self->stpx_bpdufilter_enable();       # 获取BPDU过滤默认状态
+    my $bp_index       = $self->bp_index($partial);             # 获取网桥端口索引
+    my $bpdufm         = $self->stpx_port_bpdufilter_mode();    # 获取端口BPDU过滤模式
 
     my %res;
-    foreach my $index ( keys %$bpdufm ){
-        my $mode = $bpdufm->{$index};
-        my $iid  = $bp_index->{$index};
+    foreach my $index ( keys %$bpdufm ) {
+        my $mode = $bpdufm->{$index};                           # 获取端口模式
+        my $iid  = $bp_index->{$index};                         # 获取接口索引
         next unless defined $iid;
         next unless defined $mode;
-        if ( $mode eq 'default' ){
-            $res{$iid} =  $bpdufm_default;
-        }else{
-            $res{$iid} = $mode;
+        if ( $mode eq 'default' ) {
+            $res{$iid} = $bpdufm_default;                       # 使用默认状态
+        }
+        else {
+            $res{$iid} = $mode;                                 # 使用端口特定模式
         }
     }
-    return \%res;
+    return \%res;    # 返回接口BPDU过滤状态哈希
 }
 
+# 接口快速启动启用状态方法 - 获取接口的快速启动（PortFast）启用状态
 sub i_faststart_enabled {
-    my $self    = shift;
-    my $partial = shift;
+    my $self    = shift;    # STP扩展对象
+    my $partial = shift;    # 部分查询标志
 
-    my $faststart_default = $self->stpx_faststart_default();
-    my $bp_index          = $self->bp_index($partial);
-    my $faststart         = $self->stpx_faststart_enabled();
-    my $faststart_oper    = $self->stpx_faststart_operational();
+    my $faststart_default = $self->stpx_faststart_default();      # 获取快速启动默认状态
+    my $bp_index          = $self->bp_index($partial);            # 获取网桥端口索引
+    my $faststart         = $self->stpx_faststart_enabled();      # 获取快速启动启用状态
+    my $faststart_oper    = $self->stpx_faststart_operational();  # 获取快速启动操作状态
 
     my %res;
-    # stpxFastStartPortEnable is deprecated in favour of stpxFastStartPortMode
-    # see https://github.com/netdisco/netdisco/issues/12
-    foreach my $index ( keys %$faststart, keys %$faststart_oper ){
-        my $mode = $faststart_oper->{$index} || $faststart->{$index};
-        my $iid  = $bp_index->{$index};
+
+    # stpxFastStartPortEnable已被弃用，推荐使用stpxFastStartPortMode
+    # 参见 https://github.com/netdisco/netdisco/issues/12
+    foreach my $index ( keys %$faststart, keys %$faststart_oper ) {
+        my $mode
+            = $faststart_oper->{$index} || $faststart->{$index};    # 优先使用操作状态
+        my $iid = $bp_index->{$index};                              # 获取接口索引
         next unless defined $iid;
         next unless defined $mode;
-        if ( $mode eq 'default' ){
-            $res{$iid} =  $faststart_default;
-        }else{
-            $res{$iid} = $mode;
+        if ( $mode eq 'default' ) {
+            $res{$iid} = $faststart_default;                        # 使用默认状态
         }
-        $res{$iid} = 'enable'  if $res{$iid} eq 'true';
-        $res{$iid} = 'disable' if $res{$iid} eq 'false';
-        $res{$iid} = 1 if $res{$iid} =~ m/enable/i; # enableForTrunk
-        $res{$iid} = 0 if $res{$iid} eq 'disable';
+        else {
+            $res{$iid} = $mode;                                     # 使用端口特定模式
+        }
+        $res{$iid} = 'enable'  if $res{$iid} eq 'true';             # 转换布尔值
+        $res{$iid} = 'disable' if $res{$iid} eq 'false';            # 转换布尔值
+        $res{$iid} = 1 if $res{$iid} =~ m/enable/i;    # 启用（包括enableForTrunk）
+        $res{$iid} = 0 if $res{$iid} eq 'disable';     # 禁用
     }
-    return \%res;
+    return \%res;                                      # 返回接口快速启动状态哈希
 }
 
-
+# 八进制转字符串方法 - 将八进制数据转换为十六进制字符串
 sub oct2str {
-    my ($v) = @_;
-    return sprintf('%s', unpack('H*', $v));
+    my ($v) = @_;                                      # 输入八进制数据
+    return sprintf( '%s', unpack( 'H*', $v ) );        # 解包为十六进制字符串
 }
 
 1;

@@ -29,6 +29,9 @@
 
 package SNMP::Info::AdslLine;
 
+# ADSL线路模块 - 提供对ADSL-LINE-MIB的SNMP接口
+# 用于获取ADSL接口的线路信息和统计数据
+
 use strict;
 use warnings;
 use Exporter;
@@ -37,26 +40,30 @@ use SNMP::Info;
 @SNMP::Info::AdslLine::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::AdslLine::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# MIB文件定义 - 使用ADSL-LINE-MIB获取ADSL线路信息
 %MIBS = ( 'ADSL-LINE-MIB' => 'adslLineType' );
 
+# 全局变量定义 - ADSL线路的全局SNMP对象
 %GLOBALS = ();
 
+# 功能函数定义 - ADSL线路相关的SNMP查询函数
 %FUNCS = (
-    # ADSL-LINE-MIB::adslAtucChanTable
-    'adsl_atuc_interleave_delay'    => 'adslAtucChanInterleaveDelay',
-    'adsl_atuc_curr_tx_rate'        => 'adslAtucChanCurrTxRate',
-    'adsl_atuc_prev_tx_rate'        => 'adslAtucChanPrevTxRate',
-    'adsl_atuc_crc_block_len'       => 'adslAtucChanCrcBlockLength',
 
-    # ADSL-LINE-MIB::adslAturChanTable
-    'adsl_atur_interleave_delay'    => 'adslAturChanInterleaveDelay',
-    'adsl_atur_curr_tx_rate'        => 'adslAturChanCurrTxRate',
-    'adsl_atur_prev_tx_rate'        => 'adslAturChanPrevTxRate',
-    'adsl_atur_crc_block_len'       => 'adslAturChanCrcBlockLength',
+    # ADSL-LINE-MIB::adslAtucChanTable - ATUC（ADSL终端单元-中心局）通道表
+    'adsl_atuc_interleave_delay' => 'adslAtucChanInterleaveDelay',  # ATUC交织延迟
+    'adsl_atuc_curr_tx_rate'  => 'adslAtucChanCurrTxRate',       # ATUC当前发送速率
+    'adsl_atuc_prev_tx_rate'  => 'adslAtucChanPrevTxRate',       # ATUC前一次发送速率
+    'adsl_atuc_crc_block_len' => 'adslAtucChanCrcBlockLength',   # ATUC CRC块长度
+
+    # ADSL-LINE-MIB::adslAturChanTable - ATUR（ADSL终端单元-远程）通道表
+    'adsl_atur_interleave_delay' => 'adslAturChanInterleaveDelay',  # ATUR交织延迟
+    'adsl_atur_curr_tx_rate'  => 'adslAturChanCurrTxRate',       # ATUR当前发送速率
+    'adsl_atur_prev_tx_rate'  => 'adslAturChanPrevTxRate',       # ATUR前一次发送速率
+    'adsl_atur_crc_block_len' => 'adslAturChanCrcBlockLength',   # ATUR CRC块长度
 );
 
 %MUNGE = ();

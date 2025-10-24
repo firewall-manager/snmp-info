@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Timetra
-#
+# SNMP::Info::Layer3::Timetra - Timetra网络设备SNMP接口模块
+# 本模块提供对Timetra网络设备的SNMP信息获取功能
+# 支持Timetra交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2008 Bill Fenner
 #
 # Redistribution and use in source and binary forms, with or without
@@ -31,46 +34,52 @@ package SNMP::Info::Layer3::Timetra;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
-use SNMP::Info::Aggregate;
 
+# 导入Timetra相关的功能模块
+use SNMP::Info::Layer3;       # 基础三层功能
+use SNMP::Info::Aggregate;    # 聚合功能
+
+# 定义继承关系，继承聚合和基础三层功能
 @SNMP::Info::Layer3::Timetra::ISA
     = qw/SNMP::Info::Aggregate SNMP::Info::Layer3
     Exporter/;
 @SNMP::Info::Layer3::Timetra::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层、聚合和Timetra专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
     %SNMP::Info::Aggregate::MIBS,
-    'TIMETRA-GLOBAL-MIB'  => 'timetraReg',
-    'TIMETRA-LLDP-MIB'    => 'tmnxLldpAdminStatus',
-    'TIMETRA-PORT-MIB'    => 'tmnxPortEtherDuplex',
-    'TIMETRA-CHASSIS-MIB' => 'tmnxChassisFanOperStatus',
+    'TIMETRA-GLOBAL-MIB'  => 'timetraReg',                  # Timetra全局MIB
+    'TIMETRA-LLDP-MIB'    => 'tmnxLldpAdminStatus',         # Timetra LLDP MIB
+    'TIMETRA-PORT-MIB'    => 'tmnxPortEtherDuplex',         # Timetra端口MIB
+    'TIMETRA-CHASSIS-MIB' => 'tmnxChassisFanOperStatus',    # Timetra机箱MIB
 );
 
+# 定义全局变量，合并基础三层全局变量
 %GLOBALS = ( %SNMP::Info::Layer3::GLOBALS, );
 
+# 定义函数映射，合并基础三层函数和Timetra专用函数
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS,
 
-    # For some reason LLDP-MIB::lldpLocManAddrTable is populated
-    # but LLDP-MIB::lldpRemTable is not and we need to use the
-    # proprietary TIMETRA-LLDP-MIB Note: these tables are
-    # indexed differently than LLDP-MIB
+    # 由于某种原因，LLDP-MIB::lldpLocManAddrTable被填充
+    # 但LLDP-MIB::lldpRemTable没有被填充，我们需要使用
+    # 专有的TIMETRA-LLDP-MIB。注意：这些表的索引方式与LLDP-MIB不同
     # TIMETRA-LLDP-MIB::tmnxLldpRemTable
-    'lldp_rem_id_type'  => 'tmnxLldpRemChassisIdSubtype',
-    'lldp_rem_id'       => 'tmnxLldpRemChassisId',
-    'lldp_rem_pid_type' => 'tmnxLldpRemPortIdSubtype',
-    'lldp_rem_pid'      => 'tmnxLldpRemPortId',
-    'lldp_rem_desc'     => 'tmnxLldpRemPortDesc',
-    'lldp_rem_sysname'  => 'tmnxLldpRemSysName',
-    'lldp_rem_sysdesc'  => 'tmnxLldpRemSysDesc',
-    'lldp_rem_sys_cap'  => 'tmnxLldpRemSysCapEnabled',
-    'lldp_rem_cap_spt'  => 'tmnxLldpRemSysCapSupported',
+    'lldp_rem_id_type' =>
+        'tmnxLldpRemChassisIdSubtype',    # Timetra LLDP远程机箱ID类型
+    'lldp_rem_id'       => 'tmnxLldpRemChassisId',      # Timetra LLDP远程机箱ID
+    'lldp_rem_pid_type' => 'tmnxLldpRemPortIdSubtype',  # Timetra LLDP远程端口ID类型
+    'lldp_rem_pid'      => 'tmnxLldpRemPortId',         # Timetra LLDP远程端口ID
+    'lldp_rem_desc'     => 'tmnxLldpRemPortDesc',       # Timetra LLDP远程端口描述
+    'lldp_rem_sysname'  => 'tmnxLldpRemSysName',        # Timetra LLDP远程系统名称
+    'lldp_rem_sysdesc'  => 'tmnxLldpRemSysDesc',        # Timetra LLDP远程系统描述
+    'lldp_rem_sys_cap'  => 'tmnxLldpRemSysCapEnabled',  # Timetra LLDP远程系统能力启用
+    'lldp_rem_cap_spt' => 'tmnxLldpRemSysCapSupported', # Timetra LLDP远程系统能力支持
 
     # TIMETRA-LLDP-MIB::tmnxLldpRemManAddrTable
     'lldp_rman_addr' => 'tmnxLldpRemManAddrIfSubtype',
@@ -119,7 +128,7 @@ sub model {
 
     my $str;
 
-    if ( defined ($descr) && $descr =~ /\s+(7\d{3})/ ) {
+    if ( defined($descr) && $descr =~ /\s+(7\d{3})/ ) {
         $str = $1;
     }
 
@@ -145,7 +154,7 @@ sub os_ver {
     my $timetra = shift;
 
     my $descr = $timetra->description();
-    if ( defined ($descr) && $descr =~ m/^TiMOS-(\S+)/x ) {
+    if ( defined($descr) && $descr =~ m/^TiMOS-(\S+)/x ) {
         return $1;
     }
     return;
@@ -217,7 +226,7 @@ sub _lldp_addr_index {
     else {
         return;
     }
-};
+}
 
 sub i_duplex {
     my $alu     = shift;
@@ -343,7 +352,7 @@ sub ps2_status {
 }
 
 sub e_index {
-    my $alu  = shift;
+    my $alu     = shift;
     my $partial = shift;
 
     # Use MIB leaf to force load here
@@ -370,10 +379,10 @@ sub munge_tmnx_state {
 sub munge_tmnx_e_class {
     my $class = shift;
 
-    if ($class eq 'physChassis') {
+    if ( $class eq 'physChassis' ) {
         $class = 'chassis';
     }
-    elsif ($class =~ /Module/i) {
+    elsif ( $class =~ /Module/i ) {
         $class = 'module';
     }
     return $class;

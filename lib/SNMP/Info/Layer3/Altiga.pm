@@ -34,74 +34,77 @@ use warnings;
 use Exporter;
 use SNMP::Info::Layer3;
 
-@SNMP::Info::Layer3::Altiga::ISA = qw/SNMP::Info::Layer3 Exporter/;
+@SNMP::Info::Layer3::Altiga::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Altiga::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE,
-            $int_include_vpn, $fake_idx, $type_class);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE,
+    $int_include_vpn, $fake_idx, $type_class );
 
 $VERSION = '3.974000';
 
 %MIBS = (
-            %SNMP::Info::Layer3::MIBS,
-            'ALTIGA-VERSION-STATS-MIB'  => 'alVersionString',
-            'ALTIGA-SESSION-STATS-MIB'  => 'alActiveSessionCount',
-            'ALTIGA-HARDWARE-STATS-MIB' => 'alHardwarePs1Type',
-    );
+    %SNMP::Info::Layer3::MIBS,
+    'ALTIGA-VERSION-STATS-MIB'  => 'alVersionString',
+    'ALTIGA-SESSION-STATS-MIB'  => 'alActiveSessionCount',
+    'ALTIGA-HARDWARE-STATS-MIB' => 'alHardwarePs1Type',
+);
 
 %GLOBALS = (
-            %SNMP::Info::Layer3::GLOBALS,
-            # From ALTIGA-VERSION-STATS-MIB
-            'os_ver'          => 'alVersionString',
-            # From ALTIGA-SESSION-STATS-MIB
-            'vpn_act_sess'    => 'alActiveSessionCount',
-            'vpn_total_sess'  => 'alTotalSessionCount',
-            'vpn_max_sess'    => 'alMaxSessionCount',
-            'vpn_l2l_sess'    => 'alActiveLanToLanSessionCount',
-            'vpn_mgmt_sess'   => 'alActiveManagementSessionCount',
-            'vpn_ras_sess'    => 'alActiveRemoteAccessSessionCount',
-            # From ALTIGA-HARDWARE-STATS-MIB
-            'ps1_type'        => 'alHardwarePs1Type',
-            'ps1_3v_alarm'    => 'alHardwarePs1Voltage3vAlarm',
-            'ps1_5v_alarm'    => 'alHardwarePs1Voltage5vAlarm',
-            'ps2_type'        => 'alHardwarePs2Type',
-            'ps2_3v_alarm'    => 'alHardwarePs2Voltage3vAlarm',
-            'ps2_5v_alarm'    => 'alHardwarePs2Voltage5vAlarm',
-            'fan1_alarm'      => 'alHardwareFan1RpmAlarm',
-            'fan2_alarm'      => 'alHardwareFan2RpmAlarm',
-            'fan3_alarm'      => 'alHardwareFan3RpmAlarm',
+    %SNMP::Info::Layer3::GLOBALS,
 
-       );
+    # From ALTIGA-VERSION-STATS-MIB
+    'os_ver' => 'alVersionString',
+
+    # From ALTIGA-SESSION-STATS-MIB
+    'vpn_act_sess'   => 'alActiveSessionCount',
+    'vpn_total_sess' => 'alTotalSessionCount',
+    'vpn_max_sess'   => 'alMaxSessionCount',
+    'vpn_l2l_sess'   => 'alActiveLanToLanSessionCount',
+    'vpn_mgmt_sess'  => 'alActiveManagementSessionCount',
+    'vpn_ras_sess'   => 'alActiveRemoteAccessSessionCount',
+
+    # From ALTIGA-HARDWARE-STATS-MIB
+    'ps1_type'     => 'alHardwarePs1Type',
+    'ps1_3v_alarm' => 'alHardwarePs1Voltage3vAlarm',
+    'ps1_5v_alarm' => 'alHardwarePs1Voltage5vAlarm',
+    'ps2_type'     => 'alHardwarePs2Type',
+    'ps2_3v_alarm' => 'alHardwarePs2Voltage3vAlarm',
+    'ps2_5v_alarm' => 'alHardwarePs2Voltage5vAlarm',
+    'fan1_alarm'   => 'alHardwareFan1RpmAlarm',
+    'fan2_alarm'   => 'alHardwareFan2RpmAlarm',
+    'fan3_alarm'   => 'alHardwareFan3RpmAlarm',
+
+);
 
 %FUNCS = (
-            %SNMP::Info::Layer3::FUNCS,
-            'i_type2'           => 'ifType',
-            'i_lastchange2'     => 'ifLastChange',
-            'vpn_sess_status'   => 'alActiveSessionRowStatus',
-            'vpn_sess_user'     => 'alActiveSessionUserName',
-            'vpn_sess_peer_ip'  => 'alActiveSessionIpAddress',
-            'vpn_sess_protocol' => 'alActiveSessionProtocol',
-            'vpn_sess_encr'     => 'alActiveSessionEncrType',
-            'vpn_sess_start'    => 'alActiveSessionStartTime',
-            'vpn_sess_conntime' => 'alActiveSessionConnectTime',
-            'vpn_sess_out_oct'  => 'alActiveSessionOctetsSent',
-            'vpn_sess_in_oct'   => 'alActiveSessionOctetsRcvd',
-            'vpn_sess_group'    => 'alActiveSessionGroupName',
-            'vpn_sess_gid'      => 'alActiveSessionGroupId',
-            'vpn_sess_rem_ip'   => 'alActiveSessionPublicIpAddress',
-     );
+    %SNMP::Info::Layer3::FUNCS,
+    'i_type2'           => 'ifType',
+    'i_lastchange2'     => 'ifLastChange',
+    'vpn_sess_status'   => 'alActiveSessionRowStatus',
+    'vpn_sess_user'     => 'alActiveSessionUserName',
+    'vpn_sess_peer_ip'  => 'alActiveSessionIpAddress',
+    'vpn_sess_protocol' => 'alActiveSessionProtocol',
+    'vpn_sess_encr'     => 'alActiveSessionEncrType',
+    'vpn_sess_start'    => 'alActiveSessionStartTime',
+    'vpn_sess_conntime' => 'alActiveSessionConnectTime',
+    'vpn_sess_out_oct'  => 'alActiveSessionOctetsSent',
+    'vpn_sess_in_oct'   => 'alActiveSessionOctetsRcvd',
+    'vpn_sess_group'    => 'alActiveSessionGroupName',
+    'vpn_sess_gid'      => 'alActiveSessionGroupId',
+    'vpn_sess_rem_ip'   => 'alActiveSessionPublicIpAddress',
+);
 
 %MUNGE = (
-            %SNMP::Info::Layer3::MUNGE,
-            'ps1_3v_alarm'    => \&munge_alarm,
-            'ps1_5v_alarm'    =>  \&munge_alarm,
-            'ps2_3v_alarm'    =>  \&munge_alarm,
-            'ps2_5v_alarm'    =>  \&munge_alarm,
-            'fan1_alarm'      =>  \&munge_alarm,
-            'fan2_alarm'      =>  \&munge_alarm,
-            'fan3_alarm'      =>  \&munge_alarm,
+    %SNMP::Info::Layer3::MUNGE,
+    'ps1_3v_alarm' => \&munge_alarm,
+    'ps1_5v_alarm' => \&munge_alarm,
+    'ps2_3v_alarm' => \&munge_alarm,
+    'ps2_5v_alarm' => \&munge_alarm,
+    'fan1_alarm'   => \&munge_alarm,
+    'fan2_alarm'   => \&munge_alarm,
+    'fan3_alarm'   => \&munge_alarm,
 
-     );
+);
 
 # Variable to modify behaviour of "interfaces" subroutine.
 # * When set to 0, "interfaces" returns only fixed interfaces from the IF-MIB,
@@ -156,44 +159,47 @@ sub os {
 # Add interface number to interface name to prevent duplicate ifDescr
 # Included statically configured VPN tunnels if ($int_include_vpn)
 sub interfaces {
-    my $altiga = shift;
+    my $altiga  = shift;
     my $partial = shift;
 
-    my $interfaces = $altiga->i_index($partial);
+    my $interfaces   = $altiga->i_index($partial);
     my $descriptions = $altiga->i_description($partial);
 
-    my %int_rev = ();
+    my %int_rev    = ();
     my %interfaces = ();
-    foreach my $iid (sort {$a cmp $b} keys %$interfaces) {
+    foreach my $iid ( sort { $a cmp $b } keys %$interfaces ) {
         my $desc = $descriptions->{$iid};
         next unless defined $desc;
-        if (!exists $int_rev{$desc}) {
+        if ( !exists $int_rev{$desc} ) {
             $interfaces{$iid} = $desc;
-            $int_rev{$desc} = $iid;
-        } else {
+            $int_rev{$desc}   = $iid;
+        }
+        else {
             my $done = 0;
             my $unique_desc;
             my $cnt = 1;
             until ($done) {
                 $cnt++;
-                $unique_desc = sprintf("%s (%d)", $desc, $cnt);
-                if (!exists $int_rev{$unique_desc}) {
+                $unique_desc = sprintf( "%s (%d)", $desc, $cnt );
+                if ( !exists $int_rev{$unique_desc} ) {
                     $done++;
                 }
             }
-            $int_rev{$unique_desc} = $iid;
-            $interfaces{$iid} = $unique_desc;
-            $interfaces{ $int_rev{$desc} } = sprintf("%s (%d)", $desc, 1);
+            $int_rev{$unique_desc}         = $iid;
+            $interfaces{$iid}              = $unique_desc;
+            $interfaces{ $int_rev{$desc} } = sprintf( "%s (%d)", $desc, 1 );
         }
     }
     if ($int_include_vpn) {
         my $tun_type = $altiga->vpn_sess_protocol();
-        my $peer = $altiga->vpn_sess_peer_ip();
-        my $remote = $altiga->vpn_sess_rem_ip();
-        my $group = $altiga->vpn_sess_gid();
-        foreach my $tunnel (keys %$tun_type) {
-            if ($type_class->{$tun_type->{$tunnel}} eq 1) {
-                $interfaces{"$fake_idx.$tunnel"} = sprintf("%s VPN to %s", uc($tun_type->{$tunnel}), $remote->{$tunnel});
+        my $peer     = $altiga->vpn_sess_peer_ip();
+        my $remote   = $altiga->vpn_sess_rem_ip();
+        my $group    = $altiga->vpn_sess_gid();
+        foreach my $tunnel ( keys %$tun_type ) {
+            if ( $type_class->{ $tun_type->{$tunnel} } eq 1 ) {
+                $interfaces{"$fake_idx.$tunnel"} = sprintf( "%s VPN to %s",
+                    uc( $tun_type->{$tunnel} ),
+                    $remote->{$tunnel} );
             }
         }
     }
@@ -202,12 +208,12 @@ sub interfaces {
 }
 
 sub i_type {
-    my $altiga = shift;
+    my $altiga  = shift;
     my $partial = shift;
-    my $types = $altiga->i_type2();
+    my $types   = $altiga->i_type2();
     if ($int_include_vpn) {
         my $tun_type = $altiga->vpn_sess_protocol();
-        foreach my $tunnel (keys %$tun_type) {
+        foreach my $tunnel ( keys %$tun_type ) {
             $types->{"$fake_idx.$tunnel"} = $tun_type->{$tunnel};
         }
     }
@@ -215,14 +221,14 @@ sub i_type {
 }
 
 sub i_lastchange {
-    my $altiga = shift;
+    my $altiga  = shift;
     my $partial = shift;
 
     # TODO: This is what munges are for.
     my $lastchange = $altiga->i_lastchange2();
     if ($int_include_vpn) {
         my $tun_start = $altiga->vpn_sess_start();
-        foreach my $tunnel (keys %$tun_start) {
+        foreach my $tunnel ( keys %$tun_start ) {
             $lastchange->{"$fake_idx.$tunnel"} = $tun_start->{$tunnel};
         }
     }
@@ -230,34 +236,37 @@ sub i_lastchange {
 }
 
 sub ps1_status {
-    my $altiga = shift;
+    my $altiga   = shift;
     my $alarm_3v = $altiga->ps1_3v_alarm() || "";
     my $alarm_5v = $altiga->ps1_5v_alarm() || "";
-    return sprintf("3V: %s, 5V: %s", $alarm_3v, $alarm_5v);
+    return sprintf( "3V: %s, 5V: %s", $alarm_3v, $alarm_5v );
 }
 
 sub ps2_status {
-    my $altiga = shift;
+    my $altiga   = shift;
     my $alarm_3v = $altiga->ps2_3v_alarm() || "";
     my $alarm_5v = $altiga->ps2_5v_alarm() || "";
-    return sprintf("3V: %s, 5V: %s", $alarm_3v, $alarm_5v);
+    return sprintf( "3V: %s, 5V: %s", $alarm_3v, $alarm_5v );
 }
 
 sub fan {
-    my $altiga = shift;
+    my $altiga     = shift;
     my $alarm_fan1 = $altiga->fan1_alarm() || "";
     my $alarm_fan2 = $altiga->fan2_alarm() || "";
     my $alarm_fan3 = $altiga->fan3_alarm() || "";
-    return sprintf("Fan 1: %s, Fan 2: %s, Fan 3: %s", $alarm_fan1, $alarm_fan2, $alarm_fan3);
+    return sprintf( "Fan 1: %s, Fan 2: %s, Fan 3: %s",
+        $alarm_fan1, $alarm_fan2, $alarm_fan3 );
 }
 
 sub munge_alarm {
     my $alarm = shift;
-    if ($alarm eq 'false') {
+    if ( $alarm eq 'false' ) {
         return 'OK';
-    } elsif ($alarm eq 'true') {
+    }
+    elsif ( $alarm eq 'true' ) {
         return 'FAIL';
-    } else {
+    }
+    else {
         return "(n/a)";
     }
 }

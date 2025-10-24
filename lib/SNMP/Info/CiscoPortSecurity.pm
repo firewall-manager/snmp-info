@@ -37,7 +37,7 @@ use SNMP::Info;
 @SNMP::Info::CiscoPortSecurity::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::CiscoPortSecurity::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE, %PAECAPABILITIES);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE, %PAECAPABILITIES );
 
 $VERSION = '3.974000';
 
@@ -131,8 +131,8 @@ sub i_err_disable_cause {
     my $cps = shift;
     my $ret;
     my $causes = $cps->cerr_i_cause() || {};
-    foreach my $interfacevlan (keys %$causes) {
-        my ($iid, $vid) = split(/\./, $interfacevlan);
+    foreach my $interfacevlan ( keys %$causes ) {
+        my ( $iid, $vid ) = split( /\./, $interfacevlan );
         $ret->{$iid} = $causes->{$interfacevlan};
     }
     return $ret;

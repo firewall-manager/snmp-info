@@ -29,6 +29,9 @@
 
 package SNMP::Info::RapidCity;
 
+# RapidCity模块 - 提供对RAPID-CITY MIB的SNMP接口
+# 用于获取RapidCity设备的快速生成树协议信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -37,12 +40,13 @@ use SNMP::Info;
 @SNMP::Info::RapidCity::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::RapidCity::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
 %MIBS = (
     'RAPID-CITY' => 'rapidCity',
+
     # These are distinct from RAPID-CITY but are potentially used by
     # classes which inherit the RAPID-CITY class
     'NORTEL-NETWORKS-RAPID-SPANNING-TREE-MIB'    => 'nnRstDot1dStpVersion',
@@ -156,9 +160,9 @@ $VERSION = '3.974000';
     'rc2k_mda_dev'    => 'rc2kMdaCardDeviations',
 
     # From RAPID-CITY::rcMltTable
-    'rc_mlt_ports'    => 'rcMltPortMembers',
-    'rc_mlt_index'    => 'rcMltIfIndex',
-    'rc_mlt_dp'       => 'rcMltDesignatedPort',
+    'rc_mlt_ports' => 'rcMltPortMembers',
+    'rc_mlt_index' => 'rcMltIfIndex',
+    'rc_mlt_dp'    => 'rcMltDesignatedPort',
 
     # From RAPID-CITY::rcBridgeSpbmMacTable
     'rc_spbm_fw_port'   => 'rcBridgeSpbmMacCPort',
@@ -192,11 +196,11 @@ $VERSION = '3.974000';
     'rc_vlan_members' => \&SNMP::Info::munge_port_list,
     'rc_vlan_no_join' => \&SNMP::Info::munge_port_list,
     'rc_mlt_ports'    => \&SNMP::Info::munge_port_list,
-    'rc_stp_i_mac'       => \&SNMP::Info::munge_mac,
-    'rc_stp_i_root'      => \&SNMP::Info::munge_prio_mac,
-    'rc_stp_p_root'      => \&SNMP::Info::munge_prio_mac,
-    'rc_stp_p_bridge'    => \&SNMP::Info::munge_prio_mac,
-    'rc_stp_p_port'      => \&SNMP::Info::munge_prio_port,
+    'rc_stp_i_mac'    => \&SNMP::Info::munge_mac,
+    'rc_stp_i_root'   => \&SNMP::Info::munge_prio_mac,
+    'rc_stp_p_root'   => \&SNMP::Info::munge_prio_mac,
+    'rc_stp_p_bridge' => \&SNMP::Info::munge_prio_mac,
+    'rc_stp_p_port'   => \&SNMP::Info::munge_prio_port,
 );
 
 # Need to override here since overridden in Layer2 and Layer3 classes
@@ -221,8 +225,8 @@ sub i_duplex {
         my $duplex = $rc_duplex->{$if};
         next unless defined $duplex;
 
-        $duplex = 'half' if $duplex =~ /half/i;
-        $duplex = 'full' if $duplex =~ /full/i;
+        $duplex        = 'half' if $duplex =~ /half/i;
+        $duplex        = 'full' if $duplex =~ /full/i;
         $i_duplex{$if} = $duplex;
     }
 
@@ -371,11 +375,11 @@ sub i_vlan_membership_untagged {
     # Newer BOSS device trunks have four PerformTagging options true, false,
     # tagPvidOnly, and untagPvidOnly
 
-    my $p_members = $rapidcity->i_vlan_membership();
-    my $i_vlan = $rapidcity->i_vlan();
-    my $p_tag_opt = $rapidcity->rcVlanPortPerformTagging() || {};
+    my $p_members   = $rapidcity->i_vlan_membership();
+    my $i_vlan      = $rapidcity->i_vlan();
+    my $p_tag_opt   = $rapidcity->rcVlanPortPerformTagging()   || {};
     my $p_untag_def = $rapidcity->rcVlanPortUntagDefaultVlan() || {};
-    my $p_type = $rapidcity->rcVlanPortType() || {};
+    my $p_type      = $rapidcity->rcVlanPortType()             || {};
 
     my $members_untagged = {};
     foreach my $port ( keys %$p_type ) {
@@ -383,7 +387,8 @@ sub i_vlan_membership_untagged {
         next unless $type;
 
         # Easiest case first access ports
-        if ($type eq 'access') {
+        if ( $type eq 'access' ) {
+
             # Access ports should only have one VLAN and it should be
             # untagged
             $members_untagged->{$port} = $p_members->{$port};
@@ -391,29 +396,33 @@ sub i_vlan_membership_untagged {
         else {
             # If PerformTagging has a value do all checks otherwise we're
             # just a trunk and everything is tagged
-            if ($p_tag_opt->{$port}) {
-                if ($p_tag_opt->{$port} eq 'untagPvidOnly') {
+            if ( $p_tag_opt->{$port} ) {
+                if ( $p_tag_opt->{$port} eq 'untagPvidOnly' ) {
                     my $vlan = $i_vlan->{$port};
                     push( @{ $members_untagged->{$port} }, $vlan );
                 }
-                elsif (($p_tag_opt->{$port} eq 'true') and
-                       ($p_untag_def->{$port} and $p_untag_def->{$port} eq 'true'))
+                elsif (
+                    ( $p_tag_opt->{$port} eq 'true' )
+                    and (   $p_untag_def->{$port}
+                        and $p_untag_def->{$port} eq 'true' )
+                    )
                 {
                     my $vlan = $i_vlan->{$port};
                     push( @{ $members_untagged->{$port} }, $vlan );
                 }
-                elsif ($p_tag_opt->{$port} eq 'tagPvidOnly') {
-                    my $vlan = $i_vlan->{$port};
-                    my @arr = $p_members->{$port};
+                elsif ( $p_tag_opt->{$port} eq 'tagPvidOnly' ) {
+                    my $vlan  = $i_vlan->{$port};
+                    my @arr   = $p_members->{$port};
                     my $index = 0;
                     my $count = scalar @arr;
-                    $index++ until $arr[$index] eq $vlan or $index==$count;
-                    splice(@arr, $index, 1);
+                    $index++ until $arr[$index] eq $vlan or $index == $count;
+                    splice( @arr, $index, 1 );
                     $members_untagged->{$port} = @arr;
                 }
+
                 # Don't know if this is a legal configuration, but included
                 # for completeness
-                elsif ($p_tag_opt->{$port} eq 'false') {
+                elsif ( $p_tag_opt->{$port} eq 'false' ) {
                     $members_untagged->{$port} = $p_members->{$port};
                 }
                 else {
@@ -678,11 +687,11 @@ sub agg_ports {
     my $trunks = $rapidcity->rc_mlt_index;
     my $dps    = $rapidcity->rc_mlt_dp || {};
 
-    return {}
+    return         {}
         unless ref {} eq ref $trunks
-            and scalar keys %$trunks
-            and ref {} eq ref $ports
-            and scalar keys %$ports;
+        and scalar keys %$trunks
+        and ref {} eq ref $ports
+        and scalar keys %$ports;
 
     my $ret = {};
     foreach my $m ( keys %$trunks ) {
@@ -703,16 +712,16 @@ sub agg_ports {
 sub _spbm_fdbtable_index {
     my $idx    = shift;
     my @values = split( /\./, $idx );
-    my $isid = shift(@values);
+    my $isid   = shift(@values);
     return ( $isid, join( ':', map { sprintf "%02x", $_ } @values ) );
 }
 
 sub rc_spbm_fw_mac {
-    my $rapidcity  = shift;
-    my $partial = shift;
+    my $rapidcity = shift;
+    my $partial   = shift;
 
     my $spbm_fw_ports = $rapidcity->rc_spbm_fw_port($partial);
-    my $spbm_fw_mac  = {};
+    my $spbm_fw_mac   = {};
     foreach my $idx ( keys %$spbm_fw_ports ) {
         my ( $isid, $mac ) = _spbm_fdbtable_index($idx);
         $spbm_fw_mac->{$idx} = $mac;
@@ -721,8 +730,8 @@ sub rc_spbm_fw_mac {
 }
 
 sub rc_spbm_fw_isid {
-    my $rapidcity  = shift;
-    my $partial = shift;
+    my $rapidcity = shift;
+    my $partial   = shift;
 
     my $spbm_fw_ports = $rapidcity->rc_spbm_fw_port($partial);
     my $spbm_fw_isid  = {};
@@ -737,7 +746,7 @@ sub stp_ver {
     my $rapidcity = shift;
 
     return $rapidcity->rcSysSpanningTreeOperMode()
-      || $rapidcity->SUPER::stp_ver();
+        || $rapidcity->SUPER::stp_ver();
 }
 
 # RSTP and ieee8021d operating modes do not populate RAPID-CITY::rcStgTable
@@ -746,91 +755,91 @@ sub stp_i_mac {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_i_mac()
-      || $rapidcity->SUPER::stp_i_mac();
+        || $rapidcity->SUPER::stp_i_mac();
 }
 
 sub stp_i_time {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_i_time()
-      || $rapidcity->SUPER::stp_i_time();
+        || $rapidcity->SUPER::stp_i_time();
 }
 
 sub stp_i_ntop {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_i_ntop()
-      || $rapidcity->SUPER::stp_i_ntop();
+        || $rapidcity->SUPER::stp_i_ntop();
 }
 
 sub stp_i_root {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_i_root()
-      || $rapidcity->SUPER::stp_i_root();
+        || $rapidcity->SUPER::stp_i_root();
 }
 
 sub stp_i_root_port {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_i_root_port()
-      || $rapidcity->SUPER::stp_i_root_port();
+        || $rapidcity->SUPER::stp_i_root_port();
 }
 
 sub stp_i_priority {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_i_priority()
-      || $rapidcity->SUPER::stp_i_priority();
+        || $rapidcity->SUPER::stp_i_priority();
 }
 
 sub stp_p_id {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_p_id()
-      || $rapidcity->SUPER::stp_p_id();
+        || $rapidcity->SUPER::stp_p_id();
 }
 
 sub stp_p_priority {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_p_priority()
-      || $rapidcity->SUPER::stp_p_priority();
+        || $rapidcity->SUPER::stp_p_priority();
 }
 
 sub stp_p_state {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_p_state()
-      || $rapidcity->SUPER::stp_p_state();
+        || $rapidcity->SUPER::stp_p_state();
 }
 
 sub stp_p_cost {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_p_cost()
-      || $rapidcity->SUPER::stp_p_cost();
+        || $rapidcity->SUPER::stp_p_cost();
 }
 
 sub stp_p_root {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_p_root()
-      || $rapidcity->SUPER::stp_p_root();
+        || $rapidcity->SUPER::stp_p_root();
 }
 
 sub stp_p_bridge {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_p_bridge()
-      || $rapidcity->SUPER::stp_p_bridge();
+        || $rapidcity->SUPER::stp_p_bridge();
 }
 
 sub stp_p_port {
     my $rapidcity = shift;
 
     return $rapidcity->rc_stp_p_port()
-      || $rapidcity->SUPER::stp_p_port();
+        || $rapidcity->SUPER::stp_p_port();
 }
 
 sub mst_vlan2instance {
@@ -841,8 +850,8 @@ sub mst_vlan2instance {
 }
 
 sub i_bpduguard_enabled {
-    my $rapidcity    = shift;
-    my $partial = shift;
+    my $rapidcity = shift;
+    my $partial   = shift;
 
     return $rapidcity->rcPortBpduFilteringOperEnabled();
 }

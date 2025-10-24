@@ -1,4 +1,4 @@
-# SNMP::Info::Layer2 - SNMP Interface to Layer2 Devices
+# SNMP::Info::Layer2 - 第二层设备的SNMP接口
 #
 # Copyright (c) 2008 Max Baker -- All changes from Version 0.7 on
 #
@@ -43,36 +43,40 @@ use SNMP::Info::LLDP;
 use SNMP::Info::DocsisHE;
 
 @SNMP::Info::Layer2::ISA = qw/
-        SNMP::Info SNMP::Info::Bridge
-        SNMP::Info::Entity
-        SNMP::Info::PowerEthernet
-        SNMP::Info::LLDP
-        SNMP::Info::DocsisHE
-        SNMP::Info::PortAccessEntity
-        Exporter
-/;
+    SNMP::Info SNMP::Info::Bridge
+    SNMP::Info::Entity
+    SNMP::Info::PowerEthernet
+    SNMP::Info::LLDP
+    SNMP::Info::DocsisHE
+    SNMP::Info::PortAccessEntity
+    Exporter
+    /;
 
 @SNMP::Info::Layer2::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %PORTSTAT, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %PORTSTAT, %MUNGE );
 
 $VERSION = '3.974000';
 
+# MIB模块定义 - 第二层设备相关的MIB模块
 %MIBS = (
-    %SNMP::Info::MIBS,         %SNMP::Info::Bridge::MIBS,
-    %SNMP::Info::Entity::MIBS, %SNMP::Info::PowerEthernet::MIBS,
-    %SNMP::Info::LLDP::MIBS,   %SNMP::Info::DocsisHE::MIBS,
-    %SNMP::Info::PortAccessEntity::MIBS
+    %SNMP::Info::MIBS, %SNMP::Info::Bridge::MIBS,    # 基础MIB和桥接MIB
+    %SNMP::Info::Entity::MIBS,
+    %SNMP::Info::PowerEthernet::MIBS,                # 实体MIB和以太网供电MIB
+    %SNMP::Info::LLDP::MIBS,
+    %SNMP::Info::DocsisHE::MIBS,                     # LLDP MIB和DOCSIS MIB
+    %SNMP::Info::PortAccessEntity::MIBS              # 端口访问实体MIB
 );
 
+# 全局变量定义 - 第二层设备的全局SNMP对象
 %GLOBALS = (
-    %SNMP::Info::GLOBALS,
-    %SNMP::Info::Bridge::GLOBALS,
-    %SNMP::Info::DocsisHE::GLOBALS,
-    %SNMP::Info::Entity::GLOBALS,
-    %SNMP::Info::PowerEthernet::GLOBALS,
-    %SNMP::Info::LLDP::GLOBALS,
-    %SNMP::Info::PortAccessEntity::GLOBALS,
+    %SNMP::Info::GLOBALS,                            # 基础全局变量
+    %SNMP::Info::Bridge::GLOBALS,                    # 桥接相关全局变量
+    %SNMP::Info::DocsisHE::GLOBALS,                  # DOCSIS相关全局变量
+    %SNMP::Info::Entity::GLOBALS,                    # 实体相关全局变量
+    %SNMP::Info::PowerEthernet::GLOBALS,             # 以太网供电相关全局变量
+    %SNMP::Info::LLDP::GLOBALS,                      # LLDP相关全局变量
+    %SNMP::Info::PortAccessEntity::GLOBALS,          # 端口访问实体相关全局变量
     'serial1' =>
         '.1.3.6.1.4.1.9.3.6.3.0',    # OLD-CISCO-CHASSIS-MIB::chassisId.0
 );
@@ -98,54 +102,69 @@ $VERSION = '3.974000';
 
 # Method OverRides
 
-# $l2->model() - Looks at sysObjectID which gives the oid of the system
-#       name, contained in a proprietary MIB.
+# $l2->model() - 查看sysObjectID，它给出包含在专有MIB中的系统名称的OID
 sub model {
-    my $l2    = shift;
-    my $id    = $l2->id();
+
+    # 第二层设备型号获取方法 - 从系统对象ID中提取设备型号
+    my $l2    = shift;        # Layer2对象
+    my $id    = $l2->id();    # 获取系统对象ID
+                              # 将OID翻译为可读名称，如果失败则使用原始OID
     my $model = &SNMP::translateObj($id) || $id || '';
 
-    # HP
+    # HP设备型号处理 - 去除"hpswitch"前缀
     $model =~ s/^hpswitch//i;
 
-    # Cisco
-    $model =~ s/sysid$//i;
-    $model =~ s/^(cisco|catalyst)//i;
-    $model =~ s/^cat//i;
+    # Cisco设备型号处理
+    $model =~ s/sysid$//i;               # 去除"sysid"后缀
+    $model =~ s/^(cisco|catalyst)//i;    # 去除"cisco"或"catalyst"前缀
+    $model =~ s/^cat//i;                 # 去除"cat"前缀
 
     return $model;
 }
 
 sub vendor {
-    my $l2    = shift;
-    my $model = $l2->model() || '';
-    my $descr = $l2->description() || '';
 
+    # 第二层设备厂商识别方法 - 通过型号和描述信息识别设备厂商
+    my $l2    = shift;                       # Layer2对象
+    my $model = $l2->model()       || '';    # 获取设备型号
+    my $descr = $l2->description() || '';    # 获取系统描述
+
+    # 通过型号或描述中的关键词识别HP设备
     if ( $model =~ /hp/i or $descr =~ /\bhp\b/i ) {
         return 'hp';
     }
 
+    # 通过型号或描述中的关键词识别Cisco设备
     if ( $model =~ /catalyst/i or $descr =~ /(catalyst|cisco)/i ) {
         return 'cisco';
     }
 
+    # 如果无法识别，返回undef（隐式返回）
 }
 
 sub serial {
-    my $l2 = shift;
 
+    # 第二层设备序列号获取方法 - 获取设备的序列号信息
+    my $l2 = shift;    # Layer2对象
+
+    # 首先尝试从实体MIB获取序列号
     my $entity_serial = $l2->entity_derived_serial();
-    if ( defined $entity_serial and $entity_serial !~ /^\s*$/ ){
+
+    # 如果实体序列号存在且不为空，则返回
+    if ( defined $entity_serial and $entity_serial !~ /^\s*$/ ) {
         return $entity_serial;
     }
 
-    my $serial1  = $l2->serial1();
+    # 回退到标准的serial1方法
+    my $serial1 = $l2->serial1();
+
+    # 如果serial1存在且不为空，则返回
     if ( defined $serial1 and $serial1 !~ /^\s*$/ ) {
         return $serial1;
     }
 
+    # 如果都没有找到有效的序列号，返回undef
     return;
-
 }
 
 sub interfaces {
@@ -158,19 +177,21 @@ sub interfaces {
     # Replace the Index with the ifDescr field.
     # Check for duplicates in ifDescr, if so uniquely identify by adding
     # ifIndex to repeated values
-    my (%seen, %first_seen_as);
+    my ( %seen, %first_seen_as );
     foreach my $iid ( sort keys %$i_descr ) {
         my $port = $i_descr->{$iid};
         next unless defined $port;
 
         $port = SNMP::Info::munge_null($port);
-        $port =~ s/^\s+//; $port =~ s/\s+$//;
+        $port =~ s/^\s+//;
+        $port =~ s/\s+$//;
         next unless length $port;
 
         if ( $seen{$port}++ ) {
+
             # (#320) also fixup the port this is a duplicate of
             $interfaces->{ $first_seen_as{$port} }
-              = sprintf( "%s (%d)", $port, $first_seen_as{$port} );
+                = sprintf( "%s (%d)", $port, $first_seen_as{$port} );
 
             $interfaces->{$iid} = sprintf( "%s (%d)", $port, $iid );
         }

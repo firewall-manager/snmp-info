@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Extreme - SNMP Interface to Extreme devices
-#
+# SNMP::Info::Layer3::Extreme - Extreme网络设备SNMP接口模块
+# 本模块提供对Extreme网络设备的SNMP信息获取功能
+# 支持Extreme交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2012 Eric Miller
 #
 # Copyright (c) 2002,2003 Regents of the University of California
@@ -34,42 +37,47 @@ package SNMP::Info::Layer3::Extreme;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
-use SNMP::Info::MAU;
-use SNMP::Info::EDP;
 
-@SNMP::Info::Layer3::Extreme::ISA
-    = qw/SNMP::Info::Layer3 SNMP::Info::MAU
+# 导入Extreme相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+use SNMP::Info::MAU;       # MAU（介质连接单元）功能
+use SNMP::Info::EDP;       # EDP（以太网发现协议）功能
+
+# 定义继承关系，继承多个功能模块
+@SNMP::Info::Layer3::Extreme::ISA = qw/SNMP::Info::Layer3 SNMP::Info::MAU
     SNMP::Info::EDP Exporter/;
 @SNMP::Info::Layer3::Extreme::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并所有继承模块的MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
     %SNMP::Info::MAU::MIBS,
     %SNMP::Info::EDP::MIBS,
-    'EXTREME-BASE-MIB'           => 'extremeAgent',
-    'EXTREME-SYSTEM-MIB'         => 'extremeSystem',
-    'EXTREME-FDB-MIB'            => 'extremeFdbMacFdbMacAddress',
-    'EXTREME-VLAN-MIB'           => 'extremeVlan',
-    'EXTREME-POE-MIB'            => 'extremePethSystemAdminEnable',
-    'EXTREME-STP-EXTENSIONS-MIB' => 'extremeStpDomainBridgeId',
+    'EXTREME-BASE-MIB'   => 'extremeAgent',                 # Extreme基础MIB
+    'EXTREME-SYSTEM-MIB' => 'extremeSystem',                # Extreme系统MIB
+    'EXTREME-FDB-MIB'    => 'extremeFdbMacFdbMacAddress',   # Extreme FDB MIB
+    'EXTREME-VLAN-MIB'   => 'extremeVlan',                  # Extreme VLAN MIB
+    'EXTREME-POE-MIB'    => 'extremePethSystemAdminEnable', # Extreme PoE MIB
+    'EXTREME-STP-EXTENSIONS-MIB' =>
+        'extremeStpDomainBridgeId',                         # Extreme STP扩展MIB
 );
 
+# 定义全局变量，合并所有继承模块的全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
     %SNMP::Info::MAU::GLOBALS,
     %SNMP::Info::EDP::GLOBALS,
-    'serial1'        => 'extremeSystemID.0',
-    'temp'           => 'extremeCurrentTemperature',
-    'ps1_status_old' => 'extremePrimaryPowerOperational.0',
-    'ps1_status_new' => 'extremePowerSupplyStatus.1',
-    'ps2_status_old' => 'extremeRedundantPowerStatus.0',
-    'ps2_status_new' => 'extremePowerSupplyStatus.2',
-    'mac'            => 'dot1dBaseBridgeAddress',
+    'serial1'        => 'extremeSystemID.0',                # Extreme系统ID
+    'temp'           => 'extremeCurrentTemperature',        # Extreme当前温度
+    'ps1_status_old' => 'extremePrimaryPowerOperational.0', # Extreme主电源状态（旧版）
+    'ps1_status_new' => 'extremePowerSupplyStatus.1',       # Extreme电源状态（新版）
+    'ps2_status_old' => 'extremeRedundantPowerStatus.0',   # Extreme冗余电源状态（旧版）
+    'ps2_status_new' => 'extremePowerSupplyStatus.2',      # Extreme电源状态（新版）
+    'mac'            => 'dot1dBaseBridgeAddress',          # Extreme基础桥接地址
 );
 
 %FUNCS = (
@@ -77,23 +85,30 @@ $VERSION = '3.974000';
     %SNMP::Info::MAU::FUNCS,
     %SNMP::Info::EDP::FUNCS,
     'fan_state' => 'extremeFanOperational',
+
     # EXTREME-FDB-MIB:extremeFdbMacFdbTable
     'ex_fw_mac'    => 'extremeFdbMacFdbMacAddress',
     'ex_fw_port'   => 'extremeFdbMacFdbPortIfIndex',
     'ex_fw_status' => 'extremeFdbMacFdbStatus',
+
     # EXTREME-VLAN-MIB:extremeVlanIfTable
     'ex_vlan_descr'     => 'extremeVlanIfDescr',
     'ex_vlan_global_id' => 'extremeVlanIfGlobalIdentifier',
     'ex_vlan_id'        => 'extremeVlanIfVlanId',
+
     # EXTREME-VLAN-MIB:extremeVlanEncapsIfTable
     'ex_vlan_encap_tag' => 'extremeVlanEncapsIfTag',
+
     # EXTREME-VLAN-MIB:extremeVlanOpaqueTable
-    'ex_vlan_untagged'  => 'extremeVlanOpaqueUntaggedPorts',
-    'ex_vlan_tagged'    => 'extremeVlanOpaqueTaggedPorts',
+    'ex_vlan_untagged' => 'extremeVlanOpaqueUntaggedPorts',
+    'ex_vlan_tagged'   => 'extremeVlanOpaqueTaggedPorts',
+
     # EXTREME-POE-MIB::extremePethPseSlotTable
-    'peth_power_watts'  => 'extremePethSlotPowerLimit',
+    'peth_power_watts' => 'extremePethSlotPowerLimit',
+
     # EXTREME-POE-MIB::extremePethPsePortTable
-    'peth_port_power'   => 'extremePethPortMeasuredPower',
+    'peth_port_power' => 'extremePethPortMeasuredPower',
+
     # EXTREME-STP-EXTENSIONS-MIB::extremeStpDomainTable
     'stp_i_time'      => 'extremeStpDomainTimeSinceTopologyChange',
     'stp_i_ntop'      => 'extremeStpDomainTopChanges',
@@ -101,6 +116,7 @@ $VERSION = '3.974000';
     'stp_i_root_port' => 'extremeStpDomainRootPortIfIndex',
     'stp_i_priority'  => 'extremeStpDomainBridgePriority',
     'ex_stp_i_mac'    => 'extremeStpDomainBridgeId',
+
     # EXTREME-STP-EXTENSIONS-MIB::extremeStpPortTable
     'stp_p_priority' => 'extremeStpPortPortPriority',
     'stp_p_state'    => 'extremeStpPortPortState',
@@ -137,10 +153,15 @@ $VERSION = '3.974000';
 *SNMP::Info::Layer3::Extreme::i_duplex_admin
     = \&SNMP::Info::MAU::mau_i_duplex_admin;
 
+# 获取Extreme设备的型号信息
+# 从系统对象ID中提取型号名称
 sub model {
     my $extreme = shift;
-    my $id      = $extreme->id();
 
+    # 获取系统对象ID
+    my $id = $extreme->id();
+
+    # 检查设备是否支持sysObjectID
     unless ( defined $id ) {
         print
             " SNMP::Info::Layer3::Extreme::model() - Device does not support sysObjectID\n"
@@ -148,28 +169,40 @@ sub model {
         return;
     }
 
+    # 使用SNMP对象ID翻译功能获取型号名称
     my $model = &SNMP::translateObj($id);
 
+    # 如果翻译失败，返回原始ID
     return $id unless defined $model;
 
+    # 返回型号名称
     return $model;
 }
 
+# 获取Extreme设备的厂商信息
+# 返回固定的Extreme厂商标识
 sub vendor {
     return 'extreme';
 }
 
+# 获取Extreme设备的操作系统信息
+# 从系统描述中识别操作系统类型
 sub os {
     my $extreme = shift;
+
+    # 获取系统描述信息
     my $desc = $extreme->description();
 
+    # 检查是否为XOS操作系统
+    # XOS是Extreme的现代操作系统
     if ( $desc =~ /xos/i ) {
         return 'xos';
     }
 
+    # 默认为ExtremeWare操作系统
+    # ExtremeWare是Extreme的传统操作系统
     return 'extremeware';
 }
-
 
 sub os_ver {
     my $extreme = shift;
@@ -217,7 +250,8 @@ sub i_ignore {
     my %i_ignore;
     foreach my $if ( keys %$i_description ) {
         if ( $i_description->{$if}
-            =~ /^(802.1Q Encapsulation Tag \d+|VLAN \d+|lo\d+|VirtualRouter\d+)/i )
+            =~ /^(802.1Q Encapsulation Tag \d+|VLAN \d+|lo\d+|VirtualRouter\d+)/i
+            )
         {
             $i_ignore{$if}++;
         }
@@ -229,10 +263,10 @@ sub i_ignore {
 # Either way, Extreme uses a 1:1 mapping of bridge interface ID to
 # ifIndex.
 sub bp_index {
-    my $extreme  = shift;
+    my $extreme = shift;
 
     my $bindex = $extreme->SUPER::bp_index();
-    return $bindex if (keys %$bindex);
+    return $bindex if ( keys %$bindex );
 
     my $if_index = $extreme->i_index();
 
@@ -291,7 +325,7 @@ sub _slot_factor {
 
     my $index = $extreme->i_index();
 
-    return 1 if (exists $index->{1} && $index->{1} == 1);
+    return 1 if ( exists $index->{1} && $index->{1} == 1 );
     return 1000;
 }
 
@@ -302,7 +336,7 @@ sub fw_mac {
     my $extreme = shift;
 
     my $fw_m = $extreme->SUPER::fw_mac();
-    return $fw_m if (keys %$fw_m);
+    return $fw_m if ( keys %$fw_m );
 
     return $extreme->ex_fw_mac();
 }
@@ -311,16 +345,16 @@ sub fw_port {
     my $extreme = shift;
 
     my $fw_p = $extreme->SUPER::fw_port();
-    return $fw_p if (keys %$fw_p);
+    return $fw_p if ( keys %$fw_p );
 
     return $extreme->ex_fw_port();
 }
 
 sub fw_status {
-    my $extreme   = shift;
+    my $extreme = shift;
 
     my $fw_s = $extreme->SUPER::fw_status();
-    return $fw_s if (keys %$fw_s);
+    return $fw_s if ( keys %$fw_s );
 
     return $extreme->ex_fw_status();
 }
@@ -386,20 +420,20 @@ sub v_index {
 }
 
 sub i_vlan {
-    my $extreme    = shift;
-    my $partial    = shift;
+    my $extreme = shift;
+    my $partial = shift;
 
     # Some devices support Q-Bridge, if so short circuit and return it
     my $q_bridge = $extreme->SUPER::i_vlan($partial);
-    return $q_bridge if (keys %$q_bridge);
+    return $q_bridge if ( keys %$q_bridge );
 
     # Next we try extremeVlanOpaqueTable
     my $xos = $extreme->_xos_i_vlan($partial);
-    return $xos if (keys %$xos);
+    return $xos if ( keys %$xos );
 
     # Try older ifStack method
     my $extremeware = $extreme->_extremeware_i_vlan($partial);
-    return $extremeware if (keys %$extremeware);
+    return $extremeware if ( keys %$extremeware );
 
     return;
 }
@@ -409,8 +443,8 @@ sub _xos_i_vlan {
     my $partial = shift;
 
     my $index   = $extreme->i_index();
-    my $vlans   = $extreme->ex_vlan_id() || {};
-    my $slotx   = $extreme->_slot_factor() || 1000;
+    my $vlans   = $extreme->ex_vlan_id()       || {};
+    my $slotx   = $extreme->_slot_factor()     || 1000;
     my $u_ports = $extreme->ex_vlan_untagged() || {};
 
     my $i_vlan = {};
@@ -470,15 +504,17 @@ sub i_vlan_membership {
 
     # Some devices support Q-Bridge, if so short circuit and return it
     my $q_bridge = $extreme->SUPER::i_vlan_membership($partial);
-    return $q_bridge if (ref {} eq ref $q_bridge and scalar keys %$q_bridge);
+    return $q_bridge
+        if ( ref {} eq ref $q_bridge and scalar keys %$q_bridge );
 
     # Next we try extremeVlanOpaqueTable
     my $xos = $extreme->_xos_i_vlan_membership($partial);
-    return $xos if (ref {} eq ref $xos and scalar keys %$xos);
+    return $xos if ( ref {} eq ref $xos and scalar keys %$xos );
 
     # Try older ifStack method
     my $extremeware = $extreme->_extremeware_i_vlan_membership($partial);
-    return $extremeware if (ref {} eq ref $extremeware and scalar keys %$extremeware);
+    return $extremeware
+        if ( ref {} eq ref $extremeware and scalar keys %$extremeware );
 
     return;
 }
@@ -489,9 +525,9 @@ sub _xos_i_vlan_membership {
 
     my $index   = $extreme->i_index();
     my $vlans   = $extreme->ex_vlan_id();
-    my $slotx   = $extreme->_slot_factor() || 1000;
+    my $slotx   = $extreme->_slot_factor()     || 1000;
     my $u_ports = $extreme->ex_vlan_untagged() || {};
-    my $t_ports = $extreme->ex_vlan_tagged() || {};
+    my $t_ports = $extreme->ex_vlan_tagged()   || {};
 
     my $i_vlan_membership = {};
     foreach my $idx ( keys %$u_ports ) {
@@ -562,15 +598,18 @@ sub i_vlan_membership_untagged {
 
     # Some devices support Q-Bridge, if so short circuit and return it
     my $q_bridge = $extreme->SUPER::i_vlan_membership_untagged($partial);
-    return $q_bridge if (ref {} eq ref $q_bridge and scalar keys %$q_bridge);
+    return $q_bridge
+        if ( ref {} eq ref $q_bridge and scalar keys %$q_bridge );
 
     # Next we try extremeVlanOpaqueTable
     my $xos = $extreme->_xos_i_vlan_membership_untagged($partial);
-    return $xos if (ref {} eq ref $xos and scalar keys %$xos);
+    return $xos if ( ref {} eq ref $xos and scalar keys %$xos );
 
     # Try older ifStack method
-    my $extremeware = $extreme->_extremeware_i_vlan_membership_untagged($partial);
-    return $extremeware if (ref {} eq ref $extremeware and scalar keys %$extremeware);
+    my $extremeware
+        = $extreme->_extremeware_i_vlan_membership_untagged($partial);
+    return $extremeware
+        if ( ref {} eq ref $extremeware and scalar keys %$extremeware );
 
     return;
 }
@@ -581,7 +620,7 @@ sub _xos_i_vlan_membership_untagged {
 
     my $index   = $extreme->i_index();
     my $vlans   = $extreme->ex_vlan_id();
-    my $slotx   = $extreme->_slot_factor() || 1000;
+    my $slotx   = $extreme->_slot_factor()     || 1000;
     my $u_ports = $extreme->ex_vlan_untagged() || {};
 
     my $i_vlan_membership = {};
@@ -593,7 +632,7 @@ sub _xos_i_vlan_membership_untagged {
         my ( $vlan_if, $slot ) = $idx =~ /^(\d+)\.(\d+)/;
         my $vlan = $vlans->{$vlan_if} || '';
 
-        foreach my $portlist ( $u_portlist ) {
+        foreach my $portlist ($u_portlist) {
 
             # Convert portlist bit array to bp_index array
             for ( my $i = 0; $i <= $#$portlist; $i++ ) {
@@ -615,12 +654,12 @@ sub _xos_i_vlan_membership_untagged {
 
 # Assuming Cisco-like trunk behavior that native VLAN is transmitted untagged
 sub _extremeware_i_vlan_membership_untagged {
-    my $extreme  = shift;
+    my $extreme = shift;
     my $partial = shift;
 
-    my $vlans = $extreme->_extremeware_i_vlan($partial);
+    my $vlans             = $extreme->_extremeware_i_vlan($partial);
     my $i_vlan_membership = {};
-    foreach my $port (keys %$vlans) {
+    foreach my $port ( keys %$vlans ) {
         my $vlan = $vlans->{$port};
         push( @{ $i_vlan_membership->{$port} }, $vlan );
     }
@@ -781,7 +820,8 @@ sub lldp_if {
     my $partial = shift;
 
     my $addr    = $extreme->lldp_rem_pid($partial) || {};
-    my $b_index = $extreme->bp_index() || {};
+    my $b_index = $extreme->bp_index()             || {};
+
     #my %r_i_descr = reverse %$i_descr;
 
     my %lldp_if;
@@ -799,8 +839,8 @@ sub lldp_if {
 
 # extremeStpDomainStpdInstance not accessible, so we need to extract from iid
 sub stp_i_id {
-    my $extreme  = shift;
-    my $partial  = shift;
+    my $extreme = shift;
+    my $partial = shift;
 
     my $stp_i_roots = $extreme->stp_i_root($partial);
 
@@ -814,8 +854,8 @@ sub stp_i_id {
 # extremeStpDomainBridgeId returns priority and mac,
 # for cross class compatibility we just need mac
 sub stp_i_mac {
-    my $extreme  = shift;
-    my $partial  = shift;
+    my $extreme = shift;
+    my $partial = shift;
 
     my $stp_i_bids = $extreme->ex_stp_i_mac($partial);
 
@@ -833,18 +873,18 @@ sub stp_i_mac {
 
 # Break up the extremeStpPortEntry INDEX into Stpd Instance and IfIndex.
 sub _ex_stpport_index {
-    my $idx    = shift;
-    my ( $id, $ifindex ) = split( /\./, $idx);
-    return ($id, $ifindex);
+    my $idx = shift;
+    my ( $id, $ifindex ) = split( /\./, $idx );
+    return ( $id, $ifindex );
 }
 
 # extremeStpPortPortIfIndex not-accessible, extract from iid
 sub stp_p_id {
-    my $extreme  = shift;
-    my $partial  = shift;
+    my $extreme = shift;
+    my $partial = shift;
 
     my $stp_port = $extreme->stp_p_root($partial);
-    my $stp_p_id  = {};
+    my $stp_p_id = {};
     foreach my $idx ( keys %$stp_port ) {
         my ( $id, $ifindex ) = _ex_stpport_index($idx);
         $stp_p_id->{$idx} = $ifindex;
@@ -854,11 +894,11 @@ sub stp_p_id {
 
 # extremeStpDomainStpdInstance not-accessible, extract from iid
 sub stp_p_stg_id {
-    my $extreme  = shift;
-    my $partial  = shift;
+    my $extreme = shift;
+    my $partial = shift;
 
-    my $stp_port = $extreme->stp_p_root($partial);
-    my $stp_p_stg_id  = {};
+    my $stp_port     = $extreme->stp_p_root($partial);
+    my $stp_p_stg_id = {};
     foreach my $idx ( keys %$stp_port ) {
         my ( $id, $ifindex ) = _ex_stpport_index($idx);
         $stp_p_stg_id->{$idx} = $id;

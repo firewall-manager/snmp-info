@@ -2,6 +2,17 @@
 #
 # test_class_mocked.pl
 #
+# ============================================================================
+# SNMP::Info类模拟测试工具
+# ============================================================================
+# 用途：使用模拟数据测试SNMP::Info类，无需实际网络连接
+# 功能：加载make_snmpdata.pl生成的数据文件，创建模拟SNMP会话进行测试
+# 输入：包含SNMP数据的文本文件（由make_snmpdata.pl生成）
+# 输出：设备信息测试结果
+# 作者：Eric Miller
+# 版权：2012 Eric Miller，保留所有权利
+# ============================================================================
+#
 # Copyright (c) 2012 Eric Miller
 # All rights reserved.
 #
@@ -29,51 +40,57 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+# 导入必要的模块
 use strict;
 use warnings;
 use Carp;
 use FindBin;
-use lib "$FindBin::Bin/../../lib";
-use File::Slurp qw(slurp);
-use Getopt::Long;
-use Pod::Usage;
-use SNMP::Info;
-use Test::MockObject::Extends;
+use lib "$FindBin::Bin/../../lib";  # 添加SNMP::Info库路径
+use File::Slurp qw(slurp);          # 文件读取模块
+use Getopt::Long;                   # 命令行参数解析
+use Pod::Usage;                     # POD文档使用
+use SNMP::Info;                     # SNMP::Info主模块
+use Test::MockObject::Extends;      # 模拟对象扩展
 
-my $EMPTY = q{};
+my $EMPTY = q{};  # 空字符串常量
 
-# Default Values
-my $class = $EMPTY;
-my @dump  = ();
-my $debug = 0;
-my $mibdirs;
-my $ignore = 0;
-my $help   = 0;
-my $file;
-my %dumped;
+# 默认配置参数
+my $class = $EMPTY;    # SNMP::Info类名
+my @dump  = ();        # 要输出的方法列表
+my $debug = 0;         # 调试级别
+my $mibdirs;          # MIB文件目录
+my $ignore = 0;        # 是否忽略SNMP配置文件
+my $help   = 0;        # 帮助标志
+my $file;             # 数据文件路径
+my %dumped;           # 已输出的方法哈希
 
+# 解析命令行参数
 GetOptions(
-    'c|class=s'  => \$class,
-    'i|ignore'   => \$ignore,
-    'p|print=s'  => \@dump,
-    'x|debug+'   => \$debug,
-    'm|mibdir=s' => \$mibdirs,
-    'file=s'     => \$file,
-    'h|?|help'   => sub { pod2usage(1); },
+    'c|class=s'  => \$class,    # 指定SNMP::Info类
+    'i|ignore'   => \$ignore,   # 忽略SNMP配置文件
+    'p|print=s'  => \@dump,     # 要输出的方法（可重复）
+    'x|debug+'   => \$debug,    # 调试级别（可累加）
+    'm|mibdir=s' => \$mibdirs,  # MIB文件目录
+    'file=s'     => \$file,     # 数据文件路径（必需）
+    'h|?|help'   => sub { pod2usage(1); },  # 显示帮助
 );
 
+# 验证必需参数
 if ( !$file ) {
     pod2usage(1);
 }
 
+# 如果忽略配置文件，必须提供MIB目录
 if ( $ignore && !defined $mibdirs ) {
     print "mibdirs must be provided if ignoring snmp.conf \n\n";
     pod2usage(1);
 }
 
+# 根据ignore标志设置环境变量
 local $ENV{'SNMPCONFPATH'} = $EMPTY     if $ignore;
 local $ENV{'MIBDIRS'}      = "$mibdirs" if $ignore;
 
+# 添加MIB目录到SNMP模块
 if ( defined $mibdirs ) {
     SNMP::addMibDirs($mibdirs);
 }

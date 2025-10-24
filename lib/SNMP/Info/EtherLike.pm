@@ -31,6 +31,9 @@
 
 package SNMP::Info::EtherLike;
 
+# 以太网类似接口模块 - 提供对ETHERLIKE-MIB的SNMP接口
+# 用于获取以太网接口的统计信息和状态，如双工模式、冲突统计等
+
 use strict;
 use warnings;
 use Exporter;
@@ -39,44 +42,52 @@ use SNMP::Info;
 @SNMP::Info::EtherLike::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::EtherLike::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# MIB文件定义 - 使用ETHERLIKE-MIB获取以太网统计信息
 %MIBS = ( 'EtherLike-MIB' => 'etherMIB' );
 
+# 全局变量映射 - 以太网类似模块没有全局变量
 %GLOBALS = ();
 
+# 函数映射表 - 定义以太网统计表方法到SNMP MIB对象的映射
 %FUNCS = (
 
-    # EtherLike StatsTable
-    'el_chipset'         => 'dot3StatsEtherChipSet',
-    'el_coll_excess'     => 'dot3StatsExcessiveCollisions',
-    'el_coll_late'       => 'dot3StatsLateCollisions',
-    'el_coll_mult'       => 'dot3StatsMultipleCollisionFrames',
-    'el_coll_single'     => 'dot3StatsSingleCollisionFrames',
-    'el_duplex'          => 'dot3StatsDuplexStatus',
-    'el_error_alignment' => 'dot3StatsAlignmentErrors',
-    'el_error_fcs'       => 'dot3StatsFCSErrors',
-    'el_error_cs'        => 'dot3StatsCarrierSenseErrors',
-    'el_error_frame'     => 'dot3StatsFrameTooLongs',
-    'el_error_mac_rec'   => 'dot3StatsInternalMacReceiveErrors',
-    'el_error_mac_xmit'  => 'dot3StatsInternalMacTransmitErrors',
-    'el_error_sqe'       => 'dot3StatsSQETestErrors',
-    'el_error_symbol'    => 'dot3StatsSymbolErrors',
-    'el_index'           => 'dot3StatsIndex',
-    'el_xmit_defer'      => 'dot3StatsDeferredTransmissions',
+    # 以太网统计表
+    'el_chipset'         => 'dot3StatsEtherChipSet',                 # 以太网芯片组
+    'el_coll_excess'     => 'dot3StatsExcessiveCollisions',          # 过度冲突统计
+    'el_coll_late'       => 'dot3StatsLateCollisions',               # 延迟冲突统计
+    'el_coll_mult'       => 'dot3StatsMultipleCollisionFrames',      # 多次冲突帧统计
+    'el_coll_single'     => 'dot3StatsSingleCollisionFrames',        # 单次冲突帧统计
+    'el_duplex'          => 'dot3StatsDuplexStatus',                 # 双工状态
+    'el_error_alignment' => 'dot3StatsAlignmentErrors',              # 对齐错误
+    'el_error_fcs'       => 'dot3StatsFCSErrors',                    # FCS错误
+    'el_error_cs'        => 'dot3StatsCarrierSenseErrors',           # 载波侦听错误
+    'el_error_frame'     => 'dot3StatsFrameTooLongs',                # 帧过长错误
+    'el_error_mac_rec'   => 'dot3StatsInternalMacReceiveErrors',     # MAC接收错误
+    'el_error_mac_xmit'  => 'dot3StatsInternalMacTransmitErrors',    # MAC发送错误
+    'el_error_sqe'       => 'dot3StatsSQETestErrors',                # SQE测试错误
+    'el_error_symbol'    => 'dot3StatsSymbolErrors',                 # 符号错误
+    'el_index'           => 'dot3StatsIndex',                        # 统计表索引
+    'el_xmit_defer'      => 'dot3StatsDeferredTransmissions',        # 延迟传输统计
 
-    # Ethernet-like Collision Statistics Group
-    'el_coll_freq'  => 'dot3CollFrequencies',
+    # 以太网类似冲突统计组
+    'el_coll_freq' => 'dot3CollFrequencies',                         # 冲突频率
 );
 
+# 数据格式化映射 - 继承基础格式化器，添加双工状态格式化
 %MUNGE = ( %SNMP::Info::MUNGE, 'el_duplex' => \&munge_el_duplex, );
 
 sub munge_el_duplex {
+
+    # 双工状态格式化方法 - 移除字符串末尾的'Duplex'
+    # 将"FullDuplex"转换为"Full"，"HalfDuplex"转换为"Half"
     my $duplex = shift;
     return unless defined $duplex;
 
+    # 移除末尾的'Duplex'字符串
     $duplex =~ s/Duplex$//;
     return $duplex;
 }

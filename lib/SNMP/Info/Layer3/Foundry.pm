@@ -41,10 +41,10 @@ use SNMP::Info::FDP;
     SNMP::Info::FDP
     SNMP::Info::Layer3
     Exporter
-/;
+    /;
 @SNMP::Info::Layer3::Foundry::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -238,7 +238,8 @@ sub os_ver {
     }
 
     # See if we report from Flash if wouldn't report from running above
-    return $foundry->snAgFlashImgVer() if ( defined $foundry->snAgFlashImgVer() );
+    return $foundry->snAgFlashImgVer()
+        if ( defined $foundry->snAgFlashImgVer() );
 
     # Last resort
     return $foundry->SUPER::os_ver();
@@ -300,7 +301,7 @@ sub interfaces {
 }
 
 sub set_i_vlan {
-    my ($foundry, $vlan, $iid) = @_;
+    my ( $foundry, $vlan, $iid ) = @_;
     my $i_vlan = $foundry->i_vlan($iid);
 
     if ( defined $i_vlan ) {
@@ -311,44 +312,52 @@ sub set_i_vlan {
         # quietly try to remove new vlan association
         $foundry->set_snVLanByPortMemberRowStatus( 3, "${vlan}.${iid}" );
         sleep 1;
+
         # try to remove old vlan association
-        my $rv_rem = $foundry->set_snVLanByPortMemberRowStatus( 3, "$i_vlan->{$iid}.$iid" );
+        my $rv_rem = $foundry->set_snVLanByPortMemberRowStatus( 3,
+            "$i_vlan->{$iid}.$iid" );
         sleep 1;
 
         unless ($rv_rem) {
-            print "Unable to remove untagged(?) VLAN $i_vlan->{$iid} from IfIndex: $iid\n"
-              if $foundry->debug();
-            #    $foundry->error_throw(
-            #        "Unable to remove VLAN $i_vlan->{$iid} from interface: $iid");
-            #    return;
+            print
+                "Unable to remove untagged(?) VLAN $i_vlan->{$iid} from IfIndex: $iid\n"
+                if $foundry->debug();
+
+       #    $foundry->error_throw(
+       #        "Unable to remove VLAN $i_vlan->{$iid} from interface: $iid");
+       #    return;
         }
 
         # try to add new one untagged
-        my $rv_add = $foundry->set_multi([
-            ['snVLanByPortMemberRowStatus', "${vlan}.${iid}", 4],
-            ['snVLanByPortMemberTagMode',   "${vlan}.${iid}", 2],
-        ]);
+        my $rv_add = $foundry->set_multi(
+            [   [ 'snVLanByPortMemberRowStatus', "${vlan}.${iid}", 4 ],
+                [ 'snVLanByPortMemberTagMode',   "${vlan}.${iid}", 2 ],
+            ]
+        );
         sleep 1;
 
         unless ($rv_add) {
             print "Unable to add untagged VLAN $vlan to IfIndex: $iid\n"
-              if $foundry->debug();
+                if $foundry->debug();
 
             # did not work to add new untagged so add tagged
-            my $rv_add_tagged = $foundry->set_multi([
-              ['snVLanByPortMemberRowStatus', "${vlan}.${iid}", 4],
-              ['snVLanByPortMemberTagMode',   "${vlan}.${iid}", 1],
-            ]);
+            my $rv_add_tagged = $foundry->set_multi(
+                [   [ 'snVLanByPortMemberRowStatus', "${vlan}.${iid}", 4 ],
+                    [ 'snVLanByPortMemberTagMode',   "${vlan}.${iid}", 1 ],
+                ]
+            );
             sleep 1;
 
             if ($rv_add_tagged) {
-                my $rv_change_untagged = $foundry->set_snVLanByPortMemberTagMode( 2, "${vlan}.${iid}" );
+                my $rv_change_untagged
+                    = $foundry->set_snVLanByPortMemberTagMode( 2,
+                    "${vlan}.${iid}" );
                 sleep 1;
                 return $rv_change_untagged if $rv_change_untagged;
             }
 
-            # try to remove old vlan association
-            # $foundry->set_snVLanByPortMemberRowStatus( 3, "${vlan}.${iid}" );
+           # try to remove old vlan association
+           # $foundry->set_snVLanByPortMemberRowStatus( 3, "${vlan}.${iid}" );
 
             # then change to untagged
             $foundry->error_throw(
@@ -546,7 +555,7 @@ sub brcd_e_name {
     my $partial = shift;
 
     my $stack_master = $foundry->_brcd_stack_master();
-    my $e_idx = $foundry->brcd_e_index($partial) || {};
+    my $e_idx        = $foundry->brcd_e_index($partial) || {};
 
     my %brcd_e_name;
     foreach my $iid ( keys %$e_idx ) {
@@ -662,7 +671,7 @@ sub brcd_e_parent {
     my $partial = shift;
 
     my $stack_master = $foundry->_brcd_stack_master();
-    my $e_idx = $foundry->brcd_e_index($partial) || {};
+    my $e_idx        = $foundry->brcd_e_index($partial) || {};
 
     my %brcd_e_parent;
     foreach my $iid ( keys %$e_idx ) {
@@ -866,34 +875,36 @@ sub peth_power_consumption {
 }
 
 sub agg_ports {
-  my $dev = shift;
+    my $dev = shift;
 
-  # TODO: implement partial
-  my $trunks = $dev->snMSTrunkPortList;
-  my $ports  = $dev->snSwPortIfIndex; # sw_index()
+    # TODO: implement partial
+    my $trunks = $dev->snMSTrunkPortList;
+    my $ports  = $dev->snSwPortIfIndex;     # sw_index()
 
-  return {} unless
-    ref {} eq ref $trunks and scalar keys %$trunks
-    and ref {} eq ref $ports and scalar keys %$ports;
+    return         {}
+        unless ref {} eq ref $trunks
+        and scalar keys %$trunks
+        and ref {} eq ref $ports
+        and scalar keys %$ports;
 
-  my $ret = {};
-  foreach my $m (keys %$trunks) {
-      next unless $m and exists $ports->{$m} and defined $ports->{$m};
+    my $ret = {};
+    foreach my $m ( keys %$trunks ) {
+        next unless $m and exists $ports->{$m} and defined $ports->{$m};
 
-      my $skip = 0;
-      while (my $s = unpack("x${skip}n2", $trunks->{$m})) {
-          next unless $s and exists $ports->{$s} and defined $ports->{$s};
+        my $skip = 0;
+        while ( my $s = unpack( "x${skip}n2", $trunks->{$m} ) ) {
+            next unless $s and exists $ports->{$s} and defined $ports->{$s};
 
-          $ret->{ $ports->{$s} } = $ports->{$m};
-          $skip += 2;
-      }
-  }
+            $ret->{ $ports->{$s} } = $ports->{$m};
+            $skip += 2;
+        }
+    }
 
-  return $ret;
+    return $ret;
 }
 
 sub i_stp_state {
-    my $foundry  = shift;
+    my $foundry = shift;
     my $partial = shift;
 
     my $bp_index    = $foundry->bp_index($partial);

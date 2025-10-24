@@ -29,6 +29,9 @@
 
 package SNMP::Info::IEEE802dot11;
 
+# IEEE 802.11无线网络模块 - 提供对IEEE802dot11-MIB的SNMP接口
+# 用于获取IEEE 802.11无线网络设备的信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -37,7 +40,7 @@ use SNMP::Info;
 @SNMP::Info::IEEE802dot11::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::IEEE802dot11::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -172,8 +175,7 @@ sub dot11_cur_tx_pwr_mw {
         if ( $pwr >= 1 && $pwr <= 8 ) {
 
             # ToDo - Look at string eval
-            my $mw
-                = eval "\$dot11->dot11_tx_pwr_level_$pwr(\$idx)"; ## no critic
+            my $mw = eval "\$dot11->dot11_tx_pwr_level_$pwr(\$idx)";    ## no critic
             $dot11_cur_tx_pwr_mw->{$idx} = $mw->{$idx};
         }
         else {

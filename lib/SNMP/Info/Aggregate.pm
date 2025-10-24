@@ -29,6 +29,9 @@
 
 package SNMP::Info::Aggregate;
 
+# 聚合链路模块 - 提供对ifStackTable聚合链路的SNMP接口
+# 用于获取设备上聚合链路的配置信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -37,41 +40,61 @@ use SNMP::Info;
 @SNMP::Info::Aggregate::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::Aggregate::EXPORT_OK = qw/agg_ports_ifstack/;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
-# Load MIB for leafs referenced within class
-%MIBS = ('IF-MIB' => 'ifIndex',);
+# MIB文件定义 - 使用IF-MIB获取接口堆栈信息
+%MIBS = ( 'IF-MIB' => 'ifIndex', );
 
+# 全局变量定义 - 聚合链路的全局SNMP对象
 %GLOBALS = ();
 
+# 功能函数定义 - 聚合链路相关的SNMP查询函数
 %FUNCS = ();
 
+# 数据转换函数定义 - 聚合链路数据的转换处理
 %MUNGE = ();
 
+# 聚合端口接口堆栈函数 - 获取聚合链路的端口映射关系
 sub agg_ports_ifstack {
-  my $dev = shift;
-  my $partial = shift;
+    my $dev     = shift;    # SNMP设备对象
+    my $partial = shift;    # 部分查询标志（暂未使用）
 
-  my $ifStack = $dev->ifStackStatus();
-  # TODO: if we want to do partial, we need to use inverse status
-  my $ifType = $dev->ifType();
+    # 获取接口堆栈状态表 - 包含接口间的层次关系
+    my $ifStack = $dev->ifStackStatus();
 
-  my $ret = {};
+    # TODO: 如果需要部分查询，需要使用反向状态
+    # 获取接口类型表 - 用于判断接口是否为聚合类型
+    my $ifType = $dev->ifType();
 
-  foreach my $idx ( keys %$ifStack ) {
-      my ( $higher, $lower ) = split /\./, $idx;
-      next if ( $higher == 0 or $lower == 0 );
-      next unless exists $ifType->{ $higher } and defined $ifType->{ $higher };
+    my $ret = {};    # 返回的端口映射哈希
 
-      if ( $ifType->{ $higher } eq 'ieee8023adLag'
-            or $ifType->{ $higher } eq 'propMultiplexor' ) {
-          $ret->{ $lower } = $higher;
-      }
-  }
+    # 遍历接口堆栈状态表中的所有条目
+    foreach my $idx ( keys %$ifStack ) {
 
-  return $ret;
+        # 解析堆栈索引，格式为"上层接口.下层接口"
+        my ( $higher, $lower ) = split /\./, $idx;
+
+        # 跳过无效的接口索引（0表示无效）
+        next if ( $higher == 0 or $lower == 0 );
+
+        # 跳过不存在的接口类型
+        next unless exists $ifType->{$higher} and defined $ifType->{$higher};
+
+        # 检查上层接口是否为聚合类型
+        # ieee8023adLag: IEEE 802.3ad链路聚合
+        # propMultiplexor: 专有多路复用器
+        if (   $ifType->{$higher} eq 'ieee8023adLag'
+            or $ifType->{$higher} eq 'propMultiplexor' )
+        {
+            # 建立从下层接口到上层聚合接口的映射
+            # 键：下层接口索引，值：上层聚合接口索引
+            $ret->{$lower} = $higher;
+        }
+    }
+
+    return $ret;
 }
 
 1;

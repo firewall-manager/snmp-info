@@ -38,20 +38,18 @@ use SNMP::Info::Layer2;
 @SNMP::Info::Layer2::Exinda::ISA = qw/
     SNMP::Info::Layer2
     Exporter
-/;
+    /;
 @SNMP::Info::Layer2::Exinda::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer2::MIBS,
-    'EXINDA-MIB' => 'systemVersion',
-);
+%MIBS = ( %SNMP::Info::Layer2::MIBS, 'EXINDA-MIB' => 'systemVersion', );
 
 %GLOBALS = (
     %SNMP::Info::Layer2::GLOBALS,
+
     # EXINDA-MIB
     'exinda_model' => 'hardwareSeries',
     'serial1'      => 'systemHostId',
@@ -59,14 +57,9 @@ $VERSION = '3.974000';
     'os_ver'       => 'systemVersion',
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer2::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer2::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer2::MUNGE,
-);
-
+%MUNGE = ( %SNMP::Info::Layer2::MUNGE, );
 
 # layer 2: bridged shaping and failopen interfaces
 # layer 3/4: ip and layer 4 protocol fiddling and accell
@@ -87,11 +80,11 @@ sub model {
 
 # systemHostId (and thus serial1) is actually also a mac address
 sub mac {
-    my $exinda = shift;
+    my $exinda     = shift;
     my $exinda_mac = $exinda->serial1;
 
-    return unless (defined $exinda_mac && (length $exinda_mac) == 12);
-    return join(":", $exinda_mac =~ m/\w{2}/g);
+    return unless ( defined $exinda_mac && ( length $exinda_mac ) == 12 );
+    return join( ":", $exinda_mac =~ m/\w{2}/g );
 }
 
 sub os {

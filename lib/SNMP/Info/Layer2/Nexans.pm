@@ -34,10 +34,10 @@ use warnings;
 use Exporter;
 use SNMP::Info::Layer2;
 
-@SNMP::Info::Layer2::Nexans::ISA = qw/SNMP::Info::Layer2 Exporter/;
+@SNMP::Info::Layer2::Nexans::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::Nexans::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -47,38 +47,36 @@ $VERSION = '3.974000';
     'NEXANS-BM-MIB' => 'infoDescr',
 );
 
-%GLOBALS = (
-    %SNMP::Info::Layer2::GLOBALS,
-    'mac'   => 'adminAgentPhysAddress.0',
-);
+%GLOBALS
+    = ( %SNMP::Info::Layer2::GLOBALS, 'mac' => 'adminAgentPhysAddress.0', );
 
 %FUNCS = (
     %SNMP::Info::Layer2::FUNCS,
-    'i_duplex'          => 'portLinkState', #NEXANS-BM-MIB
-    'i_duplex_admin'    => 'portSpeedDuplexSetup', #NEXANS-BM-MIB
-    'nexans_i_name'     => 'ifAlias',
+    'i_duplex'       => 'portLinkState',           #NEXANS-BM-MIB
+    'i_duplex_admin' => 'portSpeedDuplexSetup',    #NEXANS-BM-MIB
+    'nexans_i_name'  => 'ifAlias',
 );
 
 %MUNGE = (
     %SNMP::Info::Layer2::MUNGE,
-    'i_duplex'          => \&munge_i_duplex,
-    'i_duplex_admin'    => \&munge_i_duplex_admin,
+    'i_duplex'       => \&munge_i_duplex,
+    'i_duplex_admin' => \&munge_i_duplex_admin,
 );
 
 sub munge_i_duplex {
-    my $duplex   = shift;
+    my $duplex = shift;
     return unless defined $duplex;
-    $duplex = 'half' if $duplex =~/Hdx/;
-    $duplex = 'full' if $duplex =~/Fdx/;
+    $duplex = 'half' if $duplex =~ /Hdx/;
+    $duplex = 'full' if $duplex =~ /Fdx/;
     return $duplex;
 }
 
 sub munge_i_duplex_admin {
-    my $duplex_admin    = shift;
+    my $duplex_admin = shift;
     return unless defined $duplex_admin;
-    $duplex_admin = 'full' if $duplex_admin =~/Fdx/;
-    $duplex_admin = 'half' if $duplex_admin =~/Hdx/;
-    $duplex_admin = 'auto' if $duplex_admin =~/autoneg/;
+    $duplex_admin = 'full' if $duplex_admin =~ /Fdx/;
+    $duplex_admin = 'half' if $duplex_admin =~ /Hdx/;
+    $duplex_admin = 'auto' if $duplex_admin =~ /autoneg/;
     return $duplex_admin;
 }
 
@@ -87,9 +85,9 @@ sub vendor {
 }
 
 sub model {
-    my $nexans  = shift;
-    my $id      = $nexans->id() || '';
-    my $model   = &SNMP::translateObj($id);
+    my $nexans = shift;
+    my $id     = $nexans->id() || '';
+    my $model  = &SNMP::translateObj($id);
     return $id unless defined $model;
     return $model;
 }
@@ -99,8 +97,8 @@ sub os {
 }
 
 sub os_ver {
-    my $nexans  = shift;
-    my $ver     = $nexans->infoMgmtFirmwareVersion() || '';
+    my $nexans = shift;
+    my $ver    = $nexans->infoMgmtFirmwareVersion() || '';
     return $ver;
 }
 
@@ -110,8 +108,9 @@ sub serial {
 }
 
 sub i_name {
-    my $nexans  = shift;
-    my $return  = $nexans->nexans_i_name();
+    my $nexans = shift;
+    my $return = $nexans->nexans_i_name();
+
     # replace i_name where possible
     foreach my $iid ( keys %$return ) {
         next unless $return->{$iid} eq "";

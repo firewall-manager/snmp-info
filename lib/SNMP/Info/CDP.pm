@@ -32,6 +32,9 @@
 
 package SNMP::Info::CDP;
 
+# CDP（Cisco发现协议）模块 - 提供对CISCO-CDP-MIB的SNMP接口
+# 用于获取Cisco设备之间的邻居发现信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -40,80 +43,88 @@ use SNMP::Info;
 @SNMP::Info::CDP::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::CDP::EXPORT_OK = qw//;
 
-our
-    ($VERSION, $DEBUG, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $INIT, %CDP_CAPABILITIES);
+our ( $VERSION, $DEBUG, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $INIT,
+    %CDP_CAPABILITIES );
 
 $VERSION = '3.974000';
 
-# Five data structures required by SNMP::Info
+# SNMP::Info所需的五个数据结构
 %MIBS = ( 'CISCO-CDP-MIB' => 'cdpGlobalRun' );
 
-# Notice we dont inherit the default GLOBALS and FUNCS
-# only the default MUNGE.
+# 注意我们不继承默认的GLOBALS和FUNCS
+# 只继承默认的MUNGE
 %GLOBALS = (
-    'cdp_run'      => 'cdpGlobalRun',
-    'cdp_interval' => 'cdpGlobalMessageInterval',
-    'cdp_holdtime' => 'cdpGlobalHoldTime',
-    'cdp_gid'      => 'cdpGlobalDeviceId',
+    'cdp_run'      => 'cdpGlobalRun',                # CDP全局运行状态
+    'cdp_interval' => 'cdpGlobalMessageInterval',    # CDP消息间隔
+    'cdp_holdtime' => 'cdpGlobalHoldTime',           # CDP保持时间
+    'cdp_gid'      => 'cdpGlobalDeviceId',           # CDP全局设备ID
 );
 
+# CDP缓存表函数映射
 %FUNCS = (
-    'cdp_proto'        => 'cdpCacheAddressType',
-    'cdp_addr'         => 'cdpCacheAddress',
-    'cdp_ver'          => 'cdpCacheVersion',
-    'cdp_dev_id'       => 'cdpCacheDeviceId',
-    'cdp_dev_port'     => 'cdpCacheDevicePort',
-    'cdp_platform'     => 'cdpCachePlatform',
-    'cdp_capabilities' => 'cdpCacheCapabilities',
-    'cdp_domain'       => 'cdpCacheVTPMgmtDomain',
-    'cdp_vlan'         => 'cdpCacheNativeVLAN',
-    'cdp_duplex'       => 'cdpCacheDuplex',
-    'cdp_power'        => 'cdpCachePowerConsumption',
-    'cdp_pri_mgmt_type'=> 'cdpCachePrimaryMgmtAddrType',
-    'cdp_pri_mgmt_addr'=> 'cdpCachePrimaryMgmtAddr',
-    'cdp_sec_mgmt_type'=> 'cdpCacheSecondaryMgmtAddrType',
-    'cdp_sec_mgmt_addr'=> 'cdpCacheSecondaryMgmtAddr',
+    'cdp_proto'         => 'cdpCacheAddressType',              # CDP地址类型
+    'cdp_addr'          => 'cdpCacheAddress',                  # CDP地址
+    'cdp_ver'           => 'cdpCacheVersion',                  # CDP版本
+    'cdp_dev_id'        => 'cdpCacheDeviceId',                 # CDP设备ID
+    'cdp_dev_port'      => 'cdpCacheDevicePort',               # CDP设备端口
+    'cdp_platform'      => 'cdpCachePlatform',                 # CDP平台
+    'cdp_capabilities'  => 'cdpCacheCapabilities',             # CDP能力
+    'cdp_domain'        => 'cdpCacheVTPMgmtDomain',            # CDP VTP管理域
+    'cdp_vlan'          => 'cdpCacheNativeVLAN',               # CDP本机VLAN
+    'cdp_duplex'        => 'cdpCacheDuplex',                   # CDP双工状态
+    'cdp_power'         => 'cdpCachePowerConsumption',         # CDP功耗
+    'cdp_pri_mgmt_type' => 'cdpCachePrimaryMgmtAddrType',      # CDP主管理地址类型
+    'cdp_pri_mgmt_addr' => 'cdpCachePrimaryMgmtAddr',          # CDP主管理地址
+    'cdp_sec_mgmt_type' => 'cdpCacheSecondaryMgmtAddrType',    # CDP次管理地址类型
+    'cdp_sec_mgmt_addr' => 'cdpCacheSecondaryMgmtAddr',        # CDP次管理地址
 );
 
+# 数据格式化映射
 %MUNGE = (
-    'cdp_capabilities' => \&SNMP::Info::munge_bits,
-    'cdp_platform'     => \&SNMP::Info::munge_null,
-    'cdp_domain'       => \&SNMP::Info::munge_null,
-    'cdp_ver'          => \&SNMP::Info::munge_null,
-    'cdp_ip'           => \&SNMP::Info::munge_ip,
-    'cdp_power'        => \&munge_power,
+    'cdp_capabilities' => \&SNMP::Info::munge_bits,            # CDP能力位字段格式化
+    'cdp_platform'     => \&SNMP::Info::munge_null,            # CDP平台空字符清理
+    'cdp_domain'       => \&SNMP::Info::munge_null,            # CDP域空字符清理
+    'cdp_ver'          => \&SNMP::Info::munge_null,            # CDP版本空字符清理
+    'cdp_ip'           => \&SNMP::Info::munge_ip,              # CDP IP地址格式化
+    'cdp_power'        => \&munge_power,                       # CDP功耗格式化
 );
 
+# CDP能力位字段映射 - 定义CDP协议支持的各种设备能力
 %CDP_CAPABILITIES = (
-    'Router'                  => 0x001,
-    'Trans-Bridge'            => 0x002,
-    'Source-Route-Bridge'     => 0x004,
-    'Switch'                  => 0x008,
-    'Host'                    => 0x010,
-    'IGMP'                    => 0x020,
-    'Repeater'                => 0x040,
-    'VoIP-Phone'              => 0x080,
-    'Remotely-Managed-Device' => 0x100,
-    'Supports-STP-Dispute'    => 0x200,
-    'Two-port Mac Relay'      => 0x400,
+    'Router'                  => 0x001,                        # 路由器
+    'Trans-Bridge'            => 0x002,                        # 透明网桥
+    'Source-Route-Bridge'     => 0x004,                        # 源路由网桥
+    'Switch'                  => 0x008,                        # 交换机
+    'Host'                    => 0x010,                        # 主机
+    'IGMP'                    => 0x020,                        # IGMP支持
+    'Repeater'                => 0x040,                        # 中继器
+    'VoIP-Phone'              => 0x080,                        # VoIP电话
+    'Remotely-Managed-Device' => 0x100,                        # 远程管理设备
+    'Supports-STP-Dispute'    => 0x200,                        # 支持STP争议
+    'Two-port Mac Relay'      => 0x400,                        # 双端口MAC中继
 );
 
 sub munge_power {
-    my $power = shift;
+
+    # CDP功耗格式化方法 - 将功耗值转换为小数格式
+    # 例如：将"15000"转换为"15.000"
+    my $power   = shift;
     my $decimal = substr( $power, -3 );
     $power =~ s/$decimal$/\.$decimal/;
     return $power;
 }
 
 sub hasCDP {
+
+    # CDP支持检查方法 - 检查设备是否支持CDP协议
     my $cdp = shift;
 
-    # Check the global that is supposed to indicate CDP is running
+    # 检查表示CDP正在运行的全局变量
     my $cdp_run = $cdp->cdp_run();
     return 1 if $cdp_run;
 
-    # SNMP v1 clients don't have the globals, fallback
-    # by checking if it would report neighbors
+    # SNMP v1客户端没有全局变量，回退方案
+    # 通过检查是否会报告邻居来判断
     my $cdp_ip = $cdp->cdp_ip() || {};
     return 1 if scalar keys %$cdp_ip;
 
@@ -121,8 +132,12 @@ sub hasCDP {
 }
 
 sub cdp_if {
+
+    # CDP接口映射方法 - 将CDP缓存条目映射到接口索引
+    # 用于建立CDP邻居到本地接口的映射关系
     my $cdp = shift;
 
+    # 获取CDP IP地址信息
     my $cdp_ip = $cdp->cdp_ip();
     unless ( defined $cdp_ip ) {
         $cdp->error_throw(
@@ -132,11 +147,13 @@ sub cdp_if {
     }
 
     my %cdp_if;
+
+    # 遍历CDP IP地址，建立接口映射
     foreach my $key ( keys %$cdp_ip ) {
         next unless defined $key;
         my $iid = $key;
 
-        # Truncate .1 from cdp cache entry
+        # 从CDP缓存条目中截取.1
         $iid =~ s/\.\d+$//;
         $cdp_if{$key} = $iid;
     }
@@ -165,33 +182,41 @@ sub cdp_ip {
 }
 
 sub cdp_cap {
-    my $cdp     = shift;
-    my $partial = shift;
 
-    # Some devices return a hex-string, others return a space separated
-    # string, we need the raw data to determine return value and
-    # take appropriate action
+    # CDP能力解析方法 - 解析CDP邻居设备的能力信息
+    my $cdp     = shift;    # CDP对象
+    my $partial = shift;    # 部分查询标志
+
+    # 某些设备返回十六进制字符串，其他设备返回空格分隔的字符串
+    # 需要原始数据来确定返回值并采取适当的操作
     my $cdp_caps = $cdp->cdp_capabilities_raw($partial) || {};
 
-    my %cdp_cap;
+    my %cdp_cap;    # 解析后的能力哈希
     foreach my $key ( keys %$cdp_caps ) {
         my $cap_raw = $cdp_caps->{$key};
         next unless $cap_raw;
 
-        # Simple check, smallest single string is either Host or IGMP with a
-        # space added on the end for a length of 5, hex string is normally
-        # 4 bytes, but since only one byte was traditionally needed process
-        # as hex for a length of 4 or less
+        # 简单检查：最小单字符串是Host或IGMP，末尾加空格长度为5
+        # 十六进制字符串通常是4字节，但传统上只需要一个字节
+        # 所以长度4或更少的按十六进制处理
         if ( length $cap_raw < 5 ) {
+
+            # 二进制格式 - 需要按位解析
+            # 将二进制数据转换为十六进制字符串
             my $cap_hex = join( '',
                 map { sprintf "%x", $_ } unpack( 'C*', $cap_raw ) );
+
+            # 遍历所有预定义的能力类型
             foreach my $capability ( keys %CDP_CAPABILITIES ) {
+
+                # 使用位运算检查是否具有该能力
                 if ( ( hex $cap_hex ) & $CDP_CAPABILITIES{$capability} ) {
                     push( @{ $cdp_cap{$key} }, $capability );
                 }
             }
         }
         else {
+            # 文本格式 - 直接按空格分割
             my @caps = split /\s/, $cap_raw;
             push( @{ $cdp_cap{$key} }, @caps );
         }
@@ -200,15 +225,22 @@ sub cdp_cap {
 }
 
 sub cdp_id {
-    my $cdp    = shift;
-    my $partial = shift;
 
+    # CDP设备ID解析方法 - 解析CDP邻居设备的标识符
+    my $cdp     = shift;    # CDP对象
+    my $partial = shift;    # 部分查询标志
+
+    # 获取原始CDP设备ID数据
     my $ch = $cdp->cdp_dev_id($partial) || {};
 
-    my %cdp_id;
+    my %cdp_id;             # 解析后的设备ID哈希
     foreach my $key ( sort keys %$ch ) {
         my $id = $ch->{$key};
         next unless $id;
+
+        # 尝试MAC地址格式化，如果失败则使用空值处理
+        # munge_mac: 格式化MAC地址（如：00:11:22:33:44:55）
+        # munge_null: 处理空值或无效数据
         $id = SNMP::Info::munge_mac($id) || SNMP::Info::munge_null($id);
         $cdp_id{$key} = $id;
     }
@@ -216,21 +248,26 @@ sub cdp_id {
 }
 
 sub cdp_port {
-    my $cdp    = shift;
-    my $partial = shift;
 
+    # CDP端口信息解析方法 - 解析CDP邻居设备的端口信息
+    my $cdp     = shift;    # CDP对象
+    my $partial = shift;    # 部分查询标志
+
+    # 获取原始CDP设备端口数据
     my $ch = $cdp->cdp_dev_port($partial) || {};
 
-    # most devices return a string with the interface name here (Port-ID TLV)
-    # see https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/cdp/command/cdp-cr-book/cdp-cr-a1.html
-    # it seems however that some devices report hex encoded mac addresses for this, see
-    # https://github.com/netdisco/snmp-info/issues/252
-    # once these bad devices get known we can figure out workarounds for them
+# 大多数设备在此处返回接口名称字符串（Port-ID TLV）
+# 参考：https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/cdp/command/cdp-cr-book/cdp-cr-a1.html
+# 然而，某些设备报告十六进制编码的MAC地址，请参考：
+# https://github.com/netdisco/snmp-info/issues/252
+# 一旦这些有问题的设备被识别，我们可以为它们制定解决方案
 
-    my %cdp_port;
+    my %cdp_port;    # 解析后的端口信息哈希
     foreach my $key ( sort keys %$ch ) {
         my $port = $ch->{$key};
         next unless $port;
+
+        # 处理空值和无效数据
         $port = SNMP::Info::munge_null($port);
         $cdp_port{$key} = $port;
     }

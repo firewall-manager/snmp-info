@@ -37,17 +37,15 @@ use SNMP::Info::Layer7;
 @SNMP::Info::Layer7::Gigamon::ISA       = qw/SNMP::Info::Layer7 Exporter/;
 @SNMP::Info::Layer7::Gigamon::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer7::MIBS,
-    'GIGAMON-SNMP-MIB' => 'gigamonSystem',
-);
+%MIBS = ( %SNMP::Info::Layer7::MIBS, 'GIGAMON-SNMP-MIB' => 'gigamonSystem', );
 
 %GLOBALS = (
     %SNMP::Info::Layer7::GLOBALS,
+
     # Such generic names fully qualify to prevent collisions
     'serial'     => 'GIGAMON_SNMP_MIB__serialNumber',
     'g_model'    => 'GIGAMON_SNMP_MIB__model',
@@ -69,11 +67,10 @@ sub os {
 }
 
 sub model {
-    my $g    = shift;
+    my $g = shift;
 
     return $g->g_model();
 }
-
 
 1;
 __END__

@@ -39,13 +39,11 @@ use SNMP::Info::Layer2::Cisco;
 @SNMP::Info::Layer2::C2900::ISA = qw/SNMP::Info::Layer2::Cisco Exporter/;
 @SNMP::Info::Layer2::C2900::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%GLOBALS = (
-    %SNMP::Info::Layer2::Cisco::GLOBALS,
-);
+%GLOBALS = ( %SNMP::Info::Layer2::Cisco::GLOBALS, );
 
 %FUNCS = (
     %SNMP::Info::Layer2::Cisco::FUNCS,
@@ -63,9 +61,7 @@ $VERSION = '3.974000';
     'CISCO-C2900-MIB' => 'ciscoC2900MIB',
 );
 
-%MUNGE = (
-    %SNMP::Info::Layer2::Cisco::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer2::Cisco::MUNGE, );
 
 sub vendor {
     return 'cisco';
@@ -92,8 +88,8 @@ sub i_duplex {
         my $duplex = $c2900_p_duplex->{$port_2900};
         next unless defined $duplex;
 
-        $duplex = 'half' if $duplex =~ /half/i;
-        $duplex = 'full' if $duplex =~ /full/i;
+        $duplex        = 'half' if $duplex =~ /half/i;
+        $duplex        = 'full' if $duplex =~ /full/i;
         $i_duplex{$if} = $duplex;
     }
     return \%i_duplex;
@@ -116,9 +112,9 @@ sub i_duplex_admin {
         my $duplex = $c2900_p_admin->{$port_2900};
         next unless defined $duplex;
 
-        $duplex = 'half' if $duplex =~ /half/i;
-        $duplex = 'full' if $duplex =~ /full/i;
-        $duplex = 'auto' if $duplex =~ /auto/i;
+        $duplex              = 'half' if $duplex =~ /half/i;
+        $duplex              = 'full' if $duplex =~ /full/i;
+        $duplex              = 'auto' if $duplex =~ /auto/i;
         $i_duplex_admin{$if} = $duplex;
     }
     return \%i_duplex_admin;
@@ -141,9 +137,9 @@ sub i_speed_admin {
         my $speed = $c2900_p_admin->{$port_2900};
         next unless defined $speed;
 
-        $speed = 'auto' if $speed eq 'autoDetect';
-        $speed = '10 Mbps' if $speed eq 's10000000';
-        $speed = '100 Mbps' if $speed eq 's100000000';
+        $speed              = 'auto'     if $speed eq 'autoDetect';
+        $speed              = '10 Mbps'  if $speed eq 's10000000';
+        $speed              = '100 Mbps' if $speed eq 's100000000';
         $i_speed_admin{$if} = $speed;
     }
     return \%i_speed_admin;
@@ -157,7 +153,7 @@ sub set_i_speed_admin {
     my %speeds = qw/auto 1 10 10000000 100 100000000/;
 
     my $c2900_p_index = $c2900->c2900_p_index() || {};
-    my %reverse_2900 = reverse %$c2900_p_index;
+    my %reverse_2900  = reverse %$c2900_p_index;
 
     $speed = lc($speed);
 
@@ -177,7 +173,7 @@ sub set_i_duplex_admin {
     my %duplexes = qw/full 1 half 2 auto 3/;
 
     my $c2900_p_index = $c2900->c2900_p_index() || {};
-    my %reverse_2900 = reverse %$c2900_p_index;
+    my %reverse_2900  = reverse %$c2900_p_index;
 
     $duplex = lc($duplex);
 

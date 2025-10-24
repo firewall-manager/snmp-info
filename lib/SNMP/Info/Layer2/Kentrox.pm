@@ -35,25 +35,22 @@ use SNMP::Info::Layer2;
 @SNMP::Info::Layer2::Kentrox::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::Kentrox::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $AUTOLOAD);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $AUTOLOAD );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer2::MIBS,
-);
+%MIBS = ( %SNMP::Info::Layer2::MIBS, );
 
 %GLOBALS = (
     %SNMP::Info::Layer2::GLOBALS,
-        #from DATASMART-MIB
-        # MIB isn't yet in netdisco-mibs (not clear permission)
-        # ... when it is, this can change to dsScWyv
-        'ds_sysinfo' => '.1.3.6.1.4.1.181.2.2.12.15.0',
+
+    #from DATASMART-MIB
+    # MIB isn't yet in netdisco-mibs (not clear permission)
+    # ... when it is, this can change to dsScWyv
+    'ds_sysinfo' => '.1.3.6.1.4.1.181.2.2.12.15.0',
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer2::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer2::FUNCS, );
 
 %MUNGE = ( %SNMP::Info::Layer2::MUNGE, );
 
@@ -64,7 +61,7 @@ sub os {
 sub os_ver {
     my $dsver = shift;
     my $descr = $dsver->description();
-    if ( defined ($descr) && $descr =~ /^\S+\s\S+\s\S+\s(\S+)/){
+    if ( defined($descr) && $descr =~ /^\S+\s\S+\s\S+\s(\S+)/ ) {
         return $1;
     }
     return;
@@ -72,21 +69,22 @@ sub os_ver {
 
 sub serial {
     my $dsserial = shift;
-    my $serial = $dsserial->ds_sysinfo();
-    if ( defined ($serial) && $serial =~ /SERIAL\s(\S+)/){
-        my $str = substr($1,8,10);
+    my $serial   = $dsserial->ds_sysinfo();
+    if ( defined($serial) && $serial =~ /SERIAL\s(\S+)/ ) {
+        my $str = substr( $1, 8, 10 );
         return $str;
     }
     return;
 }
+
 sub vendor {
     return 'kentrox';
 }
 
 sub model {
     my $dsmodel = shift;
-    my $descr = $dsmodel->description();
-    if ( defined ($descr) && $descr =~ /^(\S+\s\S+)/){
+    my $descr   = $dsmodel->description();
+    if ( defined($descr) && $descr =~ /^(\S+\s\S+)/ ) {
         return $1;
     }
     return;

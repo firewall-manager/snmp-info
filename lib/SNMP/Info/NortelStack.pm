@@ -29,6 +29,9 @@
 
 package SNMP::Info::NortelStack;
 
+# Nortel堆栈模块 - 提供对Nortel设备堆栈的SNMP接口
+# 用于获取Nortel设备的堆栈信息，包括机箱、模块等
+
 use strict;
 use warnings;
 use Exporter;
@@ -37,7 +40,7 @@ use SNMP::Info;
 @SNMP::Info::NortelStack::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::NortelStack::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -174,7 +177,7 @@ sub ns_e_index {
     my $stack   = shift;
     my $partial = shift;
 
-    my $ns_e_idx = $stack->ns_com_grp_idx($partial) || {};
+    my $ns_e_idx   = $stack->ns_com_grp_idx($partial) || {};
     my $is_virtual = $stack->_ns_e_is_virtual();
 
     my %ns_e_index;

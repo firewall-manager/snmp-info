@@ -1,4 +1,7 @@
-# SNMP::Info::Layer3::CiscoASA
+# SNMP::Info::Layer3::CiscoASA - Cisco ASA防火墙设备SNMP接口模块
+#
+# 本模块提供对Cisco ASA（自适应安全设备）的SNMP信息获取功能
+# 支持防火墙、VPN和网络安全设备的网络管理
 #
 # Copyright (c) 2013 Moe Kraus
 # All rights reserved.
@@ -33,113 +36,175 @@ package SNMP::Info::Layer3::CiscoASA;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::CiscoStats;
-use SNMP::Info::Layer3;
 
+# 导入Cisco ASA相关的功能模块
+use SNMP::Info::CiscoStats;    # Cisco统计信息
+use SNMP::Info::Layer3;        # 基础三层功能
+
+# 定义继承关系
 @SNMP::Info::Layer3::CiscoASA::ISA = qw/
     SNMP::Info::CiscoStats
     SNMP::Info::Layer3
     Exporter/;
 @SNMP::Info::Layer3::CiscoASA::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并继承模块的MIB
 %MIBS = ( %SNMP::Info::Layer3::MIBS, %SNMP::Info::CiscoStats::MIBS, );
 
+# 定义全局变量映射，合并继承模块的全局变量
 %GLOBALS
     = ( %SNMP::Info::Layer3::GLOBALS, %SNMP::Info::CiscoStats::GLOBALS, );
 
+# 定义函数映射，合并继承模块的函数
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS,
     %SNMP::Info::CiscoStats::FUNCS,
-    'mac_table' => 'ifPhysAddress',
+    'mac_table' => 'ifPhysAddress',    # 物理地址表
 );
 
+# 定义数据转换函数映射，合并继承模块的转换函数
 %MUNGE = (
     %SNMP::Info::Layer3::MUNGE,
     %SNMP::Info::CiscoStats::MUNGE,
-    'mac_table' => \&SNMP::Info::munge_mac,
+    'mac_table' => \&SNMP::Info::munge_mac,    # MAC地址转换函数
 );
 
+# 获取基础MAC地址
+# 从ASA设备的MAC地址表中获取有效的基础MAC地址
 sub b_mac {
     my ($asa) = shift;
+
+    # 获取MAC地址表
+    # mac_table()返回设备上所有接口的物理地址
     my $macs = $asa->mac_table();
     my @macs;
 
-    # gather physical addresses
+    # 遍历所有MAC地址，收集有效的地址
     foreach my $i ( keys %$macs ) {
         my $mac = $macs->{$i};
 
-        # don't catch the bad macs with bogus OUI
+        # 过滤掉无效的MAC地址
+        # 正则表达式匹配模式：(0{1,2}:){2}(00|01)
+        # 这个模式匹配以00:00:或00:01:开头的MAC地址
+        # 这些通常是无效的或占位符地址
         if ( $mac !~ m/(0{1,2}:){2}(00|01)/ ) {
             push( @macs, $mac );
         }
+
+        # 对MAC地址列表进行排序
+        # 这样可以确保返回的地址是可预测的
         @macs = sort(@macs);
     }
 
-    # return the least mac
+    # 返回排序后列表中的第一个（最小的）MAC地址
+    # 这通常代表设备的基础MAC地址
     return $macs[0];
 }
 
+# 获取接口描述信息
+# 重写基础接口描述函数，返回配置的接口名称而不是"Adaptive Security Appliance '配置接口名称' interface"
+# Cisco ASA设备的接口描述格式通常为：'接口名称'，需要提取引号内的实际名称
 sub i_description {
     my $self    = shift;
     my $partial = shift;
 
+    # 获取原始接口描述信息
+    # orig_i_description()返回从SNMP获取的原始描述
     my $i_descr = $self->orig_i_description($partial) || {};
 
+    # 处理每个接口的描述信息
+    # Cisco ASA的接口描述格式：'GigabitEthernet0/0' 或 'Management0/0'
     foreach my $ifindex ( keys %$i_descr ) {
+
+        # 使用正则表达式提取单引号内的内容
+        # 匹配模式：'(.*)' - 捕获单引号之间的所有内容
         $i_descr->{$ifindex} =~ /'(.*)'/;
+
+        # 如果成功匹配到引号内的内容，则使用提取的内容
+        # 否则保持原始描述不变
         $i_descr->{$ifindex} = $1
             if defined $1;
     }
 
+    # 返回处理后的接口描述哈希表
+    # 键：接口索引，值：清理后的接口名称
     return $i_descr;
 }
 
+# 解析网络地址
+# 重写基础IPv6方法，因为Cisco ASA不符合RFC4001 4.1标准，缺少八位字节数量
+# 而是像CISCO-IETF-IP-MIB一样进行索引
+# 处理Cisco ASA设备上的网络地址格式，支持IPv4和IPv6地址解析
 sub parse_inetaddress {
-    my ($info, $inetaddress) = @_;
-    my @parts = split(/\./, $inetaddress);
-    # first part is the InetAddressType
+    my ( $info, $inetaddress ) = @_;
+
+    # 将地址字符串按点号分割成数组
+    # 地址格式：类型.八位字节1.八位字节2.八位字节3.八位字节4...
+    my @parts = split( /\./, $inetaddress );
+
+    # 第一部分是InetAddressType（地址类型标识符）
+    # 1=IPv4, 2=IPv6, 3=IPv4z, 4=IPv6z
     my $addrtype = shift @parts;
-    # second part should be the number of octets but is missing on Cisco ASA
-    # InetAddressIPv4
-    if ($addrtype == 1) {
-        my @ipv4 = @parts[0..3];
+
+    # 第二部分应该是八位字节数量，但在Cisco ASA上缺失
+    # 直接处理地址数据部分
+
+    # 处理IPv4地址（类型1）
+    if ( $addrtype == 1 ) {
+
+        # 取前4个八位字节组成IPv4地址
+        my @ipv4 = @parts[ 0 .. 3 ];
         return {
             type    => $addrtype,
-            address => join('.', @ipv4),
+            address => join( '.', @ipv4 ),    # 用点号连接成标准IPv4格式
         };
     }
-    # InetAddressIPv6
-    if ($addrtype == 2) {
-        my @ipv6 = @parts[0..15];
+
+    # 处理IPv6地址（类型2）
+    if ( $addrtype == 2 ) {
+
+        # 取前16个八位字节组成IPv6地址
+        my @ipv6 = @parts[ 0 .. 15 ];
+
+        # 将字节数组转换为十六进制字符串，用冒号分隔
         return {
             type    => $addrtype,
-            address => join(':', unpack('(H4)*', pack('C*', @ipv6))),
+            address => join( ':', unpack( '(H4)*', pack( 'C*', @ipv6 ) ) ),
         };
     }
-    # InetAddressIPv4z
-    elsif ($addrtype == 3) {
-        my @ipv4 = @parts[0..3];
+
+    # 处理带区域标识的IPv4地址（类型3）
+    elsif ( $addrtype == 3 ) {
+
+        # 与普通IPv4处理方式相同
+        my @ipv4 = @parts[ 0 .. 3 ];
         return {
-            type            => $addrtype,
-            address         => join('.', @ipv4),
+            type    => $addrtype,
+            address => join( '.', @ipv4 ),
         };
     }
-    # InetAddressIPv6z
-    elsif ($addrtype == 4) {
-        my @ipv6 = @parts[0..15];
+
+    # 处理带区域标识的IPv6地址（类型4）
+    elsif ( $addrtype == 4 ) {
+
+        # 与普通IPv6处理方式相同
+        my @ipv6 = @parts[ 0 .. 15 ];
         return {
-            type            => $addrtype,
-            address         => join(':', unpack('(H4)*', pack('C*', @ipv6))),
+            type    => $addrtype,
+            address => join( ':', unpack( '(H4)*', pack( 'C*', @ipv6 ) ) ),
         };
     }
-    elsif ($info->debug()) {
+
+    # 如果遇到不支持地址类型，在调试模式下输出警告
+    elsif ( $info->debug() ) {
         print("unsupported address type '$addrtype'\n");
     }
 
+    # 返回undef表示解析失败
     return;
 }
 

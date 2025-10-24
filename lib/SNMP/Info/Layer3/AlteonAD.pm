@@ -37,7 +37,7 @@ use SNMP::Info::Layer3;
 @SNMP::Info::Layer3::AlteonAD::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::AlteonAD::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -76,12 +76,12 @@ $VERSION = '3.974000';
     %SNMP::Info::Layer3::FUNCS,
 
     # From agPortCurCfgTable
-    'old_ag_p_cfg_idx'  => 'ALTEON_TS_PHYSICAL_MIB__agPortCurCfgIndx',
-    'new_ag_p_cfg_idx'  => 'ALTEON_CHEETAH_SWITCH_MIB__agPortCurCfgIndx',
-    'old_ag_p_cfg_pref' => 'agPortCurCfgPrefLink',
-    'new_ag_p_cfg_pref' => 'agPortCurCfgPreferred',
-    'old_ag_p_cfg_pvid' => 'ALTEON_TS_PHYSICAL_MIB__agPortCurCfgPVID',
-    'new_ag_p_cfg_pvid' => 'ALTEON_CHEETAH_SWITCH_MIB__agPortCurCfgPVID',
+    'old_ag_p_cfg_idx'     => 'ALTEON_TS_PHYSICAL_MIB__agPortCurCfgIndx',
+    'new_ag_p_cfg_idx'     => 'ALTEON_CHEETAH_SWITCH_MIB__agPortCurCfgIndx',
+    'old_ag_p_cfg_pref'    => 'agPortCurCfgPrefLink',
+    'new_ag_p_cfg_pref'    => 'agPortCurCfgPreferred',
+    'old_ag_p_cfg_pvid'    => 'ALTEON_TS_PHYSICAL_MIB__agPortCurCfgPVID',
+    'new_ag_p_cfg_pvid'    => 'ALTEON_CHEETAH_SWITCH_MIB__agPortCurCfgPVID',
     'old_ag_p_cfg_fe_auto' =>
         'ALTEON_TS_PHYSICAL_MIB__agPortCurCfgFastEthAutoNeg',
     'new_ag_p_cfg_fe_auto' =>
@@ -152,7 +152,7 @@ sub os {
 }
 
 sub os_ver {
-    my $alteon = shift;
+    my $alteon  = shift;
     my $version = $alteon->new_sw_ver() || $alteon->old_sw_ver();
     return unless defined $version;
 
@@ -167,8 +167,8 @@ sub ps1_status {
     return $old_ps if $old_ps;
 
     if ($new_ps) {
-        return 'ok' if ($new_ps eq 'singlePowerSupplyOk');
-        return 'failed' if ($new_ps eq 'firstPowerSupplyFailed');
+        return 'ok'     if ( $new_ps eq 'singlePowerSupplyOk' );
+        return 'failed' if ( $new_ps eq 'firstPowerSupplyFailed' );
     }
 
     return;
@@ -182,8 +182,8 @@ sub ps2_status {
     return $old_ps if $old_ps;
 
     if ($new_ps) {
-        return 'ok' if ($new_ps eq 'doublePowerSupplyOk');
-        return 'failed' if ($new_ps eq 'secondPowerSupplyFailed');
+        return 'ok'     if ( $new_ps eq 'doublePowerSupplyOk' );
+        return 'failed' if ( $new_ps eq 'secondPowerSupplyFailed' );
     }
 
     return;
@@ -218,7 +218,8 @@ sub interfaces {
 sub i_duplex {
     my $alteon = shift;
 
-    my $p_mode = $alteon->new_p_info_mode()
+    my $p_mode
+        = $alteon->new_p_info_mode()
         || $alteon->old_p_info_mode()
         || {};
     my $ip_max = $alteon->new_ip_max() || $alteon->old_ip_max();
@@ -297,7 +298,8 @@ sub i_duplex_admin {
 sub i_name {
     my $alteon = shift;
 
-    my $p_name = $alteon->new_ag_p_cfg_name()
+    my $p_name
+        = $alteon->new_ag_p_cfg_name()
         || $alteon->old_ag_p_cfg_name()
         || {};
     my $ip_max = $alteon->new_ip_max() || $alteon->old_ip_max();
@@ -331,10 +333,12 @@ sub v_name {
 sub i_vlan {
     my $alteon = shift;
 
-    my $ag_vlans = $alteon->new_ag_p_cfg_pvid()
+    my $ag_vlans
+        = $alteon->new_ag_p_cfg_pvid()
         || $alteon->old_ag_p_cfg_pvid()
         || {};
-    my $ip_vlans = $alteon->new_ip_cfg_vlan()
+    my $ip_vlans
+        = $alteon->new_ip_cfg_vlan()
         || $alteon->old_ip_cfg_vlan()
         || {};
     my $ip_max = $alteon->new_ip_max() || $alteon->old_ip_max();
@@ -360,7 +364,8 @@ sub i_vlan {
 sub i_vlan_membership {
     my $alteon = shift;
 
-    my $v_ports = $alteon->old_vlan_ports()
+    my $v_ports
+        = $alteon->old_vlan_ports()
         || $alteon->new_vlan_ports()
         || {};
     my $ip_max = $alteon->new_ip_max() || $alteon->old_ip_max();
@@ -368,12 +373,12 @@ sub i_vlan_membership {
     my $i_vlan_membership = {};
     foreach my $vlan ( keys %$v_ports ) {
         my $portlist = [ split( //, unpack( "B*", $v_ports->{$vlan} ) ) ];
-        my $ret = [];
+        my $ret      = [];
 
         # Convert portlist bit array to ifIndex array
         for ( my $i = 0; $i <= scalar(@$portlist); $i++ ) {
             my $idx;
-            $idx = $i + $ip_max if ( defined $ip_max );
+            $idx = $i + $ip_max   if ( defined $ip_max );
             push( @{$ret}, $idx ) if ( @$portlist[$i] );
         }
 
@@ -389,9 +394,9 @@ sub i_vlan_membership_untagged {
     my $alteon  = shift;
     my $partial = shift;
 
-    my $vlans = $alteon->i_vlan($partial);
+    my $vlans             = $alteon->i_vlan($partial);
     my $i_vlan_membership = {};
-    foreach my $port (keys %$vlans) {
+    foreach my $port ( keys %$vlans ) {
         my $vlan = $vlans->{$port};
         push( @{ $i_vlan_membership->{$port} }, $vlan );
     }
@@ -405,7 +410,7 @@ sub bp_index {
     my $alteon = shift;
 
     my $b_index = $alteon->orig_bp_index();
-    my $ip_max = $alteon->new_ip_max() || $alteon->old_ip_max();
+    my $ip_max  = $alteon->new_ip_max() || $alteon->old_ip_max();
 
     my %bp_index;
     foreach my $iid ( keys %$b_index ) {

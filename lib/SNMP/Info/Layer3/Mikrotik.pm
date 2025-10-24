@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Mikrotik
-#
+# SNMP::Info::Layer3::Mikrotik - Mikrotik网络设备SNMP接口模块
+# 本模块提供对Mikrotik网络设备的SNMP信息获取功能
+# 支持Mikrotik路由器和交换机的网络管理
+
+# 版权信息
 # Copyright (c) 2011 Jeroen van Ingen
 # All rights reserved.
 #
@@ -32,43 +35,50 @@ package SNMP::Info::Layer3::Mikrotik;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
+# 导入Mikrotik相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
 @SNMP::Info::Layer3::Mikrotik::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Mikrotik::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层MIB和Mikrotik专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
-    'HOST-RESOURCES-MIB'       => 'hrSystem',
-    'MIKROTIK-MIB'             => 'mtxrLicVersion',
+    'HOST-RESOURCES-MIB' => 'hrSystem',          # 主机资源MIB
+    'MIKROTIK-MIB'       => 'mtxrLicVersion',    # Mikrotik MIB
 );
 
+# 定义全局变量，合并基础三层全局变量和Mikrotik专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
-    'hrSystemUptime' => 'hrSystemUptime',
-    'os_level'       => 'mtxrLicLevel',
-    'os_ver'         => 'mtxrLicVersion',
-    'serial1'        => 'mtxrSystem.3.0',
-    'firmware'       => 'mtxrSystem.4.0',
-    'fan_type'       => 'mtxrHlActiveFan',
+    'hrSystemUptime' => 'hrSystemUptime',        # Mikrotik系统运行时间
+    'os_level'       => 'mtxrLicLevel',          # Mikrotik操作系统级别
+    'os_ver'         => 'mtxrLicVersion',        # Mikrotik操作系统版本
+    'serial1'        => 'mtxrSystem.3.0',        # Mikrotik序列号
+    'firmware'       => 'mtxrSystem.4.0',        # Mikrotik固件版本
+    'fan_type'       => 'mtxrHlActiveFan',       # Mikrotik风扇类型
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+# 定义函数映射，合并基础三层函数
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+# 定义数据转换函数，合并基础三层转换函数
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
+# 获取Mikrotik设备的厂商信息
+# 返回固定的Mikrotik厂商标识
 sub vendor {
     return 'mikrotik';
 }
 
+# 获取Mikrotik设备的序列号
+# 从Mikrotik系统信息中获取序列号
 sub serial {
     my $mikrotik = shift;
     return $mikrotik->serial1;
@@ -76,8 +86,8 @@ sub serial {
 
 sub model {
     my $mikrotik = shift;
-    my $descr = $mikrotik->description() || '';
-    my $model = undef;
+    my $descr    = $mikrotik->description() || '';
+    my $model    = undef;
     $model = $1 if ( $descr =~ /^RouterOS\s+(\S+)$/i );
     $model = $1 if ( $descr =~ /^RouterOS\s+(RB .*)$/i );
     return $model;
@@ -89,13 +99,13 @@ sub os {
 
 sub board_temp {
     my $mikrotik = shift;
-    my $temp = $mikrotik->mtxrHlTemperature;
+    my $temp     = $mikrotik->mtxrHlTemperature;
     return $temp / 10.0;
 }
 
 sub cpu_temp {
     my $mikrotik = shift;
-    my $temp = $mikrotik->mtxrHlProcessorTemperature;
+    my $temp     = $mikrotik->mtxrHlProcessorTemperature;
     return $temp / 10.0;
 }
 

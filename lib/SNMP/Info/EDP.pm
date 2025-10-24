@@ -27,8 +27,10 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
-
 package SNMP::Info::EDP;
+
+# EDP（Extreme发现协议）模块 - 提供对EXTREME-EDP-MIB的SNMP接口
+# 用于获取Extreme设备间的EDP邻居发现信息
 
 use strict;
 use warnings;
@@ -38,26 +40,23 @@ use SNMP::Info;
 @SNMP::Info::EDP::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::EDP::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    'EXTREME-EDP-MIB'   => 'extremeEdpPortIfIndex',
-);
+%MIBS = ( 'EXTREME-EDP-MIB' => 'extremeEdpPortIfIndex', );
 
 %GLOBALS = (
 
 );
 
 %FUNCS = (
+
     # EXTREME-EDP-MIB::extremeEdpTable
-    'edp_rem_sysname'  => 'extremeEdpNeighborName',
+    'edp_rem_sysname' => 'extremeEdpNeighborName',
 );
 
-%MUNGE = (
-    'edp_rem_sysname'   => \&SNMP::Info::munge_null,
-);
+%MUNGE = ( 'edp_rem_sysname' => \&SNMP::Info::munge_null, );
 
 sub hasEDP {
     my $edp = shift;
@@ -80,12 +79,12 @@ sub hasEDP {
 sub _edp_index {
     my $edp = shift;
 
-    my $edp_ip  = $edp->extremeEdpNeighborVlanIpAddress() || {};
+    my $edp_ip = $edp->extremeEdpNeighborVlanIpAddress() || {};
 
     my %edp_index;
     foreach my $key ( keys %$edp_ip ) {
         my $ip = $edp_ip->{$key};
-        next if ($ip eq '0.0.0.0');
+        next if ( $ip eq '0.0.0.0' );
         next unless $ip;
         $edp_index{$key} = $key;
     }
@@ -98,27 +97,29 @@ sub edp_if {
     my $index = $edp->_edp_index() || {};
 
     my %edp_if;
-    foreach my $key (keys %$index) {
+    foreach my $key ( keys %$index ) {
         my $iid = $key;
+
         # ifIndex is first part of the iid
         $iid = $1 if $iid =~ /^(\d+)\./;
         $edp_if{$key} = $iid;
     }
 
-  return \%edp_if;
+    return \%edp_if;
 }
 
 sub edp_ip {
     my $edp = shift;
 
-    my $index  = $edp->_edp_index() || {};
+    my $index  = $edp->_edp_index()                      || {};
     my $edp_ip = $edp->extremeEdpNeighborVlanIpAddress() || {};
 
     my %edp_ip;
     foreach my $key ( keys %$index ) {
         my $ip = $edp_ip->{$key};
+
         # MIB says should only be IPv4
-        next unless ($ip =~ /\d+(\.\d+){3}/);
+        next unless ( $ip =~ /\d+(\.\d+){3}/ );
         $edp_ip{$key} = $ip;
     }
     return \%edp_ip;
@@ -127,7 +128,7 @@ sub edp_ip {
 sub edp_port {
     my $edp = shift;
 
-    my $index    = $edp->_edp_index() || {};
+    my $index     = $edp->_edp_index()             || {};
     my $edp_rport = $edp->extremeEdpNeighborPort() || {};
     my $edp_rslot = $edp->extremeEdpNeighborSlot() || {};
 
@@ -136,10 +137,10 @@ sub edp_port {
         my $port = $edp_rport->{$key};
         my $slot = $edp_rslot->{$key} || 0;
         next unless $port;
-        my $slotport = defined $slot ?  "$slot\/$port" : $port;
+        my $slotport = defined $slot ? "$slot\/$port" : $port;
 
         foreach my $iid ( sort keys %$index ) {
-            $edp_port{$iid} = $slotport if ($iid =~ /^$key/);
+            $edp_port{$iid} = $slotport if ( $iid =~ /^$key/ );
         }
     }
     return \%edp_port;
@@ -148,7 +149,7 @@ sub edp_port {
 sub edp_id {
     my $edp = shift;
 
-    my $index    = $edp->_edp_index() || {};
+    my $index    = $edp->_edp_index()      || {};
     my $edp_name = $edp->edp_rem_sysname() || {};
 
     my %edp_name;
@@ -157,7 +158,7 @@ sub edp_id {
         next unless $name;
 
         foreach my $iid ( sort keys %$index ) {
-            $edp_name{$iid} = $name if ($iid =~ /^$key/);
+            $edp_name{$iid} = $name if ( $iid =~ /^$key/ );
         }
     }
     return \%edp_name;
@@ -166,7 +167,7 @@ sub edp_id {
 sub edp_ver {
     my $edp = shift;
 
-    my $index   = $edp->_edp_index() || {};
+    my $index   = $edp->_edp_index()                        || {};
     my $edp_ver = $edp->extremeEdpNeighborSoftwareVersion() || {};
 
     my %edp_ver;
@@ -175,7 +176,7 @@ sub edp_ver {
         next unless $ver;
 
         foreach my $iid ( sort keys %$index ) {
-            $edp_ver{$iid} = $ver if ($iid =~ /^$key/);
+            $edp_ver{$iid} = $ver if ( $iid =~ /^$key/ );
         }
     }
     return \%edp_ver;

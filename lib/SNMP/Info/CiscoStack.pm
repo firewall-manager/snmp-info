@@ -36,7 +36,7 @@ use Exporter;
 @SNMP::Info::CiscoStack::ISA       = qw/Exporter/;
 @SNMP::Info::CiscoStack::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE, %PORTSTAT);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE, %PORTSTAT );
 
 $VERSION = '3.974000';
 
@@ -61,17 +61,17 @@ $VERSION = '3.974000';
 
     # CISCO-STACK-MIB::moduleEntry
     #   These are blades in a catalyst device
-    'm_type'         => 'moduleType',
-    'm_model'        => 'moduleModel',
-    'm_serial'       => 'moduleSerialNumber',
+    'm_type'          => 'moduleType',
+    'm_model'         => 'moduleModel',
+    'm_serial'        => 'moduleSerialNumber',
     'm_serial_string' => 'moduleSerialNumberString',
-    'm_status'       => 'moduleStatus',
-    'm_name'         => 'moduleName',
-    'm_ports'        => 'moduleNumPorts',
-    'm_ports_status' => 'modulePortStatus',
-    'm_hwver'        => 'moduleHwVersion',
-    'm_fwver'        => 'moduleFwVersion',
-    'm_swver'        => 'moduleSwVersion',
+    'm_status'        => 'moduleStatus',
+    'm_name'          => 'moduleName',
+    'm_ports'         => 'moduleNumPorts',
+    'm_ports_status'  => 'modulePortStatus',
+    'm_hwver'         => 'moduleHwVersion',
+    'm_fwver'         => 'moduleFwVersion',
+    'm_swver'         => 'moduleSwVersion',
 
     # Router Blades :
     'm_ip'   => 'moduleIPAddress',
@@ -113,7 +113,7 @@ $VERSION = '3.974000';
 # an ascii list separated by spaces.
 sub munge_port_status {
     my $status = shift;
-    my @vals = map( $PORTSTAT{$_}, unpack( 'C*', $status ) );
+    my @vals   = map( $PORTSTAT{$_}, unpack( 'C*', $status ) );
     return join( ' ', @vals );
 }
 
@@ -159,7 +159,8 @@ sub i_duplex {
         next if ( defined $partial and $iid !~ /^$partial$/ );
 
         # Test for gigabit
-        if ( defined $p_duplex_cap->{$port} and $p_duplex_cap->{$port} == 0 ) {
+        if ( defined $p_duplex_cap->{$port} and $p_duplex_cap->{$port} == 0 )
+        {
             $i_duplex->{$iid} = 'full';
         }
 
@@ -194,7 +195,8 @@ sub i_duplex_admin {
         next if ( defined $partial and $iid !~ /^$partial$/ );
 
         # Test for gigabit
-        if ( defined $p_duplex_cap->{$port} and $p_duplex_cap->{$port} == 0 ) {
+        if ( defined $p_duplex_cap->{$port} and $p_duplex_cap->{$port} == 0 )
+        {
             $i_duplex_admin->{$iid} = 'full';
         }
 
@@ -239,7 +241,7 @@ sub set_i_speed_admin {
 
     my $stack = shift;
     my ( $speed, $iid ) = @_;
-    my $p_port = $stack->p_port() || {};
+    my $p_port         = $stack->p_port() || {};
     my %reverse_p_port = reverse %$p_port;
 
     $speed = lc($speed);
@@ -268,7 +270,7 @@ sub set_i_duplex_admin {
         return 0;
     }
 
-    my $p_port = $stack->p_port() || {};
+    my $p_port         = $stack->p_port() || {};
     my %reverse_p_port = reverse %$p_port;
 
     $duplex = lc($duplex);

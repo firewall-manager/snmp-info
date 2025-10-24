@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::CheckPoint
-#
+# SNMP::Info::Layer3::CheckPoint - CheckPoint防火墙设备SNMP接口模块
+# 本模块提供对CheckPoint防火墙设备的SNMP信息获取功能
+# 支持CheckPoint防火墙和网络安全设备的网络管理
+
+# 版权信息
 # Copyright (c) 2008 Bill Fenner
 # All rights reserved.
 #
@@ -32,67 +35,92 @@ package SNMP::Info::Layer3::CheckPoint;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
+# 导入CheckPoint相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
 @SNMP::Info::Layer3::CheckPoint::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::CheckPoint::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层MIB和CheckPoint专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
-    'CHECKPOINT-MIB'      => 'fwProduct',
-    'UCD-SNMP-MIB'        => 'versionTag',
-    'NET-SNMP-TC'         => 'netSnmpAliasDomain',
-    'NET-SNMP-EXTEND-MIB' => 'nsExtendNumEntries',
-    'HOST-RESOURCES-MIB'  => 'hrSystem',
+    'CHECKPOINT-MIB'      => 'fwProduct',             # CheckPoint防火墙MIB
+    'UCD-SNMP-MIB'        => 'versionTag',            # UCD SNMP MIB
+    'NET-SNMP-TC'         => 'netSnmpAliasDomain',    # Net-SNMP类型定义
+    'NET-SNMP-EXTEND-MIB' => 'nsExtendNumEntries',    # Net-SNMP扩展MIB
+    'HOST-RESOURCES-MIB'  => 'hrSystem',              # 主机资源MIB
 );
 
+# 定义全局变量，合并基础三层全局变量和CheckPoint专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
-    'netsnmp_vers'   => 'versionTag',
-    'hrSystemUptime' => 'hrSystemUptime',
-    'serial_number'  => 'svnApplianceSerialNumber',
-    'product_name'   => 'svnApplianceProductName',
-    'manufacturer'   => 'svnApplianceManufacturer',
-    'version'        => 'svnVersion',
+    'netsnmp_vers'   => 'versionTag',                  # Net-SNMP版本
+    'hrSystemUptime' => 'hrSystemUptime',              # 系统运行时间
+    'serial_number'  => 'svnApplianceSerialNumber',    # 设备序列号
+    'product_name'   => 'svnApplianceProductName',     # 产品名称
+    'manufacturer'   => 'svnApplianceManufacturer',    # 制造商
+    'version'        => 'svnVersion',                  # 软件版本
 );
 
+# 定义函数映射，合并基础三层函数和CheckPoint专用函数
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS,
 
-    # Net-SNMP Extend table that could but customize to add a the CheckPoint version
-    'extend_output_table' => 'nsExtendOutputFull',
+    # Net-SNMP扩展表，可以自定义添加CheckPoint版本信息
+    'extend_output_table' => 'nsExtendOutputFull',     # 扩展输出表
 );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+# 定义数据转换函数，合并基础三层转换函数
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
+# 获取CheckPoint设备的厂商信息
+# 从制造商字段获取或返回默认的CheckPoint标识
 sub vendor {
     my $ckp = shift;
 
-    if (defined $ckp->manufacturer) {
+    # 如果制造商字段存在，返回小写的制造商名称
+    if ( defined $ckp->manufacturer ) {
         return lc $ckp->manufacturer;
-    } else {
+    }
+
+    # 否则返回默认的CheckPoint标识
+    else {
         return 'checkpoint';
     }
 }
 
+# 获取CheckPoint设备的型号信息
+# 从多个来源尝试获取设备型号
 sub model {
     my $ckp = shift;
+
+    # 获取系统对象ID
     my $id = $ckp->id;
 
+    # 使用SNMP对象ID翻译功能获取型号名称
     my $model = &SNMP::translateObj($id);
 
-    if (defined $ckp->product_name) {
+    # 优先使用产品名称
+    if ( defined $ckp->product_name ) {
         return $ckp->product_name;
-    } elsif (defined $model) {
+    }
+
+    # 如果产品名称不可用，使用翻译的型号名称
+    elsif ( defined $model ) {
+
+        # 清理型号名称，移除checkPoint前缀
         $model =~ s/^checkPoint//;
         return $model;
-    } else {
+    }
+
+    # 最后返回原始ID
+    else {
         return $id;
     }
 }
@@ -103,19 +131,23 @@ sub os {
 
 sub os_ver {
     my $ckp = shift;
-    if (defined $ckp->version) {
+    if ( defined $ckp->version ) {
         return $ckp->version;
-    } else {
+    }
+    else {
         my $extend_table = $ckp->extend_output_table() || {};
 
-        my $descr   = $ckp->description();
-        my $vers    = $ckp->netsnmp_vers();
-        my $os_ver  = undef;
+        my $descr  = $ckp->description();
+        my $vers   = $ckp->netsnmp_vers();
+        my $os_ver = undef;
 
-        foreach my $ex (keys %$extend_table) {
-            (my $name = pack('C*',split(/\./,$ex))) =~ s/[^[:print:]]//g;
-            if ($name eq 'ckpVersion') {
-                return $1 if ($extend_table->{$ex} =~ /^This is Check Point's software version (.*)$/);
+        foreach my $ex ( keys %$extend_table ) {
+            ( my $name = pack( 'C*', split( /\./, $ex ) ) )
+                =~ s/[^[:print:]]//g;
+            if ( $name eq 'ckpVersion' ) {
+                return $1
+                    if ( $extend_table->{$ex}
+                    =~ /^This is Check Point's software version (.*)$/ );
                 last;
             }
         }
@@ -132,15 +164,18 @@ sub os_ver {
 sub serial {
     my $ckp = shift;
 
-    if (defined $ckp->serial_number) {
+    if ( defined $ckp->serial_number ) {
         return $ckp->serial_number;
-    } else {
+    }
+    else {
         my $extend_table = $ckp->extend_output_table() || {};
 
-        foreach my $ex (keys %$extend_table) {
-            (my $name = pack('C*',split(/\./,$ex))) =~ s/[^[:print:]]//g;
-            if ($name eq 'ckpAsset') {
-                return $1 if ($extend_table->{$ex} =~ /Serial Number: (\S+)/);
+        foreach my $ex ( keys %$extend_table ) {
+            ( my $name = pack( 'C*', split( /\./, $ex ) ) )
+                =~ s/[^[:print:]]//g;
+            if ( $name eq 'ckpAsset' ) {
+                return $1
+                    if ( $extend_table->{$ex} =~ /Serial Number: (\S+)/ );
                 last;
             }
         }

@@ -40,7 +40,7 @@ use SNMP::Info;
 @SNMP::Info::CiscoStats::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::CiscoStats::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -60,7 +60,7 @@ $VERSION = '3.974000';
 );
 
 %GLOBALS = (
-    'description' => 'sysDescr',
+    'description'               => 'sysDescr',
     'ent_physical_software_rev' => 'entPhysicalSoftwareRev.1',
 
     # We will use the numeric OID's so that we don't require people
@@ -100,7 +100,7 @@ sub vendor {
 }
 
 sub os {
-    my $l2 = shift;
+    my $l2    = shift;
     my $descr = $l2->description() || '';
 
     # order here matters - there are Catalysts that run IOS and have catalyst
@@ -125,13 +125,14 @@ sub os {
     return 'san-os'   if ( $descr =~ /Cisco SAN-OS/ );
 
     if ( $descr =~ /Application Control Engine Service Module/ ) {
+
         # Only the admin context implements the entity MIB
         return 'ace-admin' if defined $l2->ent_physical_software_rev();
         return 'ace-context';
     }
 
     # Pre-version 3 FWSMs
-    return 'fwsm'     if ( $descr =~ /Cisco Secure FWSM Firewall/ );
+    return 'fwsm' if ( $descr =~ /Cisco Secure FWSM Firewall/ );
 
     # Version 3+ FWSMs (currently untested against version 4)
     if ( $descr =~ /Firewall Services Module/ ) {
@@ -139,6 +140,7 @@ sub os {
         my $model = $l2->model();
 
         if ( defined $model && $model eq "WsSvcFwm1sc" ) {
+
             # Only the admin context implements the entity MIB
             return 'fwsm-admin' if defined $l2->ent_physical_software_rev();
             return 'fwsm-context';
@@ -165,23 +167,26 @@ sub os_ver {
         return $1;
     }
 
-    if ( defined $os
+    if (    defined $os
         and $os eq 'css'
         and defined $descr
-        and $descr =~ m/Content Switch SW Version ([0-9\.\(\)]+) with SNMPv1\/v2c Agent/ )
+        and $descr
+        =~ m/Content Switch SW Version ([0-9\.\(\)]+) with SNMPv1\/v2c Agent/
+        )
     {
         return $1;
     }
 
-    if ( defined $os
+    if (    defined $os
         and $os eq 'css-sca'
         and defined $descr
-        and $descr =~ m/Cisco Systems Inc CSS-SCA-2FE-K9, ([0-9\.\(\)]+) Release / )
+        and $descr
+        =~ m/Cisco Systems Inc CSS-SCA-2FE-K9, ([0-9\.\(\)]+) Release / )
     {
         return $1;
     }
 
-    if ( defined $os
+    if (    defined $os
         and $os eq 'pix'
         and defined $descr
         and $descr =~ m/Cisco PIX Security Appliance Version ([0-9\.\(\)]+)/ )
@@ -189,10 +194,11 @@ sub os_ver {
         return $1;
     }
 
-    if ( defined $os
+    if (    defined $os
         and $os eq 'asa'
         and defined $descr
-        and $descr =~ m/Cisco Adaptive Security Appliance Version ([0-9\.\(\)]+)/ )
+        and $descr
+        =~ m/Cisco Adaptive Security Appliance Version ([0-9\.\(\)]+)/ )
     {
         return $1;
     }
@@ -203,7 +209,7 @@ sub os_ver {
         return $l2->ent_physical_software_rev();
     }
 
-    if ( defined $os
+    if (    defined $os
         and $os =~ /^fwsm/
         and defined $descr
         and $descr =~ m/Version (\d+\.\d+(\(\d+\)){0,1})/ )
@@ -211,7 +217,7 @@ sub os_ver {
         return $1;
     }
 
-    if ( defined $os
+    if (    defined $os
         and $os eq 'ios-xr'
         and defined $descr
         and $descr =~ m/Version (\d+[\.\d]+)/ )
@@ -228,9 +234,9 @@ sub os_ver {
 
     # Generic fallback: try to determine running image from CISCO-IMAGE-MIB
     my $image_info = $l2->ciscoImageString() || {};
-    foreach my $row (keys %$image_info) {
+    foreach my $row ( keys %$image_info ) {
         my $info_string = $image_info->{$row};
-        if ($info_string =~ /CW_VERSION\$([^\$]+)\$/) {
+        if ( $info_string =~ /CW_VERSION\$([^\$]+)\$/ ) {
             return $1;
         }
     }
@@ -241,7 +247,7 @@ sub os_ver {
 sub os_bin {
     my $self   = shift;
     my $rom_id = $self->rom_id();
-    if ($rom_id =~ m/Version ([^,]+),/)  {
+    if ( $rom_id =~ m/Version ([^,]+),/ ) {
         return $1;
     }
     return;

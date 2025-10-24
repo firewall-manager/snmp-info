@@ -39,22 +39,16 @@ use SNMP::Info::Layer2;
     = qw/SNMP::Info::IEEE802dot11 SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::Orinoco::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer2::MIBS,
-    %SNMP::Info::IEEE802dot11::MIBS,
-);
+%MIBS = ( %SNMP::Info::Layer2::MIBS, %SNMP::Info::IEEE802dot11::MIBS, );
 
 %GLOBALS
     = ( %SNMP::Info::Layer2::GLOBALS, %SNMP::Info::IEEE802dot11::GLOBALS, );
 
-%FUNCS = (
-    %SNMP::Info::Layer2::FUNCS,
-    %SNMP::Info::IEEE802dot11::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer2::FUNCS, %SNMP::Info::IEEE802dot11::FUNCS, );
 
 %MUNGE = ( %SNMP::Info::Layer2::MUNGE, %SNMP::Info::IEEE802dot11::MUNGE, );
 
@@ -104,8 +98,8 @@ sub model {
     my $descr = $orinoco->description();
     return unless defined $descr;
 
-    return $1             if ( $descr =~ /(AP-\d+)/ );
-    return 'WavePOINT-II' if ( $descr =~ /WavePOINT-II/ );
+    return $1               if ( $descr =~ /(AP-\d+)/ );
+    return 'WavePOINT-II'   if ( $descr =~ /WavePOINT-II/ );
     return 'Outdoor Router' if ( $descr =~ /Wireless Router/ );
 
     return;

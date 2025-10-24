@@ -1,4 +1,4 @@
-# SNMP::Info::Layer3 - SNMP Interface to Layer3 devices
+# SNMP::Info::Layer3 - 第三层设备的SNMP接口
 #
 # Copyright (c) 2008 Max Baker -- All changes from Version 0.7 on
 #
@@ -52,29 +52,31 @@ use SNMP::Info::DocsisHE;
     SNMP::Info Exporter/;
 @SNMP::Info::Layer3::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# MIB模块定义 - 第三层设备相关的MIB模块
 %MIBS = (
-    %SNMP::Info::MIBS,
-    %SNMP::Info::AdslLine::MIBS,
-    %SNMP::Info::Bridge::MIBS,
-    %SNMP::Info::DocsisHE::MIBS,
-    %SNMP::Info::EtherLike::MIBS,
-    %SNMP::Info::Entity::MIBS,
-    %SNMP::Info::PowerEthernet::MIBS,
-    %SNMP::Info::IPv6::MIBS,
-    %SNMP::Info::LLDP::MIBS,
-    'IP-MIB'   => 'ipNetToMediaIfIndex',
-    'OSPF-MIB' => 'ospfRouterId',
-    'ISIS-MIB' => 'isisSysID',
-    'BGP4-MIB' => 'bgpIdentifier',
+    %SNMP::Info::MIBS,                      # 基础MIB
+    %SNMP::Info::AdslLine::MIBS,            # ADSL线路MIB
+    %SNMP::Info::Bridge::MIBS,              # 桥接MIB
+    %SNMP::Info::DocsisHE::MIBS,            # DOCSIS MIB
+    %SNMP::Info::EtherLike::MIBS,           # 以太网类似MIB
+    %SNMP::Info::Entity::MIBS,              # 实体MIB
+    %SNMP::Info::PowerEthernet::MIBS,       # 以太网供电MIB
+    %SNMP::Info::IPv6::MIBS,                # IPv6 MIB
+    %SNMP::Info::LLDP::MIBS,                # LLDP MIB
+    'IP-MIB'   => 'ipNetToMediaIfIndex',    # IP MIB
+    'OSPF-MIB' => 'ospfRouterId',           # OSPF MIB
+    'ISIS-MIB' => 'isisSysID',              # ISIS MIB
+    'BGP4-MIB' => 'bgpIdentifier',          # BGP MIB
 );
 
+# 全局变量定义 - 第三层设备的全局SNMP对象
 %GLOBALS = (
 
-    # Inherit the super class ones
+    # 继承父类的全局变量
     %SNMP::Info::GLOBALS,
     %SNMP::Info::AdslLine::GLOBALS,
     %SNMP::Info::Bridge::GLOBALS,
@@ -84,7 +86,7 @@ $VERSION = '3.974000';
     %SNMP::Info::PowerEthernet::GLOBALS,
     %SNMP::Info::IPv6::GLOBALS,
     %SNMP::Info::LLDP::GLOBALS,
-    'mac' => 'ifPhysAddress.1',
+    'mac'     => 'ifPhysAddress.1',
     'serial1' =>
         '.1.3.6.1.4.1.9.3.6.3.0',    # OLD-CISCO-CHASSIS-MIB::chassisId.0
     'router_ip'    => 'ospfRouterId.0',
@@ -129,10 +131,10 @@ $VERSION = '3.974000';
     'ospf_peer_state' => 'ospfNbrState',
 
     # ISIS-MIB::isisCircTable
-    'isis_circ_if_idx'      => 'isisCircIfIndex' ,
-    'isis_circ_admin'       => 'isisCircAdminState',
-    'isis_circ_type'        => 'isisCircType',
-    'isis_circ_level_type'  => 'isisCircLevelType',
+    'isis_circ_if_idx'     => 'isisCircIfIndex',
+    'isis_circ_admin'      => 'isisCircAdminState',
+    'isis_circ_type'       => 'isisCircType',
+    'isis_circ_level_type' => 'isisCircLevelType',
 
     # ISIS-MIB::isisISAdjTable
     'isis_adj_state'   => 'isisISAdjState',
@@ -188,19 +190,21 @@ sub isis_peers {
 
     # Returns hexstrings. Need to convert to IPv4 dotted or IPv6 hex notation
     my $adjacencies = $l3->isis_adj();
-    foreach my $key (keys %$adjacencies) {
+    foreach my $key ( keys %$adjacencies ) {
         my $hexstr = $adjacencies->{$key};
-        my $l = length $hexstr;
+        my $l      = length $hexstr;
         my $ip;
+
         # 4 bytes = IPv4
-        if ($l == 4) {
-            $ip = join(".", unpack("C*", $hexstr));
+        if ( $l == 4 ) {
+            $ip = join( ".", unpack( "C*", $hexstr ) );
             $isis_peers->{$key} = $ip;
         }
+
         # 16 bytes = IPv6
-        elsif ($l == 16) {
-            $ip = unpack("H*", $hexstr);
-            $ip =~ s/....(?=.)\K/:/sg ;
+        elsif ( $l == 16 ) {
+            $ip = unpack( "H*", $hexstr );
+            $ip =~ s/....(?=.)\K/:/sg;
             $isis_peers->{$key} = $ip;
         }
     }
@@ -241,7 +245,7 @@ sub serial {
     my $l3 = shift;
 
     my $entity_serial = $l3->entity_derived_serial();
-    if ( defined $entity_serial and $entity_serial !~ /^\s*$/ ){
+    if ( defined $entity_serial and $entity_serial !~ /^\s*$/ ) {
         return $entity_serial;
     }
 
@@ -278,28 +282,32 @@ sub model {
 }
 
 sub i_subinterfaces {
-  my $dev = shift;
-  my $partial = shift;
+    my $dev     = shift;
+    my $partial = shift;
 
-  my $ifstack = $dev->i_stack_status() || {};
-  # TODO: if we want to do partial, we need to use inverse status
-  my $iftype = $dev->i_type() || {};
+    my $ifstack = $dev->i_stack_status() || {};
 
-  my $ret = $dev->SUPER::i_subinterfaces() || {};
+    # TODO: if we want to do partial, we need to use inverse status
+    my $iftype = $dev->i_type() || {};
 
-  foreach my $idx ( keys %$ifstack ) {
-      next unless $ifstack->{$idx} eq 'active';
+    my $ret = $dev->SUPER::i_subinterfaces() || {};
 
-      my ( $higher, $lower ) = split /\./, $idx;
-      next if ( $higher == 0 or $lower == 0 );
+    foreach my $idx ( keys %$ifstack ) {
+        next unless $ifstack->{$idx} eq 'active';
 
-      if ( $iftype->{ $higher } and
-            ($iftype->{ $higher } eq 'l2vlan' or $iftype->{ $higher } eq 'l3ipvlan') ) {
-          push @{ $ret->{ $lower } }, $higher;
-      }
-  }
+        my ( $higher, $lower ) = split /\./, $idx;
+        next if ( $higher == 0 or $lower == 0 );
 
-  return $ret;
+        if ($iftype->{$higher}
+            and (  $iftype->{$higher} eq 'l2vlan'
+                or $iftype->{$higher} eq 'l3ipvlan' )
+            )
+        {
+            push @{ $ret->{$lower} }, $higher;
+        }
+    }
+
+    return $ret;
 }
 
 sub i_name {
@@ -355,19 +363,21 @@ sub interfaces {
 
     # Check for duplicates in ifDescr, if so uniquely identify by adding
     # ifIndex to repeated values
-    my (%seen, %first_seen_as);
+    my ( %seen, %first_seen_as );
     foreach my $iid ( sort keys %$i_descr ) {
         my $port = $i_descr->{$iid};
         next unless defined $port;
 
         $port = SNMP::Info::munge_null($port);
-        $port =~ s/^\s+//; $port =~ s/\s+$//;
+        $port =~ s/^\s+//;
+        $port =~ s/\s+$//;
         next unless length $port;
 
         if ( $seen{$port}++ ) {
+
             # (#320) also fixup the port this is a duplicate of
             $interfaces->{ $first_seen_as{$port} }
-              = sprintf( "%s (%d)", $port, $first_seen_as{$port} );
+                = sprintf( "%s (%d)", $port, $first_seen_as{$port} );
 
             $interfaces->{$iid} = sprintf( "%s (%d)", $port, $iid );
         }
@@ -383,12 +393,12 @@ sub vendor {
     my $l3 = shift;
 
     my $descr = $l3->description() || '';
-    my $id    = $l3->id() || '';
+    my $id    = $l3->id()          || '';
 
     # .1.3.6.1.4.1.9.1 is the CISCO-PRODUCTS-MIB
     # .1.3.6.1.4.1.9.9.368.4 is an old tree that Cisco CSSs were numbered from
-    return 'cisco' if $id =~ /^\Q.1.3.6.1.4.1.9.1.\E\d+$/;
-    return 'cisco' if $id =~ /^\Q.1.3.6.1.4.1.9.9.368.4.\E\d+/;
+    return 'cisco'   if $id =~ /^\Q.1.3.6.1.4.1.9.1.\E\d+$/;
+    return 'cisco'   if $id =~ /^\Q.1.3.6.1.4.1.9.9.368.4.\E\d+/;
     return 'cisco'   if ( $descr =~ /(cisco|\bios\b)/i );
     return 'brocade' if ( $descr =~ /foundry/i );
 

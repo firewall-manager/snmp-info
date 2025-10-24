@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Force10
-#
+# SNMP::Info::Layer3::Force10 - Force10网络设备SNMP接口模块
+# 本模块提供对Force10网络设备的SNMP信息获取功能
+# 支持Force10交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2012 William Bulley
 # All rights reserved.
 #
@@ -33,69 +36,88 @@ use strict;
 use warnings;
 use Exporter;
 
-use SNMP::Info::Layer3;
-use SNMP::Info::MAU;
+# 导入Force10相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+use SNMP::Info::MAU;       # MAU（介质连接单元）功能
 
+# 定义继承关系，继承MAU和基础三层功能
 @SNMP::Info::Layer3::Force10::ISA = qw/SNMP::Info::MAU
     SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Force10::EXPORT_OK = qw//;
 
-our ($VERSION, $DEBUG, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, $DEBUG, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层、MAU和Force10专用MIB
 %MIBS = (
-    %SNMP::Info::Layer3::MIBS,
-    %SNMP::Info::MAU::MIBS,
-    'F10-PRODUCTS-MIB' => 'f10ESeriesProducts',
+    %SNMP::Info::Layer3::MIBS, %SNMP::Info::MAU::MIBS,
+    'F10-PRODUCTS-MIB' => 'f10ESeriesProducts',    # Force10产品MIB
 );
 
-%GLOBALS = (
-    %SNMP::Info::Layer3::GLOBALS,
-    %SNMP::Info::MAU::GLOBALS,
-);
+# 定义全局变量，合并基础三层和MAU全局变量
+%GLOBALS = ( %SNMP::Info::Layer3::GLOBALS, %SNMP::Info::MAU::GLOBALS, );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-    %SNMP::Info::MAU::FUNCS,
-);
+# 定义函数映射，合并基础三层和MAU函数
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, %SNMP::Info::MAU::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-    %SNMP::Info::MAU::MUNGE,
-);
+# 定义数据转换函数，合并基础三层和MAU转换函数
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, %SNMP::Info::MAU::MUNGE, );
 
-# use MAU-MIB for admin. duplex and admin. speed
+# 使用MAU-MIB获取管理双工模式和管理速度
+# 将Force10的双工管理方法指向MAU模块的方法
 *SNMP::Info::Layer3::Force10::i_duplex_admin
     = \&SNMP::Info::MAU::mau_i_duplex_admin;
+
+# 将Force10的速度管理方法指向MAU模块的方法
 *SNMP::Info::Layer3::Force10::i_speed_admin
     = \&SNMP::Info::MAU::mau_i_speed_admin;
 
+# 获取Force10设备的厂商信息
+# 返回固定的Force10厂商标识
 sub vendor {
     return 'force10';
 }
 
+# 获取Force10设备的操作系统信息
+# 返回固定的FTOS操作系统标识
 sub os {
     return 'ftos';
 }
 
+# 获取Force10设备的操作系统版本
+# 从系统描述中提取版本信息
 sub os_ver {
     my $force10 = shift;
-    my $descr   = $force10->description();
-    my $os_ver  = undef;
 
-    $os_ver = $1 if ( $descr =~ /\s+Application\s+Software\s+Version:\s+(\S+)/s );
+    # 获取系统描述信息
+    my $descr  = $force10->description();
+    my $os_ver = undef;
 
+    # 从描述中提取应用软件版本
+    # 格式：Application Software Version: 版本号
+    $os_ver = $1
+        if ( $descr =~ /\s+Application\s+Software\s+Version:\s+(\S+)/s );
+
+    # 返回版本信息
     return $os_ver;
 }
 
+# 获取Force10设备的型号信息
+# 从系统对象ID中提取型号名称
 sub model {
     my $force10 = shift;
-    my $id      = $force10->id();
 
+    # 获取系统对象ID
+    my $id = $force10->id();
+
+    # 使用SNMP对象ID翻译功能获取型号名称
     my $model = &SNMP::translateObj($id);
+
+    # 如果翻译失败，返回原始ID
     return $id unless defined $model;
 
+    # 返回型号名称
     return $model;
 }
 
@@ -128,7 +150,7 @@ sub _vlan_hoa {
     my $vlan_hoa = {};
     foreach my $idx ( sort keys %{$v_ports} ) {
         next unless ( defined $v_ports->{$idx} );
-        my $portlist = $v_ports->{$idx}; # is an array reference
+        my $portlist = $v_ports->{$idx};    # is an array reference
         my $ret      = [];
         my $vlan_ndx = $idx;
 
@@ -151,7 +173,7 @@ sub _vlan_hoa {
             # the mapping from Q-BRIDGE-MIB::dot1qVlanFdbId
             my $mod = $vlan_tag % 4096;
 
-            push ( @{ $vlan_hoa->{$ifindex} }, ($mod) );
+            push( @{ $vlan_hoa->{$ifindex} }, ($mod) );
         }
     }
     return $vlan_hoa;

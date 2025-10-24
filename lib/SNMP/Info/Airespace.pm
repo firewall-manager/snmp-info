@@ -29,6 +29,9 @@
 
 package SNMP::Info::Airespace;
 
+# Airespace无线设备模块 - 提供对AIRESPACE-WIRELESS-MIB和AIRESPACE-SWITCHING-MIB的SNMP接口
+# 用于获取Airespace无线接入点和交换机的信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -37,7 +40,7 @@ use SNMP::Info;
 @SNMP::Info::Airespace::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::Airespace::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -151,8 +154,8 @@ $VERSION = '3.974000';
 
     # This needs to be cleaned up, but for now we pretend to
     # have the CISCO-DOT11-MIB for signal strengths, etc.
-    'cd11_sigstrength' => 'bsnMobileStationRSSI', # kinda
-    'cd11_sigqual'     => 'bsnMobileStationSnr',  # kinda
+    'cd11_sigstrength' => 'bsnMobileStationRSSI',              # kinda
+    'cd11_sigqual'     => 'bsnMobileStationSnr',               # kinda
     'cd11_rxbyte'      => 'bsnMobileStationBytesReceived',
     'cd11_txbyte'      => 'bsnMobileStationBytesSent',
     'cd11_rxpkt'       => 'bsnMobileStationPacketsReceived',
@@ -438,6 +441,7 @@ sub i_mac {
             next unless defined $index;
             $i_mac{$iid} = $index;
         }
+
         # Some switch interfaces have MACs, virtuals report 00:00:00:00:00:00
         else {
             my $mac = $if_mac->{$iid};
@@ -477,9 +481,9 @@ sub i_duplex {
         my $duplex = $ap_duplex->{$if};
         next unless defined $duplex;
 
-        $duplex = 'half' if $duplex =~ /half/i;
-        $duplex = 'full' if $duplex =~ /full/i;
-        $duplex = 'auto' if $duplex =~ /auto/i;
+        $duplex        = 'half' if $duplex =~ /half/i;
+        $duplex        = 'full' if $duplex =~ /full/i;
+        $duplex        = 'auto' if $duplex =~ /auto/i;
         $i_duplex{$if} = $duplex;
     }
     return \%i_duplex;
@@ -496,9 +500,9 @@ sub i_duplex_admin {
         my $duplex = $ap_duplex_admin->{$if};
         next unless defined $duplex;
 
-        $duplex = 'half' if $duplex =~ /half/i;
-        $duplex = 'full' if $duplex =~ /full/i;
-        $duplex = 'auto' if $duplex =~ /auto/i;
+        $duplex              = 'half' if $duplex =~ /half/i;
+        $duplex              = 'full' if $duplex =~ /full/i;
+        $duplex              = 'auto' if $duplex =~ /auto/i;
         $i_duplex_admin{$if} = $duplex;
     }
     return \%i_duplex_admin;
@@ -664,7 +668,7 @@ sub i_ssidbcast {
 
     my %i_ssidbcast;
     foreach my $iid ( keys %$ssidlist ) {
-        if (!$broadcast) {
+        if ( !$broadcast ) {
             $i_ssidbcast{$iid} = $broadcast;
             next;
         }
@@ -770,8 +774,8 @@ sub dot11_cur_tx_pwr_mw {
         my $pwr = $cur->{$idx};
         if ( $pwr >= 1 && $pwr <= 8 ) {
 
-            my @pwr_list = split(/,/, $pwr_abs->{$idx} );
-            $dot11_cur_tx_pwr_mw->{$idx} = $pwr_list[$pwr-1];
+            my @pwr_list = split( /,/, $pwr_abs->{$idx} );
+            $dot11_cur_tx_pwr_mw->{$idx} = $pwr_list[ $pwr - 1 ];
 
         }
         else {
@@ -1028,39 +1032,40 @@ sub e_parent {
 # IP addresses to augment the data.
 
 sub at_paddr {
-    my $airespace = shift;
-    my $mac2ip = $airespace->airespace_sta_ip();
+    my $airespace  = shift;
+    my $mac2ip     = $airespace->airespace_sta_ip();
     my $apethermac = $airespace->airespace_ap_ethermac();
 
     my $ret = {};
     foreach my $idx ( keys %$mac2ip ) {
-	next if ( $mac2ip->{ $idx } eq '0.0.0.0' );
-	my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
-	$ret->{$idx} = $mac;
+        next if ( $mac2ip->{$idx} eq '0.0.0.0' );
+        my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
+        $ret->{$idx} = $mac;
     }
     foreach my $idx ( keys %$apethermac ) {
-	$ret->{$idx} = $apethermac->{$idx};
+        $ret->{$idx} = $apethermac->{$idx};
     }
     return $ret;
 }
 
 sub at_netaddr {
     my $airespace = shift;
-    my $mac2ip = $airespace->airespace_sta_ip();
-    my $ap2ip = $airespace->airespace_ap_ip();
+    my $mac2ip    = $airespace->airespace_sta_ip();
+    my $ap2ip     = $airespace->airespace_ap_ip();
 
     my $ret = {};
     foreach my $idx ( keys %$mac2ip ) {
-	next if ( $mac2ip->{ $idx } eq '0.0.0.0' );
-	$ret->{$idx} = $mac2ip->{ $idx };
+        next if ( $mac2ip->{$idx} eq '0.0.0.0' );
+        $ret->{$idx} = $mac2ip->{$idx};
     }
     foreach my $idx ( keys %$ap2ip ) {
-	$ret->{$idx} = $ap2ip->{ $idx };
+        $ret->{$idx} = $ap2ip->{$idx};
     }
     return $ret;
 }
 
 sub munge_64bits {
+
     # The controller sometimes hands off a ridiculous value for packets.
     # Just truncate it to 32 bits.
     my $value = shift;

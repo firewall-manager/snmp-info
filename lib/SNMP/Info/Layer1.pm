@@ -1,4 +1,4 @@
-# SNMP::Info::Layer1 - SNMP Interface to Layer1 Devices
+# SNMP::Info::Layer1 - 第一层设备的SNMP接口
 #
 # Copyright (c) 2008 Max Baker changes from version 0.8 and beyond.
 #
@@ -39,45 +39,52 @@ use SNMP::Info;
 @SNMP::Info::Layer1::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::Layer1::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %PORTSTAT, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %PORTSTAT, %MUNGE );
 
 $VERSION = '3.974000';
 
+# MIB模块定义 - 包含基础MIB和第一层特定MIB
 %MIBS = ( %SNMP::Info::MIBS, 'SNMP-REPEATER-MIB' => 'rptrPortGroupIndex' );
 
+# 全局变量定义 - 第一层设备的全局SNMP对象
 %GLOBALS = (
     %SNMP::Info::GLOBALS,
-    'ports_managed' => 'ifNumber',
-    'rptr_slots'    => 'rptrGroupCapacity',
-    'slots'         => 'rptrGroupCapacity',
+    'ports_managed' => 'ifNumber',             # 管理的端口数量
+    'rptr_slots'    => 'rptrGroupCapacity',    # 中继器组容量
+    'slots'         => 'rptrGroupCapacity',    # 插槽数量
 );
 
+# 函数映射定义 - 第一层设备的表函数
 %FUNCS = (
     %SNMP::Info::FUNCS,
-    'rptr_ports'    => 'rptrGroupPortCapacity',
-    'rptr_port'     => 'rptrPortIndex',
-    'rptr_slot'     => 'rptrPortGroupIndex',
-    'rptr_up_admin' => 'rptrPortAdminStatus',
-    'rptr_up'       => 'rptrPortOperStatus',
-    'rptr_last_src' => 'rptrAddrTrackNewLastSrcAddress',
+    'rptr_ports'    => 'rptrGroupPortCapacity',             # 中继器组端口容量
+    'rptr_port'     => 'rptrPortIndex',                     # 中继器端口索引
+    'rptr_slot'     => 'rptrPortGroupIndex',                # 中继器端口组索引
+    'rptr_up_admin' => 'rptrPortAdminStatus',               # 中继器端口管理状态
+    'rptr_up'       => 'rptrPortOperStatus',                # 中继器端口操作状态
+    'rptr_last_src' => 'rptrAddrTrackNewLastSrcAddress',    # 中继器地址跟踪最后源地址
 );
 
+# 数据格式化定义 - 第一层设备的数据格式化函数
 %MUNGE = (
 
-    # Inherit all the built in munging
+    # 继承所有内置的格式化函数
     %SNMP::Info::MUNGE,
-    'rptr_last_src' => \&SNMP::Info::munge_mac,
+    'rptr_last_src' => \&SNMP::Info::munge_mac,    # 中继器最后源地址使用MAC地址格式化
 );
 
-# Method OverRides
+# 方法重写
 
-# assuming managed ports aren't in repeater ports?
+# 端口数量方法 - 假设管理的端口不在中继器端口中？
 sub ports {
+
+    # 获取第一层设备的总端口数量
     my $l1 = shift;
 
-    my $ports      = $l1->ports_managed();
-    my $rptr_ports = $l1->rptr_ports();
+    my $ports      = $l1->ports_managed();    # 获取管理的端口数量
+    my $rptr_ports = $l1->rptr_ports();       # 获取中继器端口信息
 
+    # 累加所有中继器组的端口数量
     foreach my $group ( keys %$rptr_ports ) {
         $ports += $rptr_ports->{$group};
     }
@@ -85,43 +92,51 @@ sub ports {
     return $ports;
 }
 
-# $l1->model() - Looks at sysObjectID which gives the oid of the system
-#       name, contained in a proprietary MIB.
+# 设备型号方法 - 查看sysObjectID，它给出包含在专有MIB中的系统名称的OID
 sub model {
-    my $l1    = shift;
-    my $id    = $l1->id();
-    my $model = &SNMP::translateObj($id);
 
-    # HP
+    # 获取第一层设备的型号信息
+    my $l1    = shift;
+    my $id    = $l1->id();                   # 获取系统对象ID
+    my $model = &SNMP::translateObj($id);    # 翻译OID为对象名称
+
+    # HP设备型号处理
     $model =~ s/^hpswitch//i;
 
-    # Cisco
+    # Cisco设备型号处理
     $model =~ s/sysid$//i;
 
     return $model;
 }
 
 sub vendor {
-    my $l1    = shift;
-    my $descr = $l1->description();
 
-    return 'hp'     if ( $descr =~ /hp/i );
-    return 'cisco'  if ( $descr =~ /(catalyst|cisco|ios)/i );
-    return 'allied' if ( $descr =~ /allied/i );
-    return 'asante' if ( $descr =~ /asante/i );
+    # 设备厂商识别方法 - 通过系统描述信息识别设备厂商
+    my $l1    = shift;                 # Layer1对象
+    my $descr = $l1->description();    # 获取系统描述信息
 
-    return 'unknown';
+    # 通过系统描述中的关键词识别厂商
+    return 'hp' if ( $descr =~ /hp/i );    # HP设备
+    return 'cisco'
+        if ( $descr =~ /(catalyst|cisco|ios)/i );    # Cisco设备（包括Catalyst、IOS）
+    return 'allied' if ( $descr =~ /allied/i );      # Allied设备
+    return 'asante' if ( $descr =~ /asante/i );      # Asante设备
 
+    return 'unknown';                                # 未知厂商
 }
 
-# By Default we'll use the description field
+# 接口信息获取方法 - 默认使用描述字段
 sub interfaces {
-    my $l1      = shift;
-    my $partial = shift;
 
-    my $interfaces = $l1->i_index($partial)   || {};
-    my $rptr_port  = $l1->rptr_port($partial) || {};
+    # 获取第一层设备的接口信息
+    my $l1      = shift;                             # Layer1对象
+    my $partial = shift;                             # 部分查询标志
 
+    # 获取标准接口索引和中继器端口信息
+    my $interfaces = $l1->i_index($partial)   || {};    # 标准接口索引
+    my $rptr_port  = $l1->rptr_port($partial) || {};    # 中继器端口信息
+
+    # 将中继器端口添加到接口列表中
     foreach my $port ( keys %$rptr_port ) {
         $interfaces->{$port} = $port;
     }
@@ -129,30 +144,42 @@ sub interfaces {
 }
 
 sub i_up_admin {
-    my $l1      = shift;
-    my $partial = shift;
 
-    my $i_up_admin    = $l1->SUPER::i_up_admin($partial) || {};
-    my $rptr_up_admin = $l1->rptr_up_admin($partial)     || {};
+    # 接口管理状态获取方法 - 获取接口的管理启用/禁用状态
+    my $l1      = shift;                                # Layer1对象
+    my $partial = shift;                                # 部分查询标志
 
+    # 获取标准接口管理状态和中继器端口管理状态
+    my $i_up_admin    = $l1->SUPER::i_up_admin($partial) || {};    # 标准接口管理状态
+    my $rptr_up_admin = $l1->rptr_up_admin($partial)     || {};    # 中继器端口管理状态
+
+    # 处理中继器端口的管理状态
     foreach my $key ( keys %$rptr_up_admin ) {
         my $up = $rptr_up_admin->{$key};
-        $i_up_admin->{$key} = 'up'   if $up =~ /enabled/;
-        $i_up_admin->{$key} = 'down' if $up =~ /disabled/;
+
+        # 将中继器状态转换为标准状态
+        $i_up_admin->{$key} = 'up'   if $up =~ /enabled/;     # 启用状态
+        $i_up_admin->{$key} = 'down' if $up =~ /disabled/;    # 禁用状态
     }
 
     return $i_up_admin;
 }
 
 sub i_up {
-    my $l1      = shift;
-    my $partial = shift;
 
-    my $i_up    = $l1->SUPER::i_up($partial) || {};
-    my $rptr_up = $l1->rptr_up($partial)     || {};
+    # 接口运行状态获取方法 - 获取接口的实际运行状态
+    my $l1      = shift;    # Layer1对象
+    my $partial = shift;    # 部分查询标志
 
+    # 获取标准接口运行状态和中继器端口运行状态
+    my $i_up    = $l1->SUPER::i_up($partial) || {};    # 标准接口运行状态
+    my $rptr_up = $l1->rptr_up($partial)     || {};    # 中继器端口运行状态
+
+    # 处理中继器端口的运行状态
     foreach my $key ( keys %$rptr_up ) {
         my $up = $rptr_up->{$key};
+
+        # 只有操作状态的端口才标记为up
         $i_up->{$key} = 'up' if $up =~ /operational/;
     }
 

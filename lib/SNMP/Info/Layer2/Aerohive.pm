@@ -37,7 +37,7 @@ use SNMP::Info::Layer2;
 @SNMP::Info::Layer2::Aerohive::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::Aerohive::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -54,9 +54,10 @@ $VERSION = '3.974000';
     'ah_serial'  => 'ahSystemSerial',
     'os_bin'     => 'ahFirmwareVersion',
     'ah_devmode' => 'ahDeviceMode',
+
     # not documented in the most recent mib,
     # but this is the base mac for the device
-    'ah_mac'     => '.1.3.6.1.4.1.26928.1.3.2.0',
+    'ah_mac' => '.1.3.6.1.4.1.26928.1.3.2.0',
 );
 
 %FUNCS = (
@@ -103,7 +104,7 @@ sub serial {
     my $aerohive = shift;
 
     return $aerohive->ah_serial()
-      || $aerohive->SUPER::serial();
+        || $aerohive->SUPER::serial();
 }
 
 sub os_ver {
@@ -111,10 +112,12 @@ sub os_ver {
     my $ah_ver   = $aerohive->os_bin();
     my $descr    = $aerohive->description();
 
-    if ( defined ($ah_ver) && $ah_ver =~ m/\b(?:HiveOS|IQ\sEngine)\s(\d+\.\w+)\b/ix ) {
+    if ( defined($ah_ver)
+        && $ah_ver =~ m/\b(?:HiveOS|IQ\sEngine)\s(\d+\.\w+)\b/ix )
+    {
         return $1;
     }
-    if ( defined ($descr) && $descr =~ m/\bHiveOS\s(\d+\.\w+)\b/ix ) {
+    if ( defined($descr) && $descr =~ m/\bHiveOS\s(\d+\.\w+)\b/ix ) {
         return $1;
     }
     return;
@@ -122,23 +125,24 @@ sub os_ver {
 
 sub mac {
     my $aerohive = shift;
-    my $ahmac = $aerohive->ah_mac();
+    my $ahmac    = $aerohive->ah_mac();
 
     # newer hiveos version just return the mac address
-    if (defined $ahmac) {
-      # aerohive has a 0000:0000:0000 mac format by default,
-      # change to 00:00:00:00:00:00
-      $ahmac =~ s/(..)(..:?)/$1:$2/g;
-      return $ahmac;
+    if ( defined $ahmac ) {
+
+        # aerohive has a 0000:0000:0000 mac format by default,
+        # change to 00:00:00:00:00:00
+        $ahmac =~ s/(..)(..:?)/$1:$2/g;
+        return $ahmac;
     }
 
     my @macs;
     my $macs = $aerohive->i_mac();
-    foreach my $iid (keys %$macs) {
-      if (defined $macs->{$iid}) {
-        push( @macs, $macs->{$iid} );
-      }
-      @macs = sort(@macs);
+    foreach my $iid ( keys %$macs ) {
+        if ( defined $macs->{$iid} ) {
+            push( @macs, $macs->{$iid} );
+        }
+        @macs = sort(@macs);
     }
     return $macs[0];
 }
@@ -148,10 +152,10 @@ sub model {
     my $descr     = $aerohive->description();
     my $ahdevmode = $aerohive->ah_devmode();
 
-    if ( defined ($ahdevmode) and length $ahdevmode ) {
+    if ( defined($ahdevmode) and length $ahdevmode ) {
         return $ahdevmode;
     }
-    if ( defined ($descr) && $descr =~ m/\b(?:Hive|)(AP\d+)\b/ix ) {
+    if ( defined($descr) && $descr =~ m/\b(?:Hive|)(AP\d+)\b/ix ) {
         return $1;
     }
     return;
@@ -169,7 +173,7 @@ sub interfaces {
         $if{$iid} = $descr if ( defined $descr and length $descr );
     }
 
-    return \%if
+    return \%if;
 }
 
 sub i_ssidlist {

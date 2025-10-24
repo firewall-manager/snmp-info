@@ -9,7 +9,7 @@ use SNMP::Info;
 @SNMP::Info::DocsisHE::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::DocsisHE::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -20,14 +20,20 @@ $VERSION = '3.974000';
 
 %GLOBALS = ();
 
-%FUNCS  = (
+%FUNCS = (
+
     # DOCSIS 3.0 (DOCS-IF3-MIB) from CableLabs
-    'docs_if3_cmts_cm_status_md_if_index'=> 'docsIf3CmtsCmRegStatusMdIfIndex',
+    'docs_if3_cmts_cm_status_md_if_index' =>
+        'docsIf3CmtsCmRegStatusMdIfIndex',
+
     # DOCSIS (1.1, etc) from IETF
-    'docs_if_cmts_cm_status_inet_address_type' => 'docsIfCmtsCmStatusInetAddressType',
-    'docs_if_cmts_cm_status_inet_address'      => 'docsIfCmtsCmStatusInetAddress',
-    'docs_cmts_cm_down_channel_if_index'       => 'docsIfCmtsCmStatusDownChannelIfIndex',
-    'docs_cmts_cm_up_channel_if_index'         => 'docsIfCmtsCmStatusUpChannelIfIndex',
+    'docs_if_cmts_cm_status_inet_address_type' =>
+        'docsIfCmtsCmStatusInetAddressType',
+    'docs_if_cmts_cm_status_inet_address' => 'docsIfCmtsCmStatusInetAddress',
+    'docs_cmts_cm_down_channel_if_index'  =>
+        'docsIfCmtsCmStatusDownChannelIfIndex',
+    'docs_cmts_cm_up_channel_if_index' =>
+        'docsIfCmtsCmStatusUpChannelIfIndex',
 );
 
 %MUNGE = ();

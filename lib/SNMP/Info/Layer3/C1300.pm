@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::C1300
-#
+# SNMP::Info::Layer3::C1300 - C1300网络设备SNMP接口模块
+# 本模块提供对C1300网络设备的SNMP信息获取功能
+# 支持C1300系列交换机和网络设备的网络管理
+
+# 版权信息
 # Copyright (c) 2008 C1300 Networks, Inc.
 # All rights reserved.
 #
@@ -32,61 +35,72 @@ package SNMP::Info::Layer3::C1300;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
-use SNMP::Info::MAU;
-use SNMP::Info::Aggregate 'agg_ports_ifstack';
 
+# 导入C1300相关的功能模块
+use SNMP::Info::Layer3;                           # 基础三层功能
+use SNMP::Info::MAU;                              # MAU（介质连接单元）功能
+use SNMP::Info::Aggregate 'agg_ports_ifstack';    # 聚合端口功能
+
+# 定义继承关系，继承多个功能模块
 @SNMP::Info::Layer3::C1300::ISA = qw/
     SNMP::Info::Aggregate
     SNMP::Info::MAU
     SNMP::Info::Layer3
     SNMP::Info::Bridge
     Exporter
-/;
+    /;
 @SNMP::Info::Layer3::C1300::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并所有继承模块的MIB
 %MIBS = (
-    %SNMP::Info::Layer3::MIBS,
-    %SNMP::Info::MAU::MIBS,
-    %SNMP::Info::Aggregate::MIBS,
-    %SNMP::Info::Bridge::MIBS,
-    'CISCO-PRODUCTS-MIB' => 'ciscoIGS',
+    %SNMP::Info::Layer3::MIBS,    %SNMP::Info::MAU::MIBS,
+    %SNMP::Info::Aggregate::MIBS, %SNMP::Info::Bridge::MIBS,
+    'CISCO-PRODUCTS-MIB' => 'ciscoIGS',    # Cisco产品MIB
 );
 
+# 定义全局变量，合并所有继承模块的全局变量
 %GLOBALS = (
-    %SNMP::Info::Layer3::GLOBALS,
-    %SNMP::Info::MAU::GLOBALS,
+    %SNMP::Info::Layer3::GLOBALS, %SNMP::Info::MAU::GLOBALS,
     %SNMP::Info::Bridge::GLOBALS,
 );
 
+# 定义函数映射，合并所有继承模块的函数
 %FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-    %SNMP::Info::MAU::FUNCS,
+    %SNMP::Info::Layer3::FUNCS, %SNMP::Info::MAU::FUNCS,
     %SNMP::Info::Bridge::FUNCS,
 );
 
+# 定义数据转换函数，合并所有继承模块的转换函数
 %MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-    %SNMP::Info::MAU::MUNGE,
+    %SNMP::Info::Layer3::MUNGE, %SNMP::Info::MAU::MUNGE,
     %SNMP::Info::Bridge::MUNGE,
 );
 
-# use MAU-MIB for admin. duplex and admin. speed
+# 使用MAU-MIB获取管理双工模式和管理速度
+# 将C1300的双工管理方法指向MAU模块的方法
 *SNMP::Info::Layer3::C1300::i_duplex_admin
     = \&SNMP::Info::MAU::mau_i_duplex_admin;
+
+# 将C1300的速度管理方法指向MAU模块的方法
 *SNMP::Info::Layer3::C1300::i_speed_admin
     = \&SNMP::Info::MAU::mau_i_speed_admin;
 
+# 获取VLAN名称
+# 从dot1qVlanStaticName获取VLAN的静态名称
 sub v_name { return (shift)->dot1qVlanStaticName }
 
+# 获取C1300设备的厂商信息
+# 返回固定的Cisco厂商标识
 sub vendor {
     return 'Cisco';
 }
 
+# 获取C1300设备的操作系统信息
+# 返回固定的IOS操作系统标识
 sub os {
     return 'IOS';
 }

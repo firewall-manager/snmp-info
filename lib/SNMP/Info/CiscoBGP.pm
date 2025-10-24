@@ -29,6 +29,9 @@
 
 package SNMP::Info::CiscoBGP;
 
+# Cisco BGP模块 - 提供对CISCO-BGP4-MIB的SNMP接口
+# 用于获取Cisco设备的BGP路由协议信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -39,7 +42,7 @@ use SNMP::Info;
     parse_cisco_bgp_peer2_entry_index
 );
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -48,60 +51,63 @@ $VERSION = '3.974000';
 %GLOBALS = ();
 
 %FUNCS = (
+
     # cbgpPeer2Table
-    'cisco_bgp_peer2_state'               => 'cbgpPeer2State',
-    'cisco_bgp_peer2_adminstatus'         => 'cbgpPeer2AdminStatus',
-    'cisco_bgp_peer2_localaddr'           => 'cbgpPeer2LocalAddr',
-    'cisco_bgp_peer2_localport'           => 'cbgpPeer2LocalPort',
-    'cisco_bgp_peer2_localas'             => 'cbgpPeer2LocalAs',
-    'cisco_bgp_peer2_localidentifier'     => 'cbgpPeer2LocalIdentifier',
-    'cisco_bgp_peer2_remoteport'          => 'cbgpPeer2RemotePort',
-    'cisco_bgp_peer2_remoteas'            => 'cbgpPeer2RemoteAs',
-    'cisco_bgp_peer2_remoteidentifier'    => 'cbgpPeer2RemoteIdentifier',
-    'cisco_bgp_peer2_inupdates'           => 'cbgpPeer2InUpdates',
-    'cisco_bgp_peer2_outupdates'          => 'cbgpPeer2OutUpdates',
-    'cisco_bgp_peer2_intotalmessages'     => 'cbgpPeer2InTotalMessages',
-    'cisco_bgp_peer2_outtotalmessages'    => 'cbgpPeer2OutTotalMessages',
-    'cisco_bgp_peer2_lasterror'           => 'cbgpPeer2LastError',
-    'cisco_bgp_peer2_fsmestablishedtransitions'
-                                    => 'cbgpPeer2FsmEstablishedTransitions',
-    'cisco_bgp_peer2_fsmestablishedtime'  => 'cbgpPeer2FsmEstablishedTime',
-    'cisco_bgp_peer2_connectretryinterval'=> 'cbgpPeer2ConnectRetryInterval',
-    'cisco_bgp_peer2_holdtime'            => 'cbgpPeer2HoldTime',
-    'cisco_bgp_peer2_keepalive'           => 'cbgpPeer2KeepAlive',
-    'cisco_bgp_peer2_holdtimeconfigured'  => 'cbgpPeer2HoldTimeConfigured',
-    'cisco_bgp_peer2_keepaliveconfigured' => 'cbgpPeer2KeepAliveConfigured',
-    'cisco_bgp_peer2_minasoriginationinterval'
-                                    => 'cbgpPeer2MinASOriginationInterval',
-    'cisco_bgp_peer2_inupdatelapsedtime'  => 'cbgpPeer2InUpdateElapsedTime',
-    'cisco_bgp_peer2_lasterrortxt'        => 'cbgpPeer2LastErrorTxt',
-    'cisco_bgp_peer2_prevstate'           => 'cbgpPeer2PrevState',
+    'cisco_bgp_peer2_state'            => 'cbgpPeer2State',
+    'cisco_bgp_peer2_adminstatus'      => 'cbgpPeer2AdminStatus',
+    'cisco_bgp_peer2_localaddr'        => 'cbgpPeer2LocalAddr',
+    'cisco_bgp_peer2_localport'        => 'cbgpPeer2LocalPort',
+    'cisco_bgp_peer2_localas'          => 'cbgpPeer2LocalAs',
+    'cisco_bgp_peer2_localidentifier'  => 'cbgpPeer2LocalIdentifier',
+    'cisco_bgp_peer2_remoteport'       => 'cbgpPeer2RemotePort',
+    'cisco_bgp_peer2_remoteas'         => 'cbgpPeer2RemoteAs',
+    'cisco_bgp_peer2_remoteidentifier' => 'cbgpPeer2RemoteIdentifier',
+    'cisco_bgp_peer2_inupdates'        => 'cbgpPeer2InUpdates',
+    'cisco_bgp_peer2_outupdates'       => 'cbgpPeer2OutUpdates',
+    'cisco_bgp_peer2_intotalmessages'  => 'cbgpPeer2InTotalMessages',
+    'cisco_bgp_peer2_outtotalmessages' => 'cbgpPeer2OutTotalMessages',
+    'cisco_bgp_peer2_lasterror'        => 'cbgpPeer2LastError',
+    'cisco_bgp_peer2_fsmestablishedtransitions' =>
+        'cbgpPeer2FsmEstablishedTransitions',
+    'cisco_bgp_peer2_fsmestablishedtime'   => 'cbgpPeer2FsmEstablishedTime',
+    'cisco_bgp_peer2_connectretryinterval' => 'cbgpPeer2ConnectRetryInterval',
+    'cisco_bgp_peer2_holdtime'             => 'cbgpPeer2HoldTime',
+    'cisco_bgp_peer2_keepalive'            => 'cbgpPeer2KeepAlive',
+    'cisco_bgp_peer2_holdtimeconfigured'   => 'cbgpPeer2HoldTimeConfigured',
+    'cisco_bgp_peer2_keepaliveconfigured'  => 'cbgpPeer2KeepAliveConfigured',
+    'cisco_bgp_peer2_minasoriginationinterval' =>
+        'cbgpPeer2MinASOriginationInterval',
+    'cisco_bgp_peer2_inupdatelapsedtime' => 'cbgpPeer2InUpdateElapsedTime',
+    'cisco_bgp_peer2_lasterrortxt'       => 'cbgpPeer2LastErrorTxt',
+    'cisco_bgp_peer2_prevstate'          => 'cbgpPeer2PrevState',
 
     # cbgpPeer2AddrFamilyPrefixTable
-    'cisco_bgp_peer2_acceptedprefixes'    => 'cbgpPeer2AcceptedPrefixes',
-    'cisco_bgp_peer2_deniedprefixes'      => 'cbgpPeer2DeniedPrefixes',
-    'cisco_bgp_peer2_prefixadminlimit'    => 'cbgpPeer2PrefixAdminLimit',
-    'cisco_bgp_peer2_prefixthreshold'     => 'cbgpPeer2PrefixThreshold',
-    'cisco_bgp_peer2_prefixclearthreshold'=> 'cbgpPeer2PrefixClearThreshold',
-    'cisco_bgp_peer2_advertisedprefixes'  => 'cbgpPeer2AdvertisedPrefixes',
-    'cisco_bgp_peer2_suppressedprefixes'  => 'cbgpPeer2SuppressedPrefixes',
-    'cisco_bgp_peer2_withdrawnprefixes'   => 'cbgpPeer2WithdrawnPrefixes',
+    'cisco_bgp_peer2_acceptedprefixes'     => 'cbgpPeer2AcceptedPrefixes',
+    'cisco_bgp_peer2_deniedprefixes'       => 'cbgpPeer2DeniedPrefixes',
+    'cisco_bgp_peer2_prefixadminlimit'     => 'cbgpPeer2PrefixAdminLimit',
+    'cisco_bgp_peer2_prefixthreshold'      => 'cbgpPeer2PrefixThreshold',
+    'cisco_bgp_peer2_prefixclearthreshold' => 'cbgpPeer2PrefixClearThreshold',
+    'cisco_bgp_peer2_advertisedprefixes'   => 'cbgpPeer2AdvertisedPrefixes',
+    'cisco_bgp_peer2_suppressedprefixes'   => 'cbgpPeer2SuppressedPrefixes',
+    'cisco_bgp_peer2_withdrawnprefixes'    => 'cbgpPeer2WithdrawnPrefixes',
 );
 
 %MUNGE = (
-    'cisco_bgp_peer2_localaddr'           => \&SNMP::Info::munge_inetaddress,
-    'cisco_bgp_peer2_lasterror'           => \&SNMP::Info::munge_octet2hex,
+    'cisco_bgp_peer2_localaddr' => \&SNMP::Info::munge_inetaddress,
+    'cisco_bgp_peer2_lasterror' => \&SNMP::Info::munge_octet2hex,
 );
 
 sub parse_cisco_bgp_peer2_entry_index {
-    my ($self, $index) = @_;
-    my ($type, $addrlength, $ip) = split(/\./, $index, 3);
+    my ( $self, $index ) = @_;
+    my ( $type, $addrlength, $ip ) = split( /\./, $index, 3 );
+
     # decode IPv6 remote address
-    if ($addrlength == 16) {
+    if ( $addrlength == 16 ) {
+
         # copied from SNMP::Info::IPv6/ipv6_addr
-        my @parts = split(/\./, $ip);
-        $ip = sprintf("%x:%x:%x:%x:%x:%x:%x:%x",
-            unpack('n8', pack('C*', @parts)));
+        my @parts = split( /\./, $ip );
+        $ip = sprintf( "%x:%x:%x:%x:%x:%x:%x:%x",
+            unpack( 'n8', pack( 'C*', @parts ) ) );
     }
     return $type, $addrlength, $ip;
 }

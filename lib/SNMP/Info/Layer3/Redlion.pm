@@ -1,5 +1,10 @@
+# SNMP::Info::Layer3::Redlion - Red Lion网络设备SNMP接口模块
+# 本模块提供对Red Lion网络设备的SNMP信息获取功能
+# 支持Red Lion交换机和路由器的网络管理
+
 package SNMP::Info::Layer3::Redlion;
-#
+
+# 版权信息
 # Copyright (c) 2019 nick nauwelaerts
 # All rights reserved.
 #
@@ -31,46 +36,54 @@ use strict;
 use warnings;
 
 use Exporter;
-use SNMP::Info::Layer3;
 
+# 导入Red Lion相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
 @SNMP::Info::Layer3::Redlion::ISA = qw/
     SNMP::Info::Layer3
     Exporter
-/;
+    /;
 @SNMP::Info::Layer3::Redlion::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer3::MIBS,
-    'RED-LION-RAM-MIB' => 'unitDescription',
-);
+# 定义所需的MIB信息，合并基础三层MIB和Red Lion专用MIB
+%MIBS
+    = ( %SNMP::Info::Layer3::MIBS, 'RED-LION-RAM-MIB' => 'unitDescription', )
+    ;    # Red Lion RAM MIB
 
+# 定义全局变量，合并基础三层全局变量和Red Lion专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
-    'sn_model'  => 'unitDescription',
-    'sn_os_ver' => 'unitFirmwareVersion',
-    'sn_serial' => 'unitSerialNumber',
+    'sn_model'  => 'unitDescription',        # Red Lion设备型号
+    'sn_os_ver' => 'unitFirmwareVersion',    # Red Lion固件版本
+    'sn_serial' => 'unitSerialNumber',       # Red Lion序列号
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+# 定义函数映射，合并基础三层函数
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+# 定义数据转换函数，合并基础三层转换函数
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
+# 获取Red Lion设备的网络层信息
+# 返回固定的网络层标识（00000110表示支持二层和三层功能）
 sub layers {
     return '00000110';
 }
 
+# 获取Red Lion设备的厂商信息
+# 返回固定的Red Lion厂商标识
 sub vendor {
     return 'redlion';
 }
 
+# 获取Red Lion设备的操作系统版本
+# 从Red Lion固件版本中获取版本信息
 sub os_ver {
     my $redlion = shift;
 

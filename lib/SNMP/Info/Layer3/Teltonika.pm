@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Teltonika
-#
+# SNMP::Info::Layer3::Teltonika - Teltonika网络设备SNMP接口模块
+# 本模块提供对Teltonika网络设备的SNMP信息获取功能
+# 支持Teltonika交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2020 Jeroen van Ingen
 # All rights reserved.
 #
@@ -32,39 +35,50 @@ package SNMP::Info::Layer3::Teltonika;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
+# 导入Teltonika相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
 @SNMP::Info::Layer3::Teltonika::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Teltonika::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层MIB和Teltonika专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
-    'UCD-SNMP-MIB'        => 'versionTag',
-    'NET-SNMP-TC'         => 'netSnmpAliasDomain',
-    'HOST-RESOURCES-MIB'  => 'hrSystem',
-    'TELTONIKA-MIB'       => 'routerName',
+    'UCD-SNMP-MIB'       => 'versionTag',            # UCD SNMP MIB
+    'NET-SNMP-TC'        => 'netSnmpAliasDomain',    # Net-SNMP TC MIB
+    'HOST-RESOURCES-MIB' => 'hrSystem',              # 主机资源MIB
+    'TELTONIKA-MIB'      => 'routerName',            # Teltonika MIB
 );
 
+# 定义全局变量，合并基础三层全局变量和Teltonika专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
-    'snmpd_vers'     => 'versionTag',
-    'hrSystemUptime' => 'hrSystemUptime',
-    'serial1'        => 'serial',
-    'os_ver'         => 'firmwareVersion',
+    'snmpd_vers'     => 'versionTag',                # Teltonika SNMP守护进程版本
+    'hrSystemUptime' => 'hrSystemUptime',            # Teltonika系统运行时间
+    'serial1'        => 'serial',                    # Teltonika序列号
+    'os_ver'         => 'firmwareVersion',           # Teltonika固件版本
 );
 
+# 定义函数映射，合并基础三层函数
 %FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
+# 定义数据转换函数，合并基础三层转换函数
 %MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
+# 获取Teltonika设备的厂商信息
+# 返回固定的Teltonika厂商标识
 sub vendor {
     return 'teltonika';
 }
 
+# 获取Teltonika设备的操作系统信息
+# 返回固定的RUTOS操作系统标识
 sub os {
     return 'rutos';
 }

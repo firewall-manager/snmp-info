@@ -37,7 +37,7 @@ use SNMP::Info::Layer3;
 @SNMP::Info::Layer3::NetSNMP::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::NetSNMP::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -54,13 +54,9 @@ $VERSION = '3.974000';
     'hrSystemUptime' => 'hrSystemUptime',
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
 sub vendor {
     return 'Net-SNMP';
@@ -103,6 +99,7 @@ sub uptime {
     my $uptime;
 
     $uptime = $netsnmp->hrSystemUptime();
+
     # sometimes hrSystemUptime is 0 so check truthy, not defined
     return $uptime if $uptime;
     return $netsnmp->SUPER::uptime();

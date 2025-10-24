@@ -1,5 +1,8 @@
-# SNMP::Info::Layer2::Cisco
-#
+# SNMP::Info::Layer2::Cisco - Cisco二层网络设备SNMP接口模块
+# 本模块提供对Cisco二层网络设备的SNMP信息获取功能
+# 支持Cisco交换机的网络管理，包括VTP、CDP、统计信息、RTT、配置、端口安全、STP扩展和聚合功能
+
+# 版权信息
 # Copyright (c) 2008 Max Baker
 # All rights reserved.
 #
@@ -32,16 +35,19 @@ package SNMP::Info::Layer2::Cisco;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::CiscoVTP;
-use SNMP::Info::CDP;
-use SNMP::Info::CiscoStats;
-use SNMP::Info::CiscoRTT;
-use SNMP::Info::CiscoConfig;
-use SNMP::Info::CiscoPortSecurity;
-use SNMP::Info::CiscoStpExtensions;
-use SNMP::Info::CiscoAgg;
-use SNMP::Info::Layer2;
 
+# 导入Cisco二层相关的功能模块
+use SNMP::Info::CiscoVTP;              # Cisco VTP（VLAN Trunking Protocol）功能
+use SNMP::Info::CDP;                   # Cisco CDP（Cisco Discovery Protocol）功能
+use SNMP::Info::CiscoStats;            # Cisco统计信息功能
+use SNMP::Info::CiscoRTT;              # Cisco RTT（Round Trip Time）功能
+use SNMP::Info::CiscoConfig;           # Cisco配置功能
+use SNMP::Info::CiscoPortSecurity;     # Cisco端口安全功能
+use SNMP::Info::CiscoStpExtensions;    # Cisco STP扩展功能
+use SNMP::Info::CiscoAgg;              # Cisco聚合功能
+use SNMP::Info::Layer2;                # 基础二层功能
+
+# 定义继承关系，继承所有Cisco相关功能和基础二层功能
 @SNMP::Info::Layer2::Cisco::ISA = qw/SNMP::Info::CiscoVTP SNMP::Info::CDP
     SNMP::Info::CiscoStats SNMP::Info::CiscoRTT
     SNMP::Info::CiscoConfig SNMP::Info::CiscoPortSecurity
@@ -50,56 +56,60 @@ use SNMP::Info::Layer2;
     Exporter/;
 @SNMP::Info::Layer2::Cisco::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础二层和所有Cisco专用MIB
 %MIBS = (
-    %SNMP::Info::Layer2::MIBS,
-    %SNMP::Info::CiscoAgg::MIBS,
-    %SNMP::Info::CiscoStpExtensions::MIBS,
-    %SNMP::Info::CiscoPortSecurity::MIBS,
-    %SNMP::Info::CiscoConfig::MIBS,
-    %SNMP::Info::CiscoRTT::MIBS,
-    %SNMP::Info::CiscoStats::MIBS,
-    %SNMP::Info::CDP::MIBS,
-    %SNMP::Info::CiscoVTP::MIBS,
+    %SNMP::Info::Layer2::MIBS,                # 基础二层MIB
+    %SNMP::Info::CiscoAgg::MIBS,              # Cisco聚合MIB
+    %SNMP::Info::CiscoStpExtensions::MIBS,    # Cisco STP扩展MIB
+    %SNMP::Info::CiscoPortSecurity::MIBS,     # Cisco端口安全MIB
+    %SNMP::Info::CiscoConfig::MIBS,           # Cisco配置MIB
+    %SNMP::Info::CiscoRTT::MIBS,              # Cisco RTT MIB
+    %SNMP::Info::CiscoStats::MIBS,            # Cisco统计信息MIB
+    %SNMP::Info::CDP::MIBS,                   # Cisco CDP MIB
+    %SNMP::Info::CiscoVTP::MIBS,              # Cisco VTP MIB
 );
 
+# 定义全局变量，合并基础二层和所有Cisco专用全局变量
 %GLOBALS = (
-    %SNMP::Info::Layer2::GLOBALS,
-    %SNMP::Info::CiscoAgg::GLOBALS,
-    %SNMP::Info::CiscoStpExtensions::GLOBALS,
-    %SNMP::Info::CiscoPortSecurity::GLOBALS,
-    %SNMP::Info::CiscoConfig::GLOBALS,
-    %SNMP::Info::CiscoRTT::GLOBALS,
-    %SNMP::Info::CiscoStats::GLOBALS,
-    %SNMP::Info::CDP::GLOBALS,
-    %SNMP::Info::CiscoVTP::GLOBALS,
+    %SNMP::Info::Layer2::GLOBALS,                # 基础二层全局变量
+    %SNMP::Info::CiscoAgg::GLOBALS,              # Cisco聚合全局变量
+    %SNMP::Info::CiscoStpExtensions::GLOBALS,    # Cisco STP扩展全局变量
+    %SNMP::Info::CiscoPortSecurity::GLOBALS,     # Cisco端口安全全局变量
+    %SNMP::Info::CiscoConfig::GLOBALS,           # Cisco配置全局变量
+    %SNMP::Info::CiscoRTT::GLOBALS,              # Cisco RTT全局变量
+    %SNMP::Info::CiscoStats::GLOBALS,            # Cisco统计信息全局变量
+    %SNMP::Info::CDP::GLOBALS,                   # Cisco CDP全局变量
+    %SNMP::Info::CiscoVTP::GLOBALS,              # Cisco VTP全局变量
 );
 
+# 定义函数映射，合并基础二层和所有Cisco专用函数
 %FUNCS = (
-    %SNMP::Info::Layer2::FUNCS,
-    %SNMP::Info::CiscoAgg::FUNCS,
-    %SNMP::Info::CiscoStpExtensions::FUNCS,
-    %SNMP::Info::CiscoPortSecurity::FUNCS,
-    %SNMP::Info::CiscoConfig::FUNCS,
-    %SNMP::Info::CiscoRTT::FUNCS,
-    %SNMP::Info::CiscoStats::FUNCS,
-    %SNMP::Info::CDP::FUNCS,
-    %SNMP::Info::CiscoVTP::FUNCS,
+    %SNMP::Info::Layer2::FUNCS,                  # 基础二层函数
+    %SNMP::Info::CiscoAgg::FUNCS,                # Cisco聚合函数
+    %SNMP::Info::CiscoStpExtensions::FUNCS,      # Cisco STP扩展函数
+    %SNMP::Info::CiscoPortSecurity::FUNCS,       # Cisco端口安全函数
+    %SNMP::Info::CiscoConfig::FUNCS,             # Cisco配置函数
+    %SNMP::Info::CiscoRTT::FUNCS,                # Cisco RTT函数
+    %SNMP::Info::CiscoStats::FUNCS,              # Cisco统计信息函数
+    %SNMP::Info::CDP::FUNCS,                     # Cisco CDP函数
+    %SNMP::Info::CiscoVTP::FUNCS,                # Cisco VTP函数
 );
 
+# 定义数据转换函数，合并基础二层和所有Cisco专用转换函数
 %MUNGE = (
-    %SNMP::Info::Layer2::MUNGE,
-    %SNMP::Info::CiscoAgg::MUNGE,
-    %SNMP::Info::CiscoStpExtensions::MUNGE,
-    %SNMP::Info::CiscoPortSecurity::MUNGE,
-    %SNMP::Info::CiscoConfig::MUNGE,
-    %SNMP::Info::CiscoRTT::MUNGE,
-    %SNMP::Info::CiscoStats::MUNGE,
-    %SNMP::Info::CDP::MUNGE,
-    %SNMP::Info::CiscoVTP::MUNGE,
+    %SNMP::Info::Layer2::MUNGE,                  # 基础二层转换函数
+    %SNMP::Info::CiscoAgg::MUNGE,                # Cisco聚合转换函数
+    %SNMP::Info::CiscoStpExtensions::MUNGE,      # Cisco STP扩展转换函数
+    %SNMP::Info::CiscoPortSecurity::MUNGE,       # Cisco端口安全转换函数
+    %SNMP::Info::CiscoConfig::MUNGE,             # Cisco配置转换函数
+    %SNMP::Info::CiscoRTT::MUNGE,                # Cisco RTT转换函数
+    %SNMP::Info::CiscoStats::MUNGE,              # Cisco统计信息转换函数
+    %SNMP::Info::CDP::MUNGE,                     # Cisco CDP转换函数
+    %SNMP::Info::CiscoVTP::MUNGE,                # Cisco VTP转换函数
 );
 
 1;

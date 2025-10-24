@@ -29,67 +29,68 @@
 
 package SNMP::Info::IEEE802dot3ad;
 
+# IEEE 802.3ad链路聚合模块 - 提供对IEEE 802.3ad链路聚合的SNMP接口
+# 用于获取IEEE 802.3ad链路聚合控制协议（LACP）的信息
+
 use strict;
 use warnings;
 use Exporter;
 use SNMP::Info::Aggregate;
 
 @SNMP::Info::IEEE802dot3ad::ISA = qw/
-  SNMP::Info::Aggregate
-  Exporter
-/;
+    SNMP::Info::Aggregate
+    Exporter
+    /;
 @SNMP::Info::IEEE802dot3ad::EXPORT_OK = qw/
-  agg_ports_lag
-/;
+    agg_ports_lag
+    /;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
 %MIBS = (
-  %SNMP::Info::Aggregate::MIBS,
-  'IEEE8023-LAG-MIB' => 'dot3adAggPortSelectedAggID',
+    %SNMP::Info::Aggregate::MIBS,
+    'IEEE8023-LAG-MIB' => 'dot3adAggPortSelectedAggID',
 );
 
 %GLOBALS = ();
 
-%FUNCS = (
-  'ad_lag_ports'    => 'dot3adAggPortListPorts',
- );
+%FUNCS = ( 'ad_lag_ports' => 'dot3adAggPortListPorts', );
 
-%MUNGE = (
-  'ad_lag_ports' => \&SNMP::Info::munge_port_list,
- );
+%MUNGE = ( 'ad_lag_ports' => \&SNMP::Info::munge_port_list, );
 
 sub agg_ports_lag {
-  my $dev = shift;
+    my $dev = shift;
 
-  # TODO: implement partial
-  my $ports  = $dev->ad_lag_ports();
-  my $index  = $dev->bp_index() || {};
+    # TODO: implement partial
+    my $ports = $dev->ad_lag_ports();
+    my $index = $dev->bp_index() || {};
 
-  return {} unless ref {} eq ref $ports and scalar keys %$ports;
+    return {} unless ref {} eq ref $ports and scalar keys %$ports;
 
-  my $ret = {};
-  foreach my $m ( keys %$ports ) {
-    my $idx = $m;
-    my $portlist = $ports->{$m};
-    next unless $portlist;
+    my $ret = {};
+    foreach my $m ( keys %$ports ) {
+        my $idx      = $m;
+        my $portlist = $ports->{$m};
+        next unless $portlist;
 
-    # While dot3adAggTable is indexed by ifIndex, the portlist is indexed
-    # with a dot1dBasePort, so we need to use dot1dBasePortIfIndex to map to
-    # the ifIndex. If we don't have dot1dBasePortIfIndex assume
-    # dot1dBasePort = ifIndex
-    for ( my $i = 0; $i <= scalar(@$portlist); $i++ ) {
-      my $ifindex = $i+1;
-      if ( exists($index->{$i+1}) and defined($index->{$i+1}) ) {
-        $ifindex = $index->{$i+1};
-      }
-      $ret->{$ifindex} = $idx if ( @$portlist[$i] );
+      # While dot3adAggTable is indexed by ifIndex, the portlist is indexed
+      # with a dot1dBasePort, so we need to use dot1dBasePortIfIndex to map to
+      # the ifIndex. If we don't have dot1dBasePortIfIndex assume
+      # dot1dBasePort = ifIndex
+        for ( my $i = 0; $i <= scalar(@$portlist); $i++ ) {
+            my $ifindex = $i + 1;
+            if ( exists( $index->{ $i + 1 } )
+                and defined( $index->{ $i + 1 } ) )
+            {
+                $ifindex = $index->{ $i + 1 };
+            }
+            $ret->{$ifindex} = $idx if ( @$portlist[$i] );
+        }
     }
-  }
 
-  return $ret;
+    return $ret;
 }
 
 1;

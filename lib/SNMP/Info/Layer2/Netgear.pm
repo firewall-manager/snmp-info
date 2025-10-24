@@ -37,7 +37,7 @@ use SNMP::Info::Layer2;
 @SNMP::Info::Layer2::Netgear::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::Netgear::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -72,13 +72,13 @@ sub os {
 # is only one serial number (entPhysicalSerialNum) present in the table.
 sub serial {
     my $netgear = shift;
-    my $serial = undef;
+    my $serial  = undef;
 
     my $e_serial = $netgear->e_serial();
-    if (defined($e_serial)) { # This unit sports the Entity-MIB
-        # Find entity table entry for this unit
+    if ( defined($e_serial) ) {    # This unit sports the Entity-MIB
+                                   # Find entity table entry for this unit
         foreach my $e ( keys %$e_serial ) {
-            if (defined ($e_serial->{$e}) and $e_serial->{$e} !~ /^\s*$/) {
+            if ( defined( $e_serial->{$e} ) and $e_serial->{$e} !~ /^\s*$/ ) {
                 $index = $e;
                 last;
             }
@@ -88,7 +88,8 @@ sub serial {
 
     # Without Entity-MIB, we've got to work our way through a bunch of
     # different locales...
-    return $netgear->ng_gsmserial() if defined $netgear->model and $netgear->model =~ m/[FG]SM\d/i;;
+    return $netgear->ng_gsmserial()
+        if defined $netgear->model and $netgear->model =~ m/[FG]SM\d/i;
     return 'none';
 }
 
@@ -96,7 +97,7 @@ sub serial {
 # hardware version, otherwise default to sysDescr.
 sub model {
     my $netgear = shift;
-    if (defined($index)) {
+    if ( defined($index) ) {
         my $model   = $netgear->e_descr();
         my $e_hwver = $netgear->e_hwver();
 
@@ -117,21 +118,23 @@ sub interfaces {
     my $i_descr    = $netgear->i_description($partial) || {};
     my $i_name     = $netgear->i_name($partial);
     my $i_isset    = ();
+
     # Replace the description with the ifName field, if set
     foreach my $iid ( keys %$i_name ) {
         my $name = $i_name->{$iid};
         next unless defined $name;
-        if (defined $name and $name !~ /^\s*$/) {
+        if ( defined $name and $name !~ /^\s*$/ ) {
             $interfaces->{$iid} = $name;
-            $i_isset->{$iid} = 1;
+            $i_isset->{$iid}    = 1;
         }
     }
+
     # Replace the Index with the ifDescr field, appended with index
     # number, to deal with devices with non-unique ifDescr.
     foreach my $iid ( keys %$i_descr ) {
         my $port = $i_descr->{$iid} . '-' . $iid;
         next unless defined $port;
-        next if (defined $i_isset->{$iid} and $i_isset->{$iid} == 1);
+        next if ( defined $i_isset->{$iid} and $i_isset->{$iid} == 1 );
         $interfaces->{$iid} = $port;
     }
 
@@ -142,13 +145,15 @@ sub interfaces {
 # https://sourceforge.net/tracker/?func=detail&aid=3085413&group_id=70362&atid=527529
 sub os_ver {
     my $netgear = shift;
-    my $serial  = $netgear->serial(); # Make sure that index gets primed
-    if (defined($index)) {
-        my $os_ver  = $netgear->e_swver();
+    my $serial  = $netgear->serial();    # Make sure that index gets primed
+    if ( defined($index) ) {
+        my $os_ver = $netgear->e_swver();
         return $os_ver->{$index} if defined $os_ver;
     }
-    return $netgear->ng_gsmosver() if defined  $netgear->model and $netgear->model =~ m/[FG]SM\d/i;
-    return $netgear->ng_fsosver() if defined  $netgear->model and $netgear->model =~ m/FS\d/i;
+    return $netgear->ng_gsmosver()
+        if defined $netgear->model and $netgear->model =~ m/[FG]SM\d/i;
+    return $netgear->ng_fsosver()
+        if defined $netgear->model and $netgear->model =~ m/FS\d/i;
 }
 
 1;

@@ -36,7 +36,7 @@ use SNMP::Info::Layer3;
 @SNMP::Info::Layer3::Genua::ISA       = qw/SNMP::Info::Layer3/;
 @SNMP::Info::Layer3::Genua::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -86,15 +86,16 @@ sub model {
 
     my $genua_model = $genua->genua_model();
 
-    if (defined $genua_model) {
-      if ($genua_model =~ m/GeNUA.+(GS.+?)\s/i) {
-        $genua_model = $1;
-      }
-      elsif ($genua_model =~ m/genua\s+(.+?)\s+/i) {
-        $genua_model = $1;
-      }
-    } else {
-      $genua_model = 'unknown';
+    if ( defined $genua_model ) {
+        if ( $genua_model =~ m/GeNUA.+(GS.+?)\s/i ) {
+            $genua_model = $1;
+        }
+        elsif ( $genua_model =~ m/genua\s+(.+?)\s+/i ) {
+            $genua_model = $1;
+        }
+    }
+    else {
+        $genua_model = 'unknown';
     }
     return $genua_model;
 }

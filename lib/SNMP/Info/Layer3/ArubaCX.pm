@@ -37,16 +37,16 @@ use SNMP::Info::Layer3;
 use SNMP::Info::IEEE802_Bridge;
 
 @SNMP::Info::Layer3::ArubaCX::ISA = qw/
-  SNMP::Info::IEEE802dot3ad
-  SNMP::Info::Layer3
-  SNMP::Info::IEEE802_Bridge
-  Exporter
-/;
+    SNMP::Info::IEEE802dot3ad
+    SNMP::Info::Layer3
+    SNMP::Info::IEEE802_Bridge
+    Exporter
+    /;
 @SNMP::Info::Layer3::ArubaCX::EXPORT_OK = qw/
-  agg_ports
-/;
+    agg_ports
+    /;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -54,19 +54,19 @@ $VERSION = '3.974000';
     %SNMP::Info::Layer3::MIBS,
     %SNMP::Info::IEEE802dot3ad::MIBS,
     %SNMP::Info::IEEE802_Bridge::MIBS,
-    'ARUBAWIRED-FAN-MIB' => 'arubaWiredFanName',
-    'ARUBAWIRED-VSF-MIB' => 'arubaWiredVsfTrapEnable',
-    'ARUBAWIRED-POE-MIB' => 'arubaWiredPoePethPsePortAveragePower',
+    'ARUBAWIRED-FAN-MIB'         => 'arubaWiredFanName',
+    'ARUBAWIRED-VSF-MIB'         => 'arubaWiredVsfTrapEnable',
+    'ARUBAWIRED-POE-MIB'         => 'arubaWiredPoePethPsePortAveragePower',
     'ARUBAWIRED-POWERSUPPLY-MIB' => 'arubaWiredPSUName',
 );
 
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
     %SNMP::Info::IEEE802_Bridge::GLOBALS,
-    'ps1_type' => 'arubaWiredPSUProductName.1.1',
-    'ps2_type' => 'arubaWiredPSUProductName.1.2',
-    'ps1_status' => 'arubaWiredPSUState.1.1',
-    'ps2_status' => 'arubaWiredPSUState.1.2',
+    'ps1_type'     => 'arubaWiredPSUProductName.1.1',
+    'ps2_type'     => 'arubaWiredPSUProductName.1.2',
+    'ps1_status'   => 'arubaWiredPSUState.1.1',
+    'ps2_status'   => 'arubaWiredPSUState.1.2',
     'vsf_topology' => 'arubaWiredVsfTopology',
 );
 
@@ -74,14 +74,14 @@ $VERSION = '3.974000';
     %SNMP::Info::Layer3::FUNCS,
     %SNMP::Info::IEEE802dot3ad::FUNCS,
     %SNMP::Info::IEEE802_Bridge::FUNCS,
-    'peth_port_power' => 'arubaWiredPoePethPsePortAveragePower',
-    'fan_names' => 'arubaWiredFanName',
-    'fan_states' => 'arubaWiredFanState',
-    'psu_names' => 'arubaWiredPSUName',
-    'psu_types' => 'arubaWiredPSUProductName',
-    'psu_states' => 'arubaWiredPSUState',
-    'vsf_prod_names' => 'arubaWiredVsfMemberProductName',
-    'raw_ad_lag_ports' => 'dot3adAggPortListPorts',  # unmunged raw data
+    'peth_port_power'  => 'arubaWiredPoePethPsePortAveragePower',
+    'fan_names'        => 'arubaWiredFanName',
+    'fan_states'       => 'arubaWiredFanState',
+    'psu_names'        => 'arubaWiredPSUName',
+    'psu_types'        => 'arubaWiredPSUProductName',
+    'psu_states'       => 'arubaWiredPSUState',
+    'vsf_prod_names'   => 'arubaWiredVsfMemberProductName',
+    'raw_ad_lag_ports' => 'dot3adAggPortListPorts',    # unmunged raw data
 );
 
 %MUNGE = (
@@ -91,10 +91,10 @@ $VERSION = '3.974000';
 );
 
 sub _at_pbb_one {
-    my $in = shift // {};
+    my $in  = shift // {};
     my $ret = {};
-    foreach my $key (keys %$in) {
-        if ($key =~ /^1\.(\d+)$/) {
+    foreach my $key ( keys %$in ) {
+        if ( $key =~ /^1\.(\d+)$/ ) {
             $ret->{$1} = $in->{$key};
         }
     }
@@ -102,46 +102,47 @@ sub _at_pbb_one {
 }
 
 sub fan {
-    my $cx = shift;
-    my $names = $cx->fan_names() || {};
+    my $cx     = shift;
+    my $names  = $cx->fan_names()  || {};
     my $states = $cx->fan_states() || {};
-    my @ary = ();
-    foreach my $idx (sort keys %$names) {
-        my $name = $names->{$idx} // 'n/a';
+    my @ary    = ();
+    foreach my $idx ( sort keys %$names ) {
+        my $name  = $names->{$idx}  // 'n/a';
         my $state = $states->{$idx} // 'n/a';
-        push @ary, sprintf("%s: %s", $name, $state);
+        push @ary, sprintf( "%s: %s", $name, $state );
     }
-    return join (', ', @ary);
+    return join( ', ', @ary );
 }
 
 sub vendor {
-    my $cx = shift;
-    my $mfg = $cx->entPhysicalMfgName(1) || {};
-    my $vendor = $mfg->{1} || "aruba";
+    my $cx     = shift;
+    my $mfg    = $cx->entPhysicalMfgName(1) || {};
+    my $vendor = $mfg->{1}                  || "aruba";
     return lc($vendor);
 }
 
 sub stack_info {
-    my $cx = shift;
+    my $cx       = shift;
     my $vsf_topo = $cx->vsf_topology();
-    if (defined $vsf_topo and $vsf_topo ne 'standalone') {
+    if ( defined $vsf_topo and $vsf_topo ne 'standalone' ) {
         my $member_prod_names = $cx->vsf_prod_names() || {};
-        my $num_members = scalar keys %$member_prod_names;
-        my $fullname = (values %$member_prod_names)[0];
-        my $modelname = '';
-        if ($fullname =~ /^(\S+)/) {
+        my $num_members       = scalar keys %$member_prod_names;
+        my $fullname          = ( values %$member_prod_names )[0];
+        my $modelname         = '';
+        if ( $fullname =~ /^(\S+)/ ) {
             $modelname = $1;
         }
-        return sprintf("%s (stack of %d)", $modelname, $num_members);
-    } else {
+        return sprintf( "%s (stack of %d)", $modelname, $num_members );
+    }
+    else {
         return;
     }
 }
 
 sub model {
-    my $cx = shift;
-    my $model = $cx->entPhysicalModelName(1) || {};
-    my $id = $cx->id();
+    my $cx            = shift;
+    my $model         = $cx->entPhysicalModelName(1) || {};
+    my $id            = $cx->id();
     my $translated_id = &SNMP::translateObj($id) || $id;
     $translated_id =~ s/arubaWiredSwitch//i;
     return $cx->stack_info() || $model->{1} || $translated_id;
@@ -152,7 +153,7 @@ sub os {
 }
 
 sub os_ver {
-    my $cx = shift;
+    my $cx          = shift;
     my $ver_release = $cx->entPhysicalSoftwareRev(1) || {};
     return $ver_release->{1};
 }
@@ -160,7 +161,7 @@ sub os_ver {
 # agg_ports should return a hash with
 # ifindex of member -> ifindex of aggregation
 #
-# arabuaos-cx has a broken implementation of 
+# arabuaos-cx has a broken implementation of
 # dot3adAggPortListPorts / 1.2.840.10006.300.43.1.1.2.1.1
 # it return a comma seperated String with interface names
 # (rfc states a PortList / bitmask of member ports)
@@ -169,51 +170,58 @@ sub os_ver {
 # for the interface index
 
 sub agg_ports {
-    my $cx = shift;
-    my $ret = {};
-    my $ports = $cx->raw_ad_lag_ports();
+    my $cx         = shift;
+    my $ret        = {};
+    my $ports      = $cx->raw_ad_lag_ports();
     my $interfaces = $cx->interfaces();
     foreach my $m ( keys %$ports ) {
-        my $idx = $m;
+        my $idx      = $m;
         my $portlist = $ports->{$m};
         next unless $portlist;
 
-        foreach my $ifname ( split(/,/, $portlist) ) {
-            foreach my $ifindex ( keys %$interfaces) {
-                if ($interfaces->{$ifindex} eq $ifname) {
+        foreach my $ifname ( split( /,/, $portlist ) ) {
+            foreach my $ifindex ( keys %$interfaces ) {
+                if ( $interfaces->{$ifindex} eq $ifname ) {
                     $ret->{$ifindex} = $idx;
                 }
             }
         }
     }
-    return $ret;    
+    return $ret;
 }
 
 # Overrides for VLAN & forwarding table methods
 sub v_name {
     my $cx = shift;
-    return _at_pbb_one($cx->iqb_v_name()) || $cx->SUPER::v_name();
+    return _at_pbb_one( $cx->iqb_v_name() ) || $cx->SUPER::v_name();
 }
+
 sub qb_i_vlan {
     my $cx = shift;
-    return _at_pbb_one($cx->iqb_i_vlan()) || $cx->SUPER::qb_i_vlan();
+    return _at_pbb_one( $cx->iqb_i_vlan() ) || $cx->SUPER::qb_i_vlan();
 }
+
 sub i_vlan_type {
     my $cx = shift;
-    return _at_pbb_one($cx->iqb_i_vlan_type()) || $cx->SUPER::qb_i_vlan_type();
+    return _at_pbb_one( $cx->iqb_i_vlan_type() )
+        || $cx->SUPER::qb_i_vlan_type();
 }
+
 sub qb_v_egress {
     my $cx = shift;
     return $cx->iqb_v_egress() || $cx->SUPER::qb_v_egress();
 }
+
 sub qb_cv_egress {
     my $cx = shift;
     return $cx->iqb_cv_egress() || $cx->SUPER::qb_cv_egress();
 }
+
 sub qb_v_untagged {
     my $cx = shift;
     return $cx->iqb_v_untagged() || $cx->SUPER::qb_v_untagged();
 }
+
 sub qb_cv_untagged {
     my $cx = shift;
     return $cx->iqb_cv_untagged() || $cx->SUPER::qb_cv_untagged();

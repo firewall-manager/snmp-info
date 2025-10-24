@@ -28,6 +28,9 @@
 
 package SNMP::Info::DocsisCM;
 
+# DOCSIS电缆调制解调器模块 - 提供对DOCSIS电缆调制解调器的SNMP接口
+# 用于获取DOCSIS电缆调制解调器的信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -37,34 +40,26 @@ use SNMP::Info::Layer2;
 @SNMP::Info::DocsisCM::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::DocsisCM::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
- 
-%MIBS = (
-    %SNMP::Info::Layer2::MIBS
-);
 
-%GLOBALS = (
-    %SNMP::Info::Layer2::GLOBALS
-);
+%MIBS = (%SNMP::Info::Layer2::MIBS);
 
-%FUNCS  = (
-    %SNMP::Info::Layer2::FUNCS
-);
+%GLOBALS = (%SNMP::Info::Layer2::GLOBALS);
 
-%MUNGE = (
-    %SNMP::Info::Layer2::MUNGE
-);
+%FUNCS = (%SNMP::Info::Layer2::FUNCS);
+
+%MUNGE = (%SNMP::Info::Layer2::MUNGE);
 
 sub vendor {
-    my $cm = shift;
+    my $cm    = shift;
     my $descr = $cm->description();
     return $1 if $descr =~ /VENDOR: (.*?);/;
 }
 
 sub model {
-    my $cm = shift;
+    my $cm    = shift;
     my $descr = $cm->description();
     return $1 if $descr =~ /MODEL: (.*?)>>/;
 }
@@ -74,7 +69,7 @@ sub os {
 }
 
 sub os_ver {
-    my $cm = shift;
+    my $cm    = shift;
     my $descr = $cm->description();
     return $1 if $descr =~ /SW_REV: (.*?);/;
 }

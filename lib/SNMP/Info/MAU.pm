@@ -31,6 +31,9 @@
 
 package SNMP::Info::MAU;
 
+# MAU（介质连接单元）模块 - 提供对MAU-MIB和IANA-MAU-MIB的SNMP接口
+# 用于获取网络接口的物理连接单元信息，如收发器类型、状态等
+
 use strict;
 use warnings;
 use Exporter;
@@ -39,7 +42,7 @@ use SNMP::Info;
 @SNMP::Info::MAU::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::MAU::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -270,9 +273,9 @@ sub mau_i_duplex_admin_old {
 }
 
 sub mau_set_i_speed_admin {
-    my $mau          = shift;
-    my $speed    = shift;
-    my $iid = shift;
+    my $mau   = shift;
+    my $speed = shift;
+    my $iid   = shift;
 
     my $rv;
 
@@ -287,8 +290,8 @@ sub mau_set_i_speed_admin {
     # 10 = dot3MauType10BaseTHD, 15 = dot3MauType100BaseTXHD
     # 29 = dot3MauType1000BaseTHD from IANA-MAU-MIB
     %{ $speeds{'HD'} } = qw/10 10 100 15 1000 29/;    # half duplex settings
-         # 11 = dot3MauType10BaseTFD, 16 = dot3MauType100BaseTXFD
-         # 30 = dot3MauType1000BaseTFD from IANA-MAU-MIB
+        # 11 = dot3MauType10BaseTFD, 16 = dot3MauType100BaseTXFD
+        # 30 = dot3MauType1000BaseTFD from IANA-MAU-MIB
     %{ $speeds{'FD'} } = qw/10 11 100 16 1000 30/;    # full duplex settings
 
     my $myhash    = $mau->mau_autostat;
@@ -298,7 +301,7 @@ sub mau_set_i_speed_admin {
     my $myduplex;
 
     my $i_mau_def_type
-        = &SNMP::translateObj( $mau->mau_type_admin($key)->{ $key } );
+        = &SNMP::translateObj( $mau->mau_type_admin($key)->{$key} );
 
     if ( $i_mau_def_type =~ /^dot3MauType.*Base.*(..)$/
         && ( $1 eq "HD" or $1 eq "FD" ) )
@@ -324,17 +327,16 @@ sub mau_set_i_speed_admin {
         }
         $rv
             = $mau->set_mau_type_admin(
-            '.1.3.6.1.2.1.26.4.' . $speeds{$myduplex}{$speed},
-            $key );
+            '.1.3.6.1.2.1.26.4.' . $speeds{$myduplex}{$speed}, $key );
 
         return ($rv);
     }
 }
 
 sub mau_set_i_duplex_admin {
-    my $mau = shift;
+    my $mau    = shift;
     my $duplex = shift;
-    my $iid = shift;
+    my $iid    = shift;
 
     my $rv;
 
@@ -356,7 +358,7 @@ sub mau_set_i_duplex_admin {
     my $i_autoneg = $myhash->{$key};
 
     my $i_speed
-        = SNMP::translateObj( $mau->mau_type_admin($key)->{ $key } );
+        = SNMP::translateObj( $mau->mau_type_admin($key)->{$key} );
 
     if ( $i_speed =~ /^dot3MauType(.*)Base/ && $_mau_i_speed_map{$1} ) {
         $i_speed = $1;
@@ -384,8 +386,7 @@ sub mau_set_i_duplex_admin {
         }
         $rv
             = $mau->set_mau_type_admin(
-            '.1.3.6.1.2.1.26.4.' . $duplexes{$i_speed}{$duplex},
-            $key );
+            '.1.3.6.1.2.1.26.4.' . $duplexes{$i_speed}{$duplex}, $key );
         return ($rv);
     }
 }
@@ -403,10 +404,10 @@ sub mau_set_i_duplex_admin {
 # 1000/full
 
 sub mau_set_i_speed_duplex_admin {
-    my $mau = shift;
-    my $speed = shift;
+    my $mau    = shift;
+    my $speed  = shift;
     my $duplex = shift;
-    my $iid = shift;
+    my $iid    = shift;
 
     my $rv;
 
@@ -415,7 +416,7 @@ sub mau_set_i_speed_duplex_admin {
 
     if (   ( $speed !~ m/auto|10|100|1000/io )
         or ( $duplex !~ m/full|half|auto/io )
-        or ( $iid !~ /\d+/ ) )
+        or ( $iid    !~ /\d+/ ) )
     {
         return ("bad arguments");
     }

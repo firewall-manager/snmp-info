@@ -38,11 +38,11 @@ use SNMP::Info::Layer1;
 @SNMP::Info::Layer2::Allied::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::Allied::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%GLOBALS = ( %SNMP::Info::Layer2::GLOBALS );
+%GLOBALS = (%SNMP::Info::Layer2::GLOBALS);
 
 %FUNCS = (
     %SNMP::Info::Layer2::FUNCS,
@@ -70,7 +70,7 @@ sub os_ver {
     my $allied = shift;
     my $descr  = $allied->description();
 
-    if ( defined ($descr) && $descr =~ m/version (\d+\.\d+)/ ) {
+    if ( defined($descr) && $descr =~ m/version (\d+\.\d+)/ ) {
         return $1;
     }
     return;
@@ -78,9 +78,9 @@ sub os_ver {
 
 sub model {
     my $allied = shift;
-    my $desc = $allied->description();
+    my $desc   = $allied->description();
 
-    if ( defined ($desc) &&  $desc =~ /(AT-80\d{2}\S*)/ ) {
+    if ( defined($desc) && $desc =~ /(AT-80\d{2}\S*)/ ) {
         return $1;
     }
     return;

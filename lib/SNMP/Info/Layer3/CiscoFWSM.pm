@@ -1,4 +1,7 @@
-# SNMP::Info::Layer3::CiscoFWSM
+# SNMP::Info::Layer3::CiscoFWSM - Cisco防火墙服务模块SNMP接口
+#
+# 本模块提供对Cisco FWSM（防火墙服务模块）的SNMP信息获取功能
+# 支持Catalyst 6500系列交换机中的防火墙模块管理
 #
 # Copyright (c) 2010 Brian De Wolf
 # All rights reserved.
@@ -32,98 +35,137 @@ package SNMP::Info::Layer3::CiscoFWSM;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::CiscoStats;
-use SNMP::Info::Layer3;
+
+# 导入Cisco FWSM相关的功能模块
+use SNMP::Info::CiscoStats;    # Cisco统计信息
+use SNMP::Info::Layer3;        # 基础三层功能
 
 @SNMP::Info::Layer3::CiscoFWSM::ISA = qw/SNMP::Info::CiscoStats
-	SNMP::Info::Layer3
-	Exporter/;
+    SNMP::Info::Layer3
+    Exporter/;
 @SNMP::Info::Layer3::CiscoFWSM::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层MIB和Cisco统计MIB
 %MIBS = ( %SNMP::Info::Layer3::MIBS, %SNMP::Info::CiscoStats::MIBS, );
 
+# 定义全局变量映射，合并基础三层全局变量和Cisco统计全局变量
 %GLOBALS
-	= ( %SNMP::Info::Layer3::GLOBALS, %SNMP::Info::CiscoStats::GLOBALS, );
+    = ( %SNMP::Info::Layer3::GLOBALS, %SNMP::Info::CiscoStats::GLOBALS, );
 
-%FUNCS = (
-	%SNMP::Info::Layer3::FUNCS,
-	%SNMP::Info::CiscoStats::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, %SNMP::Info::CiscoStats::FUNCS, );
 
 %MUNGE = ( %SNMP::Info::Layer3::MUNGE, %SNMP::Info::CiscoStats::MUNGE, );
 
-# For FWSMs, the ipNetToPhysicalPhysAddress table appears to be of the form:
+# 对于FWSM设备，ipNetToPhysicalPhysAddress表的格式为：
 # $ifindex.$inetaddresstype.$proto.$ip_address -> $mac_address
 #
-# Using the output of ipNetToPhysicalPhysAddress, we can emulate the other
-# functions.
-#
-# This doesn't really line up to what at_* return, so we munge it
+# 使用ipNetToPhysicalPhysAddress的输出，我们可以模拟其他函数
+# 这与at_*函数返回的格式不完全匹配，所以需要进行转换
 
+# 获取地址到物理地址的映射
+# 将FWSM的地址表格式转换为标准格式
 sub at_paddr {
-	my ($fwsm)    = shift;
-	my ($partial) = shift;
+    my ($fwsm)    = shift;
+    my ($partial) = shift;
 
-	my $paddrs   = $fwsm->n2p_paddr($partial);
-	my $n_paddrs = {};
+    # 获取网络到物理地址的映射表
+    # n2p_paddr返回FWSM格式的地址表
+    my $paddrs   = $fwsm->n2p_paddr($partial);
+    my $n_paddrs = {};
 
-	foreach my $key ( keys %$paddrs ) {
-		my $paddr = $paddrs->{$key};
-		my @parts = split /\./, $key;
-		my ( $ifindex, $addrtype, $proto ) = splice @parts, 0, 3;
-		my $ip = join ".", @parts;
+    # 遍历所有地址条目
+    foreach my $key ( keys %$paddrs ) {
+        my $paddr = $paddrs->{$key};
 
-		next if ( $proto != 4 );    # at_paddr doesn't support non-IPv4
+        # 解析OID获取地址信息
+        # 格式：接口索引.地址类型.协议.IP地址
+        my @parts = split /\./, $key;
+        my ( $ifindex, $addrtype, $proto ) = splice @parts, 0, 3;
+        my $ip = join ".", @parts;
 
-		$n_paddrs->{"$ifindex.$ip"} = $paddr;
-	}
-	return $n_paddrs;
+        # 只处理IPv4地址（协议类型4）
+        # at_paddr函数不支持非IPv4地址
+        next if ( $proto != 4 );
+
+        # 重新格式化键为：接口索引.IP地址
+        # 值保持为MAC地址
+        $n_paddrs->{"$ifindex.$ip"} = $paddr;
+    }
+
+    # 返回转换后的地址映射表
+    return $n_paddrs;
 }
 
+# 获取网络地址映射
+# 从FWSM地址表中提取网络地址信息
 sub at_netaddr {
-	my ($fwsm)    = shift;
-	my ($partial) = shift;
+    my ($fwsm)    = shift;
+    my ($partial) = shift;
 
-	my $paddrs = $fwsm->n2p_paddr($partial);
+    # 获取网络到物理地址的映射表
+    my $paddrs = $fwsm->n2p_paddr($partial);
 
-	my $netaddrs = {};
+    my $netaddrs = {};
 
-	foreach my $key ( keys %$paddrs ) {
-		my $paddr = $paddrs->{$key};
-		my @parts = split /\./, $key;
-		my ( $ifindex, $addrtype, $proto ) = splice @parts, 0, 3;
-		my $ip = join ".", @parts;
+    # 遍历所有地址条目
+    foreach my $key ( keys %$paddrs ) {
+        my $paddr = $paddrs->{$key};
 
-		next if ( $proto != 4 );    # at_netaddr doesn't support non-IPv4
+        # 解析OID获取地址信息
+        # 格式：接口索引.地址类型.协议.IP地址
+        my @parts = split /\./, $key;
+        my ( $ifindex, $addrtype, $proto ) = splice @parts, 0, 3;
+        my $ip = join ".", @parts;
 
-		$netaddrs->{"$ifindex.$ip"} = $ip;
-	}
-	return $netaddrs;
+        # 只处理IPv4地址（协议类型4）
+        # at_netaddr函数不支持非IPv4地址
+        next if ( $proto != 4 );
+
+        # 创建网络地址映射
+        # 键：接口索引.IP地址，值：IP地址
+        $netaddrs->{"$ifindex.$ip"} = $ip;
+    }
+
+    # 返回网络地址映射表
+    return $netaddrs;
 }
 
+# 获取接口地址映射
+# 从FWSM地址表中提取接口地址信息
 sub at_ifaddr {
-	my ($fwsm)    = shift;
-	my ($partial) = shift;
+    my ($fwsm)    = shift;
+    my ($partial) = shift;
 
-	my $paddrs = $fwsm->n2p_paddr($partial);
+    # 获取网络到物理地址的映射表
+    my $paddrs = $fwsm->n2p_paddr($partial);
 
-	my $ifaddrs = {};
+    my $ifaddrs = {};
 
-	foreach my $key ( keys %$paddrs ) {
-		my $paddr = $paddrs->{$key};
-		my @parts = split /\./, $key;
-		my ( $ifindex, $addrtype, $proto ) = splice @parts, 0, 3;
-		my $ip = join ".", @parts;
+    # 遍历所有地址条目
+    foreach my $key ( keys %$paddrs ) {
+        my $paddr = $paddrs->{$key};
 
-		next if ( $proto != 4 );    # at_ifaddr doesn't support non-IPv4
+        # 解析OID获取地址信息
+        # 格式：接口索引.地址类型.协议.IP地址
+        my @parts = split /\./, $key;
+        my ( $ifindex, $addrtype, $proto ) = splice @parts, 0, 3;
+        my $ip = join ".", @parts;
 
-		$ifaddrs->{"$ifindex.$ip"} = $ip;
-	}
-	return $ifaddrs;
+        # 只处理IPv4地址（协议类型4）
+        # at_ifaddr函数不支持非IPv4地址
+        next if ( $proto != 4 );
+
+        # 创建接口地址映射
+        # 键：接口索引.IP地址，值：IP地址
+        $ifaddrs->{"$ifindex.$ip"} = $ip;
+    }
+
+    # 返回接口地址映射表
+    return $ifaddrs;
 }
 
 1;

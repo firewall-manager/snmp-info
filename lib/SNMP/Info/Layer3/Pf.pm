@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Pf
-#
+# SNMP::Info::Layer3::Pf - Pf网络设备SNMP接口模块
+# 本模块提供对Pf网络设备的SNMP信息获取功能
+# 支持Pf交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2010 Max Baker
 # All rights reserved.
 #
@@ -32,61 +35,62 @@ package SNMP::Info::Layer3::Pf;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
-@SNMP::Info::Layer3::Pf::ISA = qw/SNMP::Info::Layer3 Exporter/;
+# 导入Pf相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
+@SNMP::Info::Layer3::Pf::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Pf::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层MIB和Pf专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
-    # Enterprise container where BEGEMOT-* lives
-    'FOKUS-MIB' => 'fokus',
-    # MIBs used included in Layer3 and above:
-    # UDP-MIB
-    # TCP-MIB
-    # IF-MIB
+
+    # BEGEMOT-*系列MIB所在的企业容器
+    'FOKUS-MIB' => 'fokus',    # FOKUS MIB
+
+    # 在Layer3及以上使用的MIB：
+    # UDP-MIB - UDP协议MIB
+    # TCP-MIB - TCP协议MIB
+    # IF-MIB - 接口MIB
     #
-    # Stuff in these MIBs but not used for Netdisco yet for my test device:
+    # 这些MIB中的内容但尚未用于Netdisco测试设备：
     #
-    #'BEGEMOT-SNMPD-MIB',
-    #'BEGEMOT-PF-MIB',
-    #'BEGEMOT-NETGRAPH-MIB',
-    #'BEGEMOT-MIB2-MIB',
-    #'BEGEMOT-HOSTRES-MIB',
-    # HOST-RESOURCES-MIB
-    # IP-FORWARD-MIB
+    #'BEGEMOT-SNMPD-MIB',     # BEGEMOT SNMP守护进程MIB
+    #'BEGEMOT-PF-MIB',        # BEGEMOT PF MIB
+    #'BEGEMOT-NETGRAPH-MIB',  # BEGEMOT网络图MIB
+    #'BEGEMOT-MIB2-MIB',      # BEGEMOT MIB2 MIB
+    #'BEGEMOT-HOSTRES-MIB',   # BEGEMOT主机资源MIB
+    # HOST-RESOURCES-MIB - 主机资源MIB
+    # IP-FORWARD-MIB - IP转发MIB
     #
-    # Nothing in these MIBs for my test device:
+    # 这些MIB中测试设备没有内容：
     #
-    #'BEGEMOT-IP-MIB',
-    #'BEGEMOT-MIB',
-    #'BEGEMOT-BRIDGE-MIB',
+    #'BEGEMOT-IP-MIB',        # BEGEMOT IP MIB
+    #'BEGEMOT-MIB',           # BEGEMOT MIB
+    #'BEGEMOT-BRIDGE-MIB',    # BEGEMOT桥接MIB
 );
 
-%GLOBALS = (
-    %SNMP::Info::Layer3::GLOBALS,
-);
+# 定义全局变量，合并基础三层全局变量
+%GLOBALS = ( %SNMP::Info::Layer3::GLOBALS, );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
 sub vendor {
     return 'freebsd';
 }
 
 sub model {
-    my $pf = shift;
-    my $descr   = $pf->description() || '';
-    my $model  = undef;
+    my $pf    = shift;
+    my $descr = $pf->description() || '';
+    my $model = undef;
     $model = $1 if ( $descr =~ /FreeBSD\s+(\S+)/ );
     return $model if defined $model;
     return $pf->os_ver();

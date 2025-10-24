@@ -22,9 +22,10 @@ use NetAddr::IP::Lite ':lower';
 @SNMP::Info::ISA       = qw/Exporter/;
 @SNMP::Info::EXPORT_OK = qw//;
 
-our
-    ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $AUTOLOAD, $INIT, $DEBUG, %SPEED_MAP,
-     $NOSUCH, $BIGINT, $REPEATERS);
+our (
+    $VERSION, %FUNCS, %GLOBALS,   %MIBS,   %MUNGE,  $AUTOLOAD,
+    $INIT,    $DEBUG, %SPEED_MAP, $NOSUCH, $BIGINT, $REPEATERS
+);
 
 $VERSION = '3.974000';
 
@@ -62,12 +63,12 @@ list any missing functionality (such as neighbor discovery tables).
                             AutoSpecify => 1,
                             Debug       => 1,
 
-                            # The rest is passed to SNMP::Session
+                            # 其余参数传递给SNMP::Session
                             DestHost    => 'router',
                             Community   => 'public',
                             Version     => 2
 
-                            # Parameter reference for SNMPv3
+                            # SNMPv3参数参考
                             # Version   => 3
                             # SecLevel  => 'authPriv', # authPriv|authNoPriv|noAuthNoPriv
                             # SecName   => 'myuser',
@@ -76,8 +77,8 @@ list any missing functionality (such as neighbor discovery tables).
                             # PrivProto => 'DES',      # DES|AES
                             # PrivPass  => 'pr1vp4ss',
 
-                            # Rarer options - see https://metacpan.org/pod/SNMP for full list
-                            # Timeout => 15 * 1000000, # microseconds
+                            # 较少使用的选项 - 查看 https://metacpan.org/pod/SNMP 获取完整列表
+                            # Timeout => 15 * 1000000, # 微秒
                             # RemotePort => 161,
                             # NonIncreasing => 1
                            });
@@ -90,19 +91,19 @@ list any missing functionality (such as neighbor discovery tables).
  my $class = $info->class();
  print "SNMP::Info is using this device class : $class\n";
 
- # Find out the Duplex status for the ports
+ # 查找端口的双工状态
  my $interfaces = $info->interfaces();
  my $i_duplex   = $info->i_duplex();
 
- # Get CDP Neighbor info
+ # 获取CDP邻居信息
  my $c_if       = $info->c_if();
  my $c_ip       = $info->c_ip();
  my $c_port     = $info->c_port();
 
- # Print out data per port
+ # 打印每个端口的数据
  foreach my $iid (keys %$interfaces){
     my $duplex = $i_duplex->{$iid};
-    # Print out physical port name, not snmp iid
+    # 打印物理端口名称，而不是SNMP接口ID
     my $port  = $interfaces->{$iid};
 
     print "$port: ";
@@ -1408,26 +1409,31 @@ then fallback to version 1.
 =cut
 
 sub new {
+
+    # 构造函数 - 创建新的SNMP::Info对象
+    # 初始化对象并建立SNMP连接
     my $proto     = shift;
     my $class     = ref($proto) || $proto;
-    my %args      = (ref $_[0] ? %{ $_[0] } : @_);
+    my %args      = ( ref $_[0] ? %{ $_[0] } : @_ );
     my %sess_args = %args;
     my $new_obj   = {};
     bless $new_obj, $class;
 
     $new_obj->{class} = $class;
 
-    # load references to all the subclass data structures
+    # 加载所有子类数据结构的引用
+    # 通过符号引用访问类变量，这些变量包含MIB定义、全局变量、函数映射等
     {
-        no strict 'refs';    ## no critic (ProhibitNoStrict ProhibitProlongedStrictureOverride)
-        $new_obj->{init}    = \${ $class . '::INIT' };
-        $new_obj->{mibs}    = \%{ $class . '::MIBS' };
-        $new_obj->{globals} = \%{ $class . '::GLOBALS' };
-        $new_obj->{funcs}   = \%{ $class . '::FUNCS' };
-        $new_obj->{munge}   = \%{ $class . '::MUNGE' };
+        no strict 'refs';                                    ## no critic (ProhibitNoStrict ProhibitProlongedStrictureOverride)
+        $new_obj->{init}    = \${ $class . '::INIT' };       # 初始化标志
+        $new_obj->{mibs}    = \%{ $class . '::MIBS' };       # MIB定义哈希
+        $new_obj->{globals} = \%{ $class . '::GLOBALS' };    # 全局变量哈希
+        $new_obj->{funcs}   = \%{ $class . '::FUNCS' };      # 函数映射哈希
+        $new_obj->{munge}   = \%{ $class . '::MUNGE' };      # 数据格式化哈希
     }
 
-    # SNMP::Info specific args :
+    # SNMP::Info 特定参数处理
+    # 处理调试参数
     if ( defined $args{Debug} ) {
         $new_obj->debug( $args{Debug} );
         delete $sess_args{Debug};
@@ -1436,114 +1442,148 @@ sub new {
         $new_obj->debug( defined $DEBUG ? $DEBUG : 0 );
     }
 
+    # 设置SNMP调试级别
     if ( defined $args{DebugSNMP} ) {
         $SNMP::debugging = $args{DebugSNMP};
         delete $sess_args{DebugSNMP};
     }
 
+    # 自动指定设备类型
+    # 如果启用，将自动检测设备类型并返回相应的子类对象
     my $auto_specific = 0;
     if ( defined $args{AutoSpecify} ) {
         $auto_specific = $args{AutoSpecify} || 0;
         delete $sess_args{AutoSpecify};
     }
 
+    # 批量操作参数设置
+    # 设置SNMP批量操作的重试次数
     if ( defined $args{BulkRepeaters} ) {
         $new_obj->{BulkRepeaters} = $args{BulkRepeaters};
         delete $sess_args{BulkRepeaters};
     }
 
+    # 设置是否使用批量遍历
     if ( defined $args{BulkWalk} ) {
         $new_obj->{BulkWalk} = $args{BulkWalk};
         delete $sess_args{BulkWalk};
     }
 
+    # 环路检测设置
+    # 用于检测SNMP查询中的环路
     if ( defined $args{LoopDetect} ) {
         $new_obj->{LoopDetect} = $args{LoopDetect};
         delete $sess_args{LoopDetect};
     }
 
+    # 忽略NetSNMP配置文件
+    # 是否忽略系统的NetSNMP配置文件
     if ( defined $args{IgnoreNetSNMPConf} ) {
         $new_obj->{IgnoreNetSNMPConf} = $args{IgnoreNetSNMPConf} || 0;
         delete $sess_args{IgnoreNetSNMPConf};
     }
 
+    # 离线模式设置
+    # 在离线模式下，不会实际连接设备，而是使用缓存数据
     if ( defined $args{Offline} ) {
         $new_obj->{Offline} = $args{Offline} || 0;
         delete $sess_args{Offline};
     }
 
+    # 缓存设置
+    # 如果提供了缓存数据，则加载到对象中
     if ( defined $args{Cache} and ref {} eq ref $args{Cache} ) {
-        $new_obj->{$_} = $args{Cache}->{$_} for keys %{$args{Cache}};
+        $new_obj->{$_} = $args{Cache}->{$_} for keys %{ $args{Cache} };
         delete $sess_args{Cache};
     }
 
+    # 会话对象和大整数处理
+    # 如果提供了现有会话，则使用它；否则创建新会话
     my $sess = undef;
     if ( defined $args{Session} ) {
         $sess = $args{Session};
         delete $sess_args{Session};
     }
+
+    # 设置大整数处理模式
     if ( defined $args{BigInt} ) {
         $BIGINT = $args{BigInt};
         delete $sess_args{BigInt};
     }
+
+    # MIB目录设置
+    # 设置MIB文件搜索目录
     if ( defined $args{MibDirs} ) {
         $new_obj->{mibdirs} = $args{MibDirs};
         delete $sess_args{MibDirs};
     }
 
-    # For IPv6 hosts set transport
+    # 为IPv6主机设置传输协议
+    # 解析目标主机地址，处理IPv6地址
     if ( defined $sess_args{DestHost} ) {
-        $sess_args{DestHost} = resolve_desthost($sess_args{DestHost});
+        $sess_args{DestHost} = resolve_desthost( $sess_args{DestHost} );
     }
 
+    # 设置重试参数
     $new_obj->{nosuch} = $args{RetryNoSuch} || $NOSUCH;
 
-    # this will have the cleartext community, enable when needed
-    #if ($args{Debug}) {
-    #    use Data::Dumper;
-    #    print "SNMP::Info::new sess_args for SNMP::Session : ", Dumper(\%sess_args);
-    #}
+# 调试信息 - 包含明文社区字符串，需要时启用
+#if ($args{Debug}) {
+#    use Data::Dumper;
+#    print "SNMP::Info::new sess_args for SNMP::Session : ", Dumper(\%sess_args);
+#}
 
-    # Initialize mibs if not done
+    # 如果未完成则初始化MIB
+    # 确保MIB数据已加载到内存中
     my $init_ref = $new_obj->{init};
     unless ( defined $$init_ref and $$init_ref ) {
         $new_obj->init();
         $$init_ref = 1;
     }
 
-    # Connects to device unless open session is provided.
+    # 除非提供了开放会话，否则连接到设备
+    # 创建新的SNMP会话对象
     $sess = SNMP::Session->new(
         'UseEnums' => 1,
         %sess_args, 'RetryNoSuch' => $new_obj->{nosuch}
     ) unless defined $sess;
 
-    # No session object created
+    # 未创建会话对象
+    # 如果会话创建完全失败，抛出错误
     unless ( defined $sess ) {
-        $new_obj->error_throw("SNMP::Info::new() Net-SNMP session creation failed completely.");
+        $new_obj->error_throw(
+            "SNMP::Info::new() Net-SNMP session creation failed completely.");
         return $new_obj;
     }
 
-    # Session object created but SNMP connection failed.
-    if ($sess->{ErrorStr}) {
+    # 会话对象已创建但SNMP连接失败
+    # 检查会话是否有错误信息
+    if ( $sess->{ErrorStr} ) {
         my $sess_err = $sess->{ErrorStr} || 'no specific error';
         $new_obj->error_throw(
             "SNMP::Info::new() Net-SNMP session creation failed: $sess_err");
         return $new_obj;
     }
 
-    # Save Args for later
-    $new_obj->{store}     ||= {};
-    $new_obj->{sess}      = $sess;
-    $new_obj->{args}      = \%args;
-    $new_obj->{snmp_ver}  = $sess->{Version}   || $args{Version}   || 2;
-    $new_obj->{snmp_comm} = $sess->{Community} || $args{Community} || 'public';
-    $new_obj->{snmp_user} = $sess->{SecName}   || $args{SecName}   || 'initial';
+    # 保存参数供后续使用
+    # 将会话对象和参数保存到对象中
+    $new_obj->{store} ||= {};
+    $new_obj->{sess}     = $sess;
+    $new_obj->{args}     = \%args;
+    $new_obj->{snmp_ver} = $sess->{Version} || $args{Version} || 2;
+    $new_obj->{snmp_comm}
+        = $sess->{Community} || $args{Community} || 'public';
+    $new_obj->{snmp_user} = $sess->{SecName} || $args{SecName} || 'initial';
 
+    # 根据自动指定设置返回对象
+    # 如果启用了自动指定，则尝试检测设备类型并返回相应的子类对象
     my $info = $auto_specific ? $new_obj->specify() : $new_obj;
 
-    if (defined $info and ($info->debug() > 1)) {
+    # 调试信息 - 显示方法解析顺序
+    # 在调试模式下显示类的方法解析顺序
+    if ( defined $info and ( $info->debug() > 1 ) ) {
         require mro;
-        print STDERR (ref $info) ." has resolution order: \n";
+        print STDERR ( ref $info ) . " has resolution order: \n";
         print STDERR "  $_\n" foreach @{ mro::get_linear_isa( ref $info ) };
     }
 
@@ -1567,11 +1607,15 @@ the device.
 =cut
 
 sub update {
+
+    # 更新方法 - 用新值替换现有会话，无需重新识别设备
+    # 用于更新SNMP连接参数（如社区字符串、上下文等）
     my $obj         = shift;
     my %update_args = @_;
     my %sess_args   = ( %{ $obj->{args} }, %update_args );
 
-    # silently only update "the right" args
+    # 静默地只更新"正确的"参数
+    # 删除不应该在会话更新中修改的参数
     delete $sess_args{Debug};
     delete $sess_args{DebugSNMP};
     delete $sess_args{AutoSpecify};
@@ -1582,6 +1626,8 @@ sub update {
     delete $sess_args{BigInt};
     delete $sess_args{MibDirs};
 
+    # 创建新的SNMP会话
+    # 使用更新后的参数创建新的SNMP会话对象
     my $sess = SNMP::Session->new(
         'UseEnums' => 1,
         %sess_args, 'RetryNoSuch' => $obj->{nosuch}
@@ -1592,7 +1638,8 @@ sub update {
         return;
     }
 
-    # Session object created but SNMP connection failed.
+    # 会话对象已创建但SNMP连接失败
+    # 检查新会话是否有错误
     my $sess_err = $sess->{ErrorStr} || '';
     if ($sess_err) {
         $obj->error_throw(
@@ -1600,6 +1647,9 @@ sub update {
         );
         return;
     }
+
+    # 清除缓存并设置新会话
+    # 清除旧缓存数据并设置新的会话对象
     $obj->clear_cache();
     return $obj->session($sess);
 }
@@ -1634,18 +1684,24 @@ Clears the cached data.  This includes GLOBALS data and TABLE METHOD data.
 =cut
 
 sub clear_cache {
+
+    # 清除缓存方法 - 清除所有缓存数据
+    # 包括全局变量缓存和表方法缓存
     my $self = shift;
 
+    # 在调试模式下输出清除缓存的信息
     print "SNMP::Info::clear_cache() - Cache Cleared.\n" if $self->debug();
 
-    # Clear cached global values and table method flag for being cached
+    # 清除缓存的全局值和表方法的缓存标志
+    # 删除所有以下划线开头的键，这些是缓存数据
     foreach my $key ( keys %$self ) {
         next unless defined $key;
         next unless $key =~ /^_/;
         delete $self->{$key};
     }
 
-    # Clear store for tables
+    # 清除表的存储
+    # 重置存储哈希为空哈希
     return $self->store( {} );
 
 }
@@ -1658,13 +1714,18 @@ object.
 =cut
 
 sub debug {
+
+    # 调试方法 - 返回当前调试状态，可选择切换调试信息
+    # 用于控制SNMP::Info对象的调试输出级别
     my $self  = shift;
     my $debug = shift;
 
+    # 如果提供了调试级别参数，则设置调试级别
     if ( defined $debug ) {
         $self->{debug} = $debug;
     }
 
+    # 返回当前调试级别
     return $self->{debug};
 }
 
@@ -1677,12 +1738,18 @@ Optionally sets the Offline parameter.
 =cut
 
 sub offline {
+
+    # 离线模式方法 - 返回当前离线模式状态，可选择设置离线参数
+    # 在离线模式下，对象不会实际连接设备，而是使用缓存数据
     my $self = shift;
     my $ol   = shift;
 
+    # 如果提供了离线模式参数，则设置离线模式
     if ( defined $ol ) {
         $self->{Offline} = $ol;
     }
+
+    # 返回当前离线模式状态
     return $self->{Offline};
 }
 
@@ -1696,13 +1763,20 @@ Optionally sets the cache parameters if passed a HashRef.
 =cut
 
 sub cache {
+
+    # 缓存方法 - 返回所有缓存数据的哈希引用，可选择设置缓存参数
+    # 用于获取或设置对象的缓存数据
     my $self = shift;
     my $data = shift;
 
+    # 如果提供了哈希引用数据，则设置缓存
+    # 将提供的缓存数据复制到对象中
     if ( defined $data and ref {} eq ref $data ) {
         $self->{$_} = $data->{$_} for keys %$data;
     }
 
+    # 构建缓存哈希，包含存储和所有以下划线开头的键
+    # 收集所有缓存数据（以下划线开头的键和存储数据）
     my $cache = { store => $self->{store} };
     foreach my $key ( keys %$self ) {
         next unless defined $key;
@@ -1721,12 +1795,18 @@ Optionally sets the bulkwalk parameter.
 =cut
 
 sub bulkwalk {
+
+    # 批量遍历方法 - 返回当前批量遍历状态，可选择设置批量遍历参数
+    # 控制是否使用SNMP批量操作来获取数据，提高效率
     my $self = shift;
     my $bw   = shift;
 
+    # 如果提供了批量遍历参数，则设置批量遍历模式
     if ( defined $bw ) {
         $self->{BulkWalk} = $bw;
     }
+
+    # 返回当前批量遍历状态
     return $self->{BulkWalk};
 }
 
@@ -1739,12 +1819,18 @@ Optionally sets the loopdetect parameter.
 =cut
 
 sub loopdetect {
+
+    # 环路检测方法 - 返回当前环路检测状态，可选择设置环路检测参数
+    # 用于检测SNMP查询中的环路，防止无限循环
     my $self = shift;
     my $ld   = shift;
 
+    # 如果提供了环路检测参数，则设置环路检测模式
     if ( defined $ld ) {
         $self->{LoopDetect} = $ld;
     }
+
+    # 返回当前环路检测状态
     return $self->{LoopDetect};
 }
 
@@ -1765,31 +1851,42 @@ SNMP::Info is returned.
 =cut
 
 sub device_type {
+
+    # 设备类型方法 - 返回设备的子类名称
+    # 通过分析设备的sysServices、sysDescr和sysObjectID来确定设备类型
     my $info = shift;
 
+    # 默认返回基础SNMP::Info类
     my $objtype = "SNMP::Info";
 
+    # 获取设备的网络层支持信息（sysServices）
     my $layers = $info->layers() || '00000000';
 
+    # 获取设备描述信息（sysDescr）并清理换行符
     my $desc = $info->description() || 'undef';
     $desc =~ s/[\r\n\l]+/ /g;
 
-    # Some devices don't implement sysServices, but do return a description.
-    # In that case, log a warning and continue.
+    # 某些设备不实现sysServices，但返回描述信息
+    # 在这种情况下，记录警告并继续
     if ( $layers eq '00000000' ) {
-        if ($desc ne 'undef') {
-            carp("Device doesn't implement sysServices but did return sysDescr. Might give unexpected results.\n") if $info->debug();
-        } else {
-            # No sysServices, no sysDescr
+        if ( $desc ne 'undef' ) {
+            carp(
+                "Device doesn't implement sysServices but did return sysDescr. Might give unexpected results.\n"
+            ) if $info->debug();
+        }
+        else {
+            # 没有sysServices，也没有sysDescr
             return;
         }
     }
 
-    my $id = $info->id() || 'undef';
+    # 获取设备的sysObjectID
+    my $id   = $info->id() || 'undef';
     my $soid = $id;
 
-    # Hash for generic fallback to a device class if unable to determine using
-    # the sysDescr regex.
+    # 如果无法使用sysDescr正则表达式确定，则用于通用回退到设备类的哈希
+    # 这个哈希映射了sysObjectID的企业标识符到对应的设备类
+    # 企业标识符是sysObjectID的前缀，用于识别设备制造商
     my %l3sysoidmap = (
         9     => 'SNMP::Info::Layer3::CiscoSwitch',
         11    => 'SNMP::Info::Layer2::HP',
@@ -1920,28 +2017,30 @@ sub device_type {
         26866 => 'SNMP::Info::Layer7::Gigamon',
     );
 
-    # Get just the enterprise number for generic mapping
+    # 仅获取企业编号用于通用映射
     $id = $1 if ( defined($id) && $id =~ /^\.1\.3\.6\.1\.4\.1\.(\d+)/ );
 
-    if ($info->debug()) {
+    if ( $info->debug() ) {
         print "SNMP::Info $VERSION\n";
-        print "SNMP::Info::device_type() layers:$layers id:$id sysDescr:\"$desc\"\n";
+        print
+            "SNMP::Info::device_type() layers:$layers id:$id sysDescr:\"$desc\"\n";
     }
 
-    # Layer 3 Supported
+    # 支持第3层
     #   (usually has layer2 as well, so we check for 3 first)
     if ( $info->has_layer(3) ) {
         $objtype = 'SNMP::Info::Layer3';
 
-        # Device Type Overrides
+        # 设备类型覆盖
 
         return $objtype unless ( defined $desc and length($desc) );
 
-        $objtype = 'SNMP::Info::Layer3::C1300' if $desc =~ /Catalyst 1300 Series Managed Switch/;
+        $objtype = 'SNMP::Info::Layer3::C1300'
+            if $desc =~ /Catalyst 1300 Series Managed Switch/;
         $objtype = 'SNMP::Info::Layer3::C3550' if $desc =~ /(C3550|C3560)/;
         $objtype = 'SNMP::Info::Layer3::C4000' if $desc =~ /Catalyst 4[05]00/;
         $objtype = 'SNMP::Info::Layer3::Foundry' if $desc =~ /foundry/i;
-        $objtype = 'SNMP::Info::Layer3::ERX' if $desc =~ /erx/i;
+        $objtype = 'SNMP::Info::Layer3::ERX'     if $desc =~ /erx/i;
 
         # Aironet - older non-IOS
         $objtype = 'SNMP::Info::Layer3::Aironet'
@@ -1950,7 +2049,7 @@ sub device_type {
         $objtype = 'SNMP::Info::Layer3::Aironet'
             if ( $desc =~ /Aironet/ and $desc =~ /\D(AP4800)\D/ );
 
-        # Override voice gateway device (VG350) showing up as Aironet
+        # 覆盖语音网关设备(VG350)显示为Aironet的情况
         $objtype = 'SNMP::Info::Layer3::Cisco' if $desc =~ /VG350/;
 
         # Cat6k with older SUPs (hybrid CatOS/IOS?)
@@ -1976,7 +2075,7 @@ sub device_type {
         $objtype = 'SNMP::Info::Layer3::C3550'
             if ( $desc =~ /(ME340x)/ );
 
-        # Various Cisco blade switches, CBS30x0 and CBS31x0 models
+        # 各种Cisco刀片交换机，CBS30x0和CBS31x0型号
         $objtype = 'SNMP::Info::Layer3::C6500'
             if ( $desc =~ /cisco/i and $desc =~ /CBS3[0-9A-Za-z]{3}/ );
 
@@ -2003,22 +2102,22 @@ sub device_type {
 
         # Nortel Contivity
         $objtype = 'SNMP::Info::Layer3::Contivity'
-          if $desc =~ /(\bCES\b|\bNVR\sV\d)/
-              and (!defined $id or !defined $l3sysoidmap{$id});
+            if $desc =~ /(\bCES\b|\bNVR\sV\d)/
+            and ( !defined $id or !defined $l3sysoidmap{$id} );
 
         # SonicWALL
         $objtype = 'SNMP::Info::Layer3::SonicWALL' if $desc =~ /SonicWALL/i;
 
-        # Allied Telesis Layer2 managed switches. They report they have L3 support
+        # Allied Telesis第2层管理交换机。它们报告具有L3支持
         $objtype = 'SNMP::Info::Layer2::Allied'
             if ( $desc =~ /Allied.*AT-80\d{2}\S*/i );
 
-        # Cisco ASA, newer versions which report layer 3 functionality
+        # Cisco ASA，报告第3层功能的新版本
         # version >= 8.2 are known to do this
         $objtype = 'SNMP::Info::Layer3::CiscoASA'
             if ( $desc =~ /Cisco Adaptive Security Appliance/i );
 
-        # Cisco FTD includes an ASA running as lina process
+        # Cisco FTD包含作为lina进程运行的ASA
         $objtype = 'SNMP::Info::Layer3::CiscoASA'
             if ( $desc =~ /Cisco Firepower Threat Defense/i );
 
@@ -2035,7 +2134,7 @@ sub device_type {
         $objtype = 'SNMP::Info::Layer3::ExtremeWing'
             if ( $soid =~ /^\.?1\.3\.6\.1\.4\.1\.388\.50/ );
 
-        # Avaya Secure Router
+        # Avaya安全路由器
         $objtype = 'SNMP::Info::Layer3::Tasman'
             if ( $desc =~ /^(avaya|nortel)\s+(SR|secure\srouter)\s+\d{4}/i );
 
@@ -2044,13 +2143,14 @@ sub device_type {
             if ( $desc =~ /HP\sVC\s/ );
 
         # Aironet - IOS
-        # Starting with IOS 15, Aironet reports sysServices 6, even though
-        # it still is the same layer2 access point.
+        # 从IOS 15开始，Aironet报告sysServices 6，即使
+        # 它仍然是相同的第2层接入点。
         $objtype = 'SNMP::Info::Layer2::Aironet'
-            if ($desc =~ /\b(C1100|C1130|C1140|AP1200|C350|C1200|C1240|C1250|C2700|C3700)\b/
+            if ( $desc
+            =~ /\b(C1100|C1130|C1140|AP1200|C350|C1200|C1240|C1250|C2700|C3700)\b/
             and $desc =~ /\bIOS\b/ );
 
-        # Airespace (WLC) Module
+        # Airespace (WLC) 模块
         $objtype = 'SNMP::Info::Layer2::Airespace'
             if ( $desc =~ /^Cisco Controller$/ );
 
@@ -2059,26 +2159,25 @@ sub device_type {
             if (
             $desc =~ /Nortel\s+(Networks\s+)??WLAN\s+-\s+Security\s+Switch/ );
 
-        # Nortel (Trapeze) WSS 2300 Series
+        # Nortel (Trapeze) WSS 2300系列
         $objtype = 'SNMP::Info::Layer2::NWSS2300'
-            if (
-            $desc =~ /^(Nortel\s)??Wireless\sSecurity\sSwitch\s23[568][012]\b/);
-	
-	# Siemens Simatic Scalance 
-        # Scalance overwrites layers later, 
+            if ( $desc
+            =~ /^(Nortel\s)??Wireless\sSecurity\sSwitch\s23[568][012]\b/ );
+
+        # Siemens Simatic Scalance
+        # Scalance稍后会覆盖层，
         # so if we don't add it here (layer3) and at other
         # it would flip/flop between those
         $objtype = 'SNMP::Info::Layer3::Scalance'
-	    if ( $soid =~ /\.1\.3\.6\.1\.4\.1\.4329\.6\.1\.2/i );
+            if ( $soid =~ /\.1\.3\.6\.1\.4\.1\.4329\.6\.1\.2/i );
 
-        # Aruba wireless switches (issue #403)
+        # Aruba无线交换机 (issue #403)
         $objtype = 'SNMP::Info::Layer3::Aruba'
             if ( $desc =~ /ArubaOS/ );
 
-        # Teltonika RUT9xx Series
+        # Teltonika RUT9xx系列
         $objtype = 'SNMP::Info::Layer3::Teltonika'
-            if (
-            $desc =~ /\bTeltonika.*RUT9\d{2}\b/);
+            if ( $desc =~ /\bTeltonika.*RUT9\d{2}\b/ );
 
         # Riverbed Steelfusion
         $objtype = 'SNMP::Info::Layer3::SteelheadEx'
@@ -2086,11 +2185,11 @@ sub device_type {
         $objtype = 'SNMP::Info::Layer3::Steelfusion'
             if ( $soid =~ /\.1\.3\.6\.1\.4\.1\.17163\.1\.52/i );
 
-        # Whiterabbit Timing
+        # Whiterabbit时序
         $objtype = 'SNMP::Info::Layer3::Whiterabbit'
             if ( $soid =~ /\.1\.3\.6\.1\.4\.1\.96\.100\.1000/i );
 
-        # Broadcom Edge Switches
+        # Broadcom边缘交换机
         $objtype = 'SNMP::Info::Layer3::EdgeSwitch'
             if ( $desc =~ /^EFOS/ and $soid =~ /\.1\.3\.6\.1\.4\.1\.4413/i );
 
@@ -2101,16 +2200,17 @@ sub device_type {
         {
             $objtype = $l3sysoidmap{$id};
         }
-        # Layer 2 Supported
+
+        # 支持第2层
     }
     elsif ( $info->has_layer(2) ) {
         $objtype = 'SNMP::Info::Layer2';
 
         return $objtype unless ( defined $desc and $desc !~ /^\s*$/ );
 
-        # Device Type Overrides
+        # 设备类型覆盖
 
-        #  Bay Hub (Needed here for layers override)
+        # Bay Hub (需要在这里进行层覆盖)
         $objtype = 'SNMP::Info::Layer1::Bayhub'
             if ( $desc =~ /\bNMM.*Agent/ );
         $objtype = 'SNMP::Info::Layer1::Bayhub'
@@ -2138,7 +2238,7 @@ sub device_type {
         $objtype = 'SNMP::Info::Layer3::C3550'
             if ( $desc =~ /(C3550|ME340x)/ );
 
-        # Cisco blade switches, CBS30x0 and CBS31x0 models with L2 only
+        # Cisco刀片交换机，仅L2的CBS30x0和CBS31x0型号
         $objtype = 'SNMP::Info::Layer3::C6500'
             if ( $desc =~ /cisco/i and $desc =~ /CBS3[0-9A-Za-z]{3}/ );
 
@@ -2165,8 +2265,9 @@ sub device_type {
 
         # Linksys 2024/2048
         $objtype = 'SNMP::Info::Layer3::Dell'
-            if (
-            $desc =~ /^(24|48)-Port 10\/100\/1000 Gigabit Switch (with |w\/)WebView$/ );
+            if ( $desc
+            =~ /^(24|48)-Port 10\/100\/1000 Gigabit Switch (with |w\/)WebView$/
+            );
 
         #  Centillion ATM
         $objtype = 'SNMP::Info::Layer2::Centillion' if ( $desc =~ /MCP/ );
@@ -2199,14 +2300,15 @@ sub device_type {
 
         #  Aironet - IOS
         $objtype = 'SNMP::Info::Layer2::Aironet'
-            if ($desc =~ /\b(C1100|C1130|C1140|AP1200|C350|C1200|C1240|C1250)\b/
+            if (
+            $desc =~ /\b(C1100|C1130|C1140|AP1200|C350|C1200|C1240|C1250)\b/
             and $desc =~ /\bIOS\b/ );
 
         # Aironet - non IOS
         $objtype = 'SNMP::Info::Layer3::Aironet'
             if ( $desc =~ /Cisco/ and $desc =~ /\D(BR500)\D/ );
 
-        # Airespace (WLC) Module
+        # Airespace (WLC) 模块
         $objtype = 'SNMP::Info::Layer2::Airespace'
             if ( $desc =~ /^Cisco Controller$/ );
 
@@ -2222,10 +2324,12 @@ sub device_type {
         $objtype = 'SNMP::Info::Layer2::ZyXEL_DSLAM'
             if ( $desc =~ /8-port .DSL Module\(Annex .\)/i );
 
-        # Generic DOCSIS Cable Modem override
-        # If sysDescr follows the DOCSIS standard
+        # 通用DOCSIS电缆调制解调器覆盖
+        # 如果sysDescr遵循DOCSIS标准
         $objtype = 'SNMP::Info::DocsisCM'
-            if ( $desc =~ /<<HW_REV: .*; VENDOR: .*; BOOTR: .*; SW_REV: .*; MODEL: .*>>/i);
+            if ( $desc
+            =~ /<<HW_REV: .*; VENDOR: .*; BOOTR: .*; SW_REV: .*; MODEL: .*>>/i
+            );
 
         # Generic device classification based upon sysObjectID
         if (    ( $objtype eq 'SNMP::Info::Layer2' )
@@ -2263,16 +2367,17 @@ sub device_type {
             $objtype = $l1sysoidmap{$id};
         }
     }
+
     # These devices don't claim to have Layer1-3 but we like em anyways.
     else {
         $objtype = 'SNMP::Info::Layer2::ZyXEL_DSLAM'
             if ( $desc =~ /8-port .DSL Module\(Annex .\)/i );
 
-        # Aruba wireless switches
+        # Aruba无线交换机
         $objtype = 'SNMP::Info::Layer3::Aruba'
             if ( $desc =~ /(ArubaOS|AirOS)/ );
 
-        # Alcatel-Lucent branded Aruba
+        # Alcatel-Lucent品牌的Aruba
         $objtype = 'SNMP::Info::Layer3::Aruba'
             if ( $desc =~ /^AOS-W/ );
 
@@ -2280,7 +2385,7 @@ sub device_type {
         $objtype = 'SNMP::Info::Layer3::Cisco'
             if ( $desc =~ /Cisco PIX Security Appliance/i );
 
-        # Cisco ASA, older version which doesn't report layer 3 functionality
+        # Cisco ASA，不报告第3层功能的旧版本
         $objtype = 'SNMP::Info::Layer3::CiscoASA'
             if ( $desc =~ /Cisco Adaptive Security Appliance/i );
 
@@ -2288,41 +2393,43 @@ sub device_type {
         $objtype = 'SNMP::Info::Layer2::HPVC'
             if ( $desc =~ /HP\sVC\s/ );
 
-        # Nortel (Trapeze) WSS 2300 Series
+        # Nortel (Trapeze) WSS 2300系列
         $objtype = 'SNMP::Info::Layer2::NWSS2300'
-            if (
-            $desc =~ /^(Nortel\s)??Wireless\sSecurity\sSwitch\s23[568][012]\b/);
+            if ( $desc
+            =~ /^(Nortel\s)??Wireless\sSecurity\sSwitch\s23[568][012]\b/ );
 
-        # Cisco IPS, older version which doesn't report layer 3 functionality
+        # Cisco IPS，不报告第3层功能的旧版本
         $objtype = 'SNMP::Info::Layer7::CiscoIPS'
             if ( $soid =~ /\.1\.3\.6\.1\.4\.1\.9\.1\.1545/i );
 
-	    # Siemens Simatic Scalance 
-        # Scalance overwrites layers later, 
+        # Siemens Simatic Scalance
+        # Scalance稍后会覆盖层，
         # so if we don't add it here (layer3) and at other
         # it would flip/flop between those
         $objtype = 'SNMP::Info::Layer3::Scalance'
-	    if ( $soid =~ /\.1\.3\.6\.1\.4\.1\.4329\.6\.1\.2/i );
-	    
-        # Whiterabbit Timing
-        $objtype = 'SNMP::Info::Layer3::Whiterabbit'
-	    if ( $soid =~ /\.1\.3\.6\.1\.4\.1\.96\.100\.1000/i );
+            if ( $soid =~ /\.1\.3\.6\.1\.4\.1\.4329\.6\.1\.2/i );
 
-        # Teltonika RUT9xx Series
+        # Whiterabbit时序
+        $objtype = 'SNMP::Info::Layer3::Whiterabbit'
+            if ( $soid =~ /\.1\.3\.6\.1\.4\.1\.96\.100\.1000/i );
+
+        # Teltonika RUT9xx系列
         $objtype = 'SNMP::Info::Layer3::Teltonika'
-            if (
-            $desc =~ /\bTeltonika.*RUT9\d{2}\b/);
+            if ( $desc =~ /\bTeltonika.*RUT9\d{2}\b/ );
 
         # Generic device classification based upon sysObjectID
-        if ( defined($id) and $objtype eq 'SNMP::Info') {
+        if ( defined($id) and $objtype eq 'SNMP::Info' ) {
             if ( defined $l3sysoidmap{$id} ) {
                 $objtype = $l3sysoidmap{$id};
-            } elsif ( defined $l2sysoidmap{$id}) {
+            }
+            elsif ( defined $l2sysoidmap{$id} ) {
                 $objtype = $l2sysoidmap{$id};
-            } elsif ( defined $l7sysoidmap{$id}) {
+            }
+            elsif ( defined $l7sysoidmap{$id} ) {
                 $objtype = $l7sysoidmap{$id};
-            } elsif ($info->has_layer(7)) {
-                $objtype = 'SNMP::Info::Layer7'
+            }
+            elsif ( $info->has_layer(7) ) {
+                $objtype = 'SNMP::Info::Layer7';
             }
         }
     }
@@ -2339,10 +2446,15 @@ Reading the error will clear the error unless you set the no_clear flag.
 =cut
 
 sub error {
+
+    # 错误方法 - 返回错误消息，如果没有错误则返回undef
+    # 用于获取和清除对象中的错误信息
     my $self     = shift;
     my $no_clear = shift;
     my $err      = $self->{error};
 
+    # 除非设置了no_clear标志，否则读取错误会清除错误
+    # 这允许错误消息被多次读取而不被清除
     $self->{error} = undef unless defined $no_clear and $no_clear;
     return $err;
 }
@@ -2356,12 +2468,19 @@ Returns if the device doesn't support the layers() call.
 =cut
 
 sub has_layer {
+
+    # 层级检查方法 - 如果设备在OSI模型中具有提供的层级则返回非零值
+    # 检查设备是否支持指定的网络层（如第2层、第3层等）
     my $self      = shift;
     my $check_for = shift;
 
+    # 获取设备的层级信息
     my $layers = $self->layers();
     return unless defined $layers;
     return unless length($layers);
+
+    # 从层级字符串中提取指定层级的信息
+    # 层级字符串是8位二进制数，从右到左表示第1-8层
     return substr( $layers, 8 - $check_for, 1 );
 }
 
@@ -2372,11 +2491,17 @@ Returns SNMP Community string used in connection.
 =cut
 
 sub snmp_comm {
+
+    # SNMP社区字符串方法 - 返回连接中使用的SNMP社区字符串
+    # 根据SNMP版本返回相应的认证信息
     my $self = shift;
+
+    # 对于SNMPv3，返回用户名而不是社区字符串
     if ( $self->{snmp_ver} == 3 ) {
         return $self->{snmp_user};
     }
     else {
+        # 对于SNMPv1/v2c，返回社区字符串
         return $self->{snmp_comm};
     }
 }
@@ -2388,6 +2513,9 @@ Returns SNMP Version used for this connection
 =cut
 
 sub snmp_ver {
+
+    # SNMP版本方法 - 返回此连接使用的SNMP版本
+    # 返回当前SNMP连接的版本号（1、2或3）
     my $self = shift;
     return $self->{snmp_ver};
 }
@@ -2397,7 +2525,7 @@ sub snmp_ver {
 Returns an object of a more-specific subclass.
 
  my $info = new SNMP::Info(...);
- # Returns more specific object type
+ # 返回更具体的对象类型
  my $specific = $info->specify();
 
 Usually this method is called internally from new(AutoSpecify => 1)
@@ -2407,23 +2535,32 @@ See device_type() entry for how a subclass is chosen.
 =cut
 
 sub specify {
+
+    # 指定方法 - 返回更具体的子类对象
+    # 根据设备类型自动选择最合适的子类
     my $self = shift;
 
+    # 获取设备类型
     my $device_type = $self->device_type();
     unless ( defined $device_type ) {
         $self->error_throw(
-            "SNMP::Info::specify() - fatal error: connect failed or missing sysServices and/or sysDescr");
+            "SNMP::Info::specify() - fatal error: connect failed or missing sysServices and/or sysDescr"
+        );
         return $self;
     }
+
+    # 如果设备类型就是基础类，则返回自身
     return $self if $device_type eq 'SNMP::Info';
 
-    # Load Subclass
-    # By evaling a string the contents of device_type now becomes a bareword.
+    # 加载子类
+    # 通过eval字符串动态加载设备特定的子类模块
     eval "require $device_type;";    ## no critic
     if ($@) {
         croak "SNMP::Info::specify() Loading $device_type Failed. $@\n";
     }
 
+    # 创建子类对象
+    # 使用当前对象的参数和会话创建新的子类对象
     my $args    = $self->args();
     my $session = $self->session();
     my $sub_obj = $device_type->new(
@@ -2432,6 +2569,7 @@ sub specify {
         'AutoSpecify' => 0
     );
 
+    # 检查子类对象创建是否成功
     unless ( defined $sub_obj ) {
         $self->error_throw(
             "SNMP::Info::specify() - Could not connect with new class ($device_type)"
@@ -2439,6 +2577,7 @@ sub specify {
         return $self;
     }
 
+    # 调试信息 - 显示类已更改
     $self->debug()
         and print "SNMP::Info::specify() - Changed Class to $device_type.\n";
 
@@ -2455,6 +2594,10 @@ See L<ftp://ftp.cisco.com/pub/mibs/supportlists/wsc5000/wsc5000-communityIndexin
 =cut
 
 sub cisco_comm_indexing {
+
+    # Cisco社区索引方法 - 返回0，是可重写的方法，用于某些Cisco设备的VLAN索引
+    # 某些Cisco设备使用VLAN索引而不是接口索引，此方法用于处理这种情况
+    # 默认返回0表示使用标准接口索引，子类可以重写此方法返回1来使用VLAN索引
     return 0;
 }
 
@@ -2571,6 +2714,11 @@ Lans (VLANs) such as the Loopback interface, or the CPU interface.
 =cut
 
 sub if_ignore {
+
+    # 接口忽略方法 - 返回要忽略的接口哈希，默认为空
+    # 这是一个可重写的方法，子类可以重写此方法来指定要忽略的接口
+    # 返回的哈希键是接口索引，值为1表示忽略该接口
+
     my %nothing;
     return \%nothing;
 }
@@ -2583,6 +2731,9 @@ device class.
 =cut
 
 sub bulkwalk_no {
+
+    # 批量遍历关闭方法 - 返回0，是可重写的方法，用于关闭设备类的批量遍历
+    # 某些设备不支持SNMP批量操作，子类可以重写此方法返回1来禁用批量遍历
     return 0;
 }
 
@@ -2621,16 +2772,28 @@ details.
 =cut
 
 sub i_speed {
-    my $info    = shift;
-    my $partial = shift;
 
+    # 接口速度方法 - 返回接口速度，处理高速接口的特殊情况
+    # 对于高速接口（如千兆、万兆以太网），需要特殊处理
+    my $info    = shift;
+    my $partial = shift;    # 部分表获取参数 / Partial table fetch parameter
+
+    # 获取原始接口速度数据
     my $i_speed = $info->orig_i_speed($partial);
 
+    # 处理高速接口（4294967295表示需要查询高速速度）
+    # 当ifSpeed返回4294967295时，表示接口速度超过32位整数范围
     my $i_speed_high = undef;
     foreach my $i ( keys %$i_speed ) {
+
+        # 检查是否为高速接口标识符
         if ( $i_speed->{$i} eq "4294967295" ) {
+
+            # 获取高速接口速度数据（仅在需要时）
             $i_speed_high = $info->i_speed_high($partial)
                 unless defined($i_speed_high);
+
+            # 用高速速度替换标识符
             $i_speed->{$i} = $i_speed_high->{$i} if ( $i_speed_high->{$i} );
         }
     }
@@ -2647,28 +2810,42 @@ If i_speed_high is available it will be used and multiplied by 1_000_000.
 =cut
 
 sub i_speed_raw {
-    my $info    = shift;
-    my $partial = shift;
 
-    # remove the speed formatting
+    # 原始接口速度方法 - 返回每秒比特数的链路速度，不进行格式化
+    # 返回原始的速度值，不进行人类可读的格式化处理
+    my $info    = shift;
+    my $partial = shift;    # 部分表获取参数 / Partial table fetch parameter
+
+    # 临时移除速度格式化以获取原始值
+    # 保存当前的格式化设置，稍后恢复
     my $munge_i_speed = delete $info->{munge}{i_speed};
-    # also for highspeed interfaces e.g. TenGigabitEthernet
+
+    # 也适用于高速接口，如TenGigabitEthernet
     my $munge_i_speed_high = delete $info->{munge}{i_speed_high};
 
+    # 获取原始接口速度数据
     my $i_speed_raw = $info->orig_i_speed($partial);
 
+    # 处理高速接口，将高速速度乘以1,000,000
+    # 高速接口速度以兆比特为单位，需要转换为比特
     my $i_speed_high = undef;
     foreach my $i ( keys %$i_speed_raw ) {
+
+        # 检查是否为高速接口标识符
         if ( $i_speed_raw->{$i} eq "4294967295" ) {
+
+            # 获取高速接口速度数据（仅在需要时）
             $i_speed_high = $info->i_speed_high($partial)
                 unless defined($i_speed_high);
+
+            # 将高速速度转换为每秒比特数
             $i_speed_raw->{$i} = ( $i_speed_high->{$i} * 1_000_000 )
                 if ( $i_speed_high->{$i} );
         }
     }
 
-    # restore the speed formatting
-    $info->{munge}{i_speed} = $munge_i_speed;
+    # 恢复速度格式化设置
+    $info->{munge}{i_speed}      = $munge_i_speed;
     $info->{munge}{i_speed_high} = $munge_i_speed_high;
 
     return $i_speed_raw;
@@ -3046,25 +3223,39 @@ no protocols are supported or running.
 =cut
 
 sub ip_index {
+
+    # IP索引方法 - 返回IP地址到接口索引的映射
+    # 用于将IP地址映射到相应的网络接口
     my $self = shift;
 
+    # 首先尝试获取旧的IP索引数据
+    # 优先使用旧的IP索引格式（兼容性考虑）
     my $o_ip_idx = $self->old_ip_index();
     return $o_ip_idx
         if ( ref {} eq ref $o_ip_idx and scalar keys %$o_ip_idx );
 
-    # Since callers may be using the old iid to get the IP, strip protocol
-    # and length from the index
+    # 由于调用者可能使用旧的iid来获取IP，需要从索引中去除协议和长度信息
+    # 获取新的IP索引和类型信息
     my $n_ip_idx  = $self->new_ip_index() || {};
     my $n_ip_type = $self->new_ip_type()  || {};
 
     my %ip_index;
+
+    # 遍历新的IP索引，只处理单播IPv4地址
+    # 过滤掉广播、组播等非单播地址
     foreach my $iid ( keys %$n_ip_idx ) {
+
+        # 跳过非单播地址
         next unless $n_ip_type->{$iid} and $n_ip_type->{$iid} eq 'unicast';
         my @parts = split( /\./, $iid );
         my $type  = shift(@parts);
         my $len   = shift(@parts);
+
+        # 只处理IPv4地址（类型1，长度4）
+        # Only process IPv4 addresses (type 1, length 4)
         next unless ( ( $type == 1 ) and ( $len == 4 ) );
 
+        # 重新组合索引，去除协议和长度信息
         my $new_iid = join( ".", @parts );
         $ip_index{$new_iid} = $n_ip_idx->{$iid};
     }
@@ -3072,54 +3263,99 @@ sub ip_index {
 }
 
 sub ip_table {
+
+    # IP表方法 - 返回IP地址表，键和值都是IP地址
     my $self = shift;
 
+    # 首先尝试获取旧的IP表数据
     my $o_ip_table = $self->old_ip_table();
     return $o_ip_table
         if ( ref {} eq ref $o_ip_table and scalar keys %$o_ip_table );
 
+    # 获取新的IP索引和类型信息
     my $n_ip_idx  = $self->new_ip_index() || {};
     my $n_ip_type = $self->new_ip_type()  || {};
 
     my %ip_table;
+
+    # 遍历新的IP索引，只处理单播IPv4地址
     foreach my $iid ( keys %$n_ip_idx ) {
+
+        # 跳过非单播地址
         next unless $n_ip_type->{$iid} and $n_ip_type->{$iid} eq 'unicast';
         my @parts = split( /\./, $iid );
         my $type  = shift(@parts);
         my $len   = shift(@parts);
+
+        # 只处理IPv4地址（类型1，长度4）
+        # Only process IPv4 addresses (type 1, length 4)
         next unless ( ( $type == 1 ) and ( $len == 4 ) );
 
+        # 重新组合索引，去除协议和长度信息
         my $new_iid = join( ".", @parts );
+
+        # IP表使用相同的键和值
+        # IP table uses same key and value
         $ip_table{$new_iid} = $new_iid;
     }
     return \%ip_table;
 }
 
 sub ip_netmask {
+
+    # IP子网掩码方法 - 返回IP地址到子网掩码的映射
+    # Returns a hash mapping IP addresses to subnet masks
     my $self = shift;
 
+    # 首先尝试获取旧的IP子网掩码数据
+    # First try to get old IP netmask data
     my $o_ip_mask = $self->old_ip_netmask();
     return $o_ip_mask
         if ( ref {} eq ref $o_ip_mask and scalar keys %$o_ip_mask );
 
+    # 获取新的IP前缀和类型信息
+    # Get new IP prefix and type information
     my $n_ip_pfx  = $self->new_ip_prefix() || {};
     my $n_ip_type = $self->new_ip_type()   || {};
 
     my %ip_netmask;
+
+    # 遍历新的IP前缀，只处理单播IPv4地址
+    # Iterate through new IP prefix, only process unicast IPv4 addresses
     foreach my $iid ( keys %$n_ip_pfx ) {
+
+        # 跳过非单播地址
         next unless $n_ip_type->{$iid} and $n_ip_type->{$iid} eq 'unicast';
         my @parts = split( /\./, $iid );
         my $type  = shift(@parts);
         my $len   = shift(@parts);
+
+        # 只处理IPv4地址（类型1，长度4）
+        # Only process IPv4 addresses (type 1, length 4)
         next unless ( ( $type == 1 ) and ( $len == 4 ) );
 
+        # 处理前缀信息
+        # Process prefix information
         my $prefix = $n_ip_pfx->{$iid};
+
+        # 跳过无效前缀
+        # Skip invalid prefixes
         next if ( !$prefix || $prefix =~ /0\.0$/ );
+
+        # 提取CIDR表示法中的前缀长度
+        # Extract prefix length from CIDR notation
         if ( $prefix =~ /\.(\d+)$/ ) {
             $prefix = $1;
         }
+
+        # 重新组合索引，去除协议和长度信息
         my $new_iid = join( ".", @parts );
-        my $mask = eval { NetAddr::IP::Lite->new( $new_iid . '/' . $prefix )->mask() }
+
+        # 使用NetAddr::IP::Lite计算子网掩码
+        # Use NetAddr::IP::Lite to calculate subnet mask
+        my $mask = eval {
+            NetAddr::IP::Lite->new( $new_iid . '/' . $prefix )->mask();
+        }
             || undef;
 
         $ip_netmask{$new_iid} = $mask;
@@ -3128,18 +3364,41 @@ sub ip_netmask {
 }
 
 sub has_topo {
+
+    # 拓扑发现能力方法 - 检查设备支持的拓扑发现协议
+    # 返回设备支持的网络拓扑发现协议列表
     my $self = shift;
 
     my @topo_cap;
+
+    # 检查各种拓扑发现协议的支持情况
+    # 通过调用相应的has*方法来检查协议支持
+
+    # LLDP (Link Layer Discovery Protocol) - 链路层发现协议
+    # 标准化的链路层发现协议，支持多厂商设备
     push( @topo_cap, 'lldp' )
         if ( $self->can('hasLLDP') && $self->hasLLDP() );
+
+    # CDP (Cisco Discovery Protocol) - Cisco发现协议
+    # Cisco专有的设备发现协议
     push( @topo_cap, 'cdp' ) if $self->can('hasCDP') && $self->hasCDP();
+
+    # SONMP (SynOptics Network Management Protocol) - SynOptics网络管理协议
+    # 用于SynOptics/Bay/Nortel/Avaya设备
     push( @topo_cap, 'sonmp' )
         if $self->can('hasSONMP') && $self->hasSONMP();
+
+    # FDP (Foundry Discovery Protocol) - Foundry发现协议
     push( @topo_cap, 'fdp' ) if $self->can('hasFDP') && $self->hasFDP();
+
+    # EDP (Extreme Discovery Protocol) - Extreme发现协议
     push( @topo_cap, 'edp' ) if $self->can('hasEDP') && $self->hasEDP();
+
+    # AMAP (Alcatel Management Access Protocol) - 阿尔卡特管理访问协议
     push( @topo_cap, 'amap' ) if $self->can('hasAMAP') && $self->hasAMAP();
 
+    # 返回支持的协议列表，如果没有则返回undef
+    # Return list of supported protocols, or undef if none
     if (@topo_cap) {
         return \@topo_cap;
     }
@@ -3149,23 +3408,44 @@ sub has_topo {
 }
 
 sub _get_topo_data {
-    my $self     = shift;
-    my $partial  = shift;
-    my $topo_cap = shift;
-    my $method   = shift || '';
 
+# 内部拓扑数据获取方法 - 从多个拓扑协议收集数据
+# Internal topology data retrieval method - collects data from multiple topology protocols
+    my $self     = shift;
+    my $partial  = shift;    # 部分表获取参数 / Partial table fetch parameter
+    my $topo_cap = shift;    # 拓扑能力数组引用 / Topology capability array reference
+    my $method   = shift || '';    # 方法名称 / Method name
+
+    # 只处理有效的拓扑方法类型
+    # Only process valid topology method types
     return unless $method =~ /(ip|if|port|id|platform|cap)/;
 
     my %t_data;
+
+    # 遍历所有支持的拓扑协议
+    # Iterate through all supported topology protocols
     foreach my $proto (@$topo_cap) {
+
+        # 只处理已知的拓扑协议
+        # Only process known topology protocols
         next unless $proto =~ /(lldp|cdp|sonmp|fdp|edp|amap)/;
+
+        # 构建协议特定的方法名称
+        # Build protocol-specific method name
         my $method_name = "$proto" . "_$method";
+
+        # 调用协议特定的方法获取数据
+        # Call protocol-specific method to get data
         my $cdp = $self->$method_name($partial) || {};
 
+        # 处理返回的数据，过滤掉未定义的值
+        # Process returned data, filter out undefined values
         foreach my $iid ( keys %$cdp ) {
             my $ip = $cdp->{$iid};
             next unless defined $ip;
 
+            # 将数据添加到结果哈希中
+            # Add data to result hash
             $t_data{$iid} = $ip;
         }
     }
@@ -3213,21 +3493,33 @@ Use the protocol specific methods to dig deeper.
 =cut
 
 sub c_ip {
-    my $self     = shift;
-    my $partial  = shift;
-    my $topo_cap = shift;
 
-    # Default to old behavior if not called with topo_cap
+    # 邻居IP地址方法 - 返回邻居设备的IPv4地址
+    # 通过拓扑发现协议获取邻居设备的IP地址信息
+    my $self     = shift;
+    my $partial  = shift;    # 部分表获取参数 / Partial table fetch parameter
+    my $topo_cap = shift;    # 拓扑协议数组引用 / Topology protocol array reference
+
+    # 如果没有提供拓扑能力，则使用默认行为
+    # 自动检测设备支持的拓扑协议
     if ( !$topo_cap ) {
+
+        # 检查设备支持的拓扑协议
+        # 调用has_topo()方法获取支持的协议列表
         my $topo_test = $self->has_topo();
         if ($topo_test) {
             $topo_cap = $topo_test;
         }
         else {
+            # 设备不支持任何拓扑协议
+            # 无法获取邻居信息
             return;
         }
     }
-    return _get_topo_data ($self, $partial, $topo_cap, 'ip');
+
+    # 调用内部方法获取拓扑数据
+    # Call internal method to get topology data
+    return _get_topo_data( $self, $partial, $topo_cap, 'ip' );
 }
 
 =item $info->c_if(partial, topology_protocol_arrayref)
@@ -3237,21 +3529,33 @@ Returns reference to hash.  Key: iid, Value: local device port (interfaces)
 =cut
 
 sub c_if {
-    my $self     = shift;
-    my $partial  = shift;
-    my $topo_cap = shift;
 
-    # Default to old behavior if not called with topo_cap
+    # 邻居接口方法 - 返回本地设备端口（接口）信息
+    # 通过拓扑发现协议获取本地接口与邻居设备的连接信息
+    my $self     = shift;
+    my $partial  = shift;    # 部分表获取参数 / Partial table fetch parameter
+    my $topo_cap = shift;    # 拓扑协议数组引用 / Topology protocol array reference
+
+    # 如果没有提供拓扑能力，则使用默认行为
+    # 自动检测设备支持的拓扑协议
     if ( !$topo_cap ) {
+
+        # 检查设备支持的拓扑协议
+        # 调用has_topo()方法获取支持的协议列表
         my $topo_test = $self->has_topo();
         if ($topo_test) {
             $topo_cap = $topo_test;
         }
         else {
+            # 设备不支持任何拓扑协议
+            # 无法获取邻居接口信息
             return;
         }
     }
-    return _get_topo_data ($self, $partial, $topo_cap, 'if');
+
+    # 调用内部方法获取拓扑数据
+    # Call internal method to get topology data
+    return _get_topo_data( $self, $partial, $topo_cap, 'if' );
 }
 
 =item $info->c_port(partial, topology_protocol_arrayref)
@@ -3261,21 +3565,33 @@ Returns reference to hash. Key: iid, Value: remote port (interfaces)
 =cut
 
 sub c_port {
-    my $self     = shift;
-    my $partial  = shift;
-    my $topo_cap = shift;
 
-    # Default to old behavior if not called with topo_cap
+    # 邻居端口方法 - 返回远程端口（接口）信息
+    # 通过拓扑发现协议获取邻居设备的端口信息
+    my $self     = shift;
+    my $partial  = shift;    # 部分表获取参数 / Partial table fetch parameter
+    my $topo_cap = shift;    # 拓扑协议数组引用 / Topology protocol array reference
+
+    # 如果没有提供拓扑能力，则使用默认行为
+    # 自动检测设备支持的拓扑协议
     if ( !$topo_cap ) {
+
+        # 检查设备支持的拓扑协议
+        # 调用has_topo()方法获取支持的协议列表
         my $topo_test = $self->has_topo();
         if ($topo_test) {
             $topo_cap = $topo_test;
         }
         else {
+            # 设备不支持任何拓扑协议
+            # 无法获取邻居端口信息
             return;
         }
     }
-    return _get_topo_data ($self, $partial, $topo_cap, 'port');
+
+    # 调用内部方法获取拓扑数据
+    # Call internal method to get topology data
+    return _get_topo_data( $self, $partial, $topo_cap, 'port' );
 }
 
 =item $info->c_id(partial, topology_protocol_arrayref)
@@ -3288,21 +3604,35 @@ Note: SONMP does not return this information.
 =cut
 
 sub c_id {
-    my $self     = shift;
-    my $partial  = shift;
-    my $topo_cap = shift;
 
-    # Default to old behavior if not called with topo_cap
+    # 邻居ID方法 - 返回用于识别远程系统机箱组件的字符串值
+    # 通过拓扑发现协议获取邻居设备的唯一标识符
+    my $self     = shift;
+    my $partial  = shift;    # 部分表获取参数 / Partial table fetch parameter
+    my $topo_cap = shift;    # 拓扑协议数组引用 / Topology protocol array reference
+
+    # 如果没有提供拓扑能力，则使用默认行为
+    # 自动检测设备支持的拓扑协议
     if ( !$topo_cap ) {
+
+        # 检查设备支持的拓扑协议
+        # 调用has_topo()方法获取支持的协议列表
         my $topo_test = $self->has_topo();
         if ($topo_test) {
             $topo_cap = $topo_test;
         }
         else {
+            # 设备不支持任何拓扑协议
+            # 无法获取邻居ID信息
             return;
         }
     }
-    return _get_topo_data ($self, $partial, $topo_cap, 'id');
+
+    # 注意：SONMP不返回此信息
+    # Note: SONMP does not return this information
+    # 调用内部方法获取拓扑数据
+    # Call internal method to get topology data
+    return _get_topo_data( $self, $partial, $topo_cap, 'id' );
 }
 
 =item $info->c_platform(partial, topology_protocol_arrayref)
@@ -3315,21 +3645,35 @@ or C<lldp_rem_sysname> as the closest match.
 =cut
 
 sub c_platform {
-    my $self     = shift;
-    my $partial  = shift;
-    my $topo_cap = shift;
 
-    # Default to old behavior if not called with topo_cap
+    # 邻居平台方法 - 返回远程设备类型信息
+    # 通过拓扑发现协议获取邻居设备的平台类型信息
+    my $self     = shift;
+    my $partial  = shift;    # 部分表获取参数 / Partial table fetch parameter
+    my $topo_cap = shift;    # 拓扑协议数组引用 / Topology protocol array reference
+
+    # 如果没有提供拓扑能力，则使用默认行为
+    # 自动检测设备支持的拓扑协议
     if ( !$topo_cap ) {
+
+        # 检查设备支持的拓扑协议
+        # 调用has_topo()方法获取支持的协议列表
         my $topo_test = $self->has_topo();
         if ($topo_test) {
             $topo_cap = $topo_test;
         }
         else {
+            # 设备不支持任何拓扑协议
+            # 无法获取邻居平台信息
             return;
         }
     }
-    return _get_topo_data ($self, $partial, $topo_cap, 'platform');
+
+# 注意：EDP不提供此信息。LLDP使用lldpRemSysDesc或lldp_rem_sysname作为最接近的匹配
+# Note: EDP does not provide this information. LLDP uses lldpRemSysDesc or lldp_rem_sysname as the closest match
+# 调用内部方法获取拓扑数据
+# Call internal method to get topology data
+    return _get_topo_data( $self, $partial, $topo_cap, 'platform' );
 }
 
 =item $info->c_cap(partial, topology_protocol_arrayref)
@@ -3343,21 +3687,35 @@ Note:  Only CDP and LLDP support this method.
 =cut
 
 sub c_cap {
-    my $self     = shift;
-    my $partial  = shift;
-    my $topo_cap = shift;
 
-    # Default to old behavior if not called with topo_cap
+    # 邻居能力方法 - 返回设备支持的能力数组的哈希引用
+    # 通过拓扑发现协议获取邻居设备的功能能力信息
+    my $self     = shift;
+    my $partial  = shift;    # 部分表获取参数 / Partial table fetch parameter
+    my $topo_cap = shift;    # 拓扑协议数组引用 / Topology protocol array reference
+
+    # 如果没有提供拓扑能力，则使用默认行为
+    # 自动检测设备支持的拓扑协议
     if ( !$topo_cap ) {
+
+        # 检查设备支持的拓扑协议
+        # 调用has_topo()方法获取支持的协议列表
         my $topo_test = $self->has_topo();
         if ($topo_test) {
             $topo_cap = $topo_test;
         }
         else {
+            # 设备不支持任何拓扑协议
+            # 无法获取邻居能力信息
             return;
         }
     }
-    return _get_topo_data ($self, $partial, $topo_cap, 'cap');
+
+    # 注意：只有CDP和LLDP支持此方法
+    # Note: Only CDP and LLDP support this method
+    # 调用内部方法获取拓扑数据
+    # Call internal method to get topology data
+    return _get_topo_data( $self, $partial, $topo_cap, 'cap' );
 }
 
 =back
@@ -3479,18 +3837,23 @@ the SNMP::Info methods.
 
 %GLOBALS = (
 
-    # from SNMPv2-MIB
-    'id'           => 'sysObjectID',
-    'description'  => 'sysDescr',
-    'uptime'       => 'sysUpTime',
-    'contact'      => 'sysContact',
-    'name'         => 'sysName',
-    'location'     => 'sysLocation',
-    'layers'       => 'sysServices',
-    # IF-MIB
-    'ports'        => 'ifNumber',
-    # IP-MIB
-    'ipforwarding' => 'ipForwarding',
+    # 全局变量哈希 - 定义标量SNMP对象到方法名的映射
+    # 这些是单个值的SNMP对象，不是表条目
+
+    # 来自SNMPv2-MIB的标准系统信息
+    'id'          => 'sysObjectID',    # 系统对象标识符 - 设备的唯一标识
+    'description' => 'sysDescr',       # 系统描述 - 设备的文本描述
+    'uptime'      => 'sysUpTime',      # 系统运行时间 - 设备启动后的时间
+    'contact'     => 'sysContact',     # 系统联系人 - 设备管理员信息
+    'name'        => 'sysName',        # 系统名称 - 设备的主机名
+    'location'    => 'sysLocation',    # 系统位置 - 设备的物理位置
+    'layers'      => 'sysServices',    # 系统服务 - 设备支持的OSI层
+
+    # 来自IF-MIB的接口信息
+    'ports' => 'ifNumber',             # 接口数量 - 设备上的接口总数
+
+    # 来自IP-MIB的IP转发信息
+    'ipforwarding' => 'ipForwarding',    # IP转发状态 - 设备是否作为IP网关
 );
 
 =item %FUNCS
@@ -3507,79 +3870,84 @@ ALTEON-TS-PHYSICAL-MIB::agPortCurCfgPortName.
 =cut
 
 %FUNCS = (
-    # IF-MIB::IfEntry
-    'interfaces' => 'ifIndex',
-    # IF-MIB::IfXEntry
-    'i_name'     => 'ifName',
 
-    # IF-MIB::IfEntry
-    'i_index'           => 'ifIndex',
-    'i_description'     => 'ifDescr',
-    'i_type'            => 'ifType',
-    'i_mtu'             => 'ifMtu',
-    'i_speed'           => 'ifSpeed',
-    'i_mac'             => 'ifPhysAddress',
-    'i_up_admin'        => 'ifAdminStatus',
-    'i_up'              => 'ifOperStatus',
-    'i_lastchange'      => 'ifLastChange',
-    'i_octet_in'        => 'ifInOctets',
-    'i_pkts_ucast_in'   => 'ifInUcastPkts',
-    'i_pkts_nucast_in'  => 'ifInNUcastPkts',
-    'i_discards_in'     => 'ifInDiscards',
-    'i_errors_in'       => 'ifInErrors',
-    'i_bad_proto_in'    => 'ifInUnknownProtos',
-    'i_octet_out'       => 'ifOutOctets',
-    'i_pkts_ucast_out'  => 'ifOutUcastPkts',
-    'i_pkts_nucast_out' => 'ifOutNUcastPkts',
-    'i_discards_out'    => 'ifOutDiscards',
-    'i_errors_out'      => 'ifOutErrors',
-    'i_qlen_out'        => 'ifOutQLen',
-    'i_specific'        => 'ifSpecific',
+    # 函数映射哈希 - 定义表方法名到SNMP MIB叶子节点的映射
+    # 这些是表条目，如ifIndex等
 
-    # IF-MIB::IfStackTable
-    'i_stack_status'    => 'ifStackStatus',
+    # IF-MIB::IfEntry - 接口表条目
+    'interfaces' => 'ifIndex',    # 接口索引表
 
-    # IP-MIB::ipAddrTable (deprecated IPv4 address table)
-    'old_ip_index'     => 'ipAdEntIfIndex',
-    'old_ip_table'     => 'ipAdEntAddr',
-    'old_ip_netmask'   => 'ipAdEntNetMask',
-    'ip_broadcast'     => 'ipAdEntBcastAddr',
+    # IF-MIB::IfXEntry - 扩展接口表条目
+    'i_name' => 'ifName',         # 接口名称
 
-    # IP-MIB::ipAddressTable
-    'new_ip_index'     => 'ipAddressIfIndex',
-    'new_ip_prefix'    => 'ipAddressPrefix',
-    'new_ip_type'      => 'ipAddressType',
+    # IF-MIB::IfEntry - 标准接口表条目
+    'i_index'           => 'ifIndex',              # 接口索引
+    'i_description'     => 'ifDescr',              # 接口描述
+    'i_type'            => 'ifType',               # 接口类型
+    'i_mtu'             => 'ifMtu',                # 接口MTU
+    'i_speed'           => 'ifSpeed',              # 接口速度
+    'i_mac'             => 'ifPhysAddress',        # 接口物理地址(MAC)
+    'i_up_admin'        => 'ifAdminStatus',        # 接口管理状态
+    'i_up'              => 'ifOperStatus',         # 接口操作状态
+    'i_lastchange'      => 'ifLastChange',         # 接口最后变化时间
+    'i_octet_in'        => 'ifInOctets',           # 接收字节数
+    'i_pkts_ucast_in'   => 'ifInUcastPkts',        # 接收单播包数
+    'i_pkts_nucast_in'  => 'ifInNUcastPkts',       # 接收非单播包数
+    'i_discards_in'     => 'ifInDiscards',         # 接收丢弃包数
+    'i_errors_in'       => 'ifInErrors',           # 接收错误包数
+    'i_bad_proto_in'    => 'ifInUnknownProtos',    # 接收未知协议包数
+    'i_octet_out'       => 'ifOutOctets',          # 发送字节数
+    'i_pkts_ucast_out'  => 'ifOutUcastPkts',       # 发送单播包数
+    'i_pkts_nucast_out' => 'ifOutNUcastPkts',      # 发送非单播包数
+    'i_discards_out'    => 'ifOutDiscards',        # 发送丢弃包数
+    'i_errors_out'      => 'ifOutErrors',          # 发送错误包数
+    'i_qlen_out'        => 'ifOutQLen',            # 输出队列长度
+    'i_specific'        => 'ifSpecific',           # 接口特定信息
 
-    # IF-MIB::ifXTable - Extension Table
-    'i_speed_high'       => 'ifHighSpeed',
-    'i_pkts_multi_in'    => 'ifInMulticastPkts',
-    'i_pkts_multi_out'   => 'ifOutMulticastPkts',
-    'i_pkts_bcast_in'    => 'ifInBroadcastPkts',
-    'i_pkts_bcast_out'   => 'ifOutBroadcastPkts',
-    'i_octet_in64'       => 'ifHCInOctets',
-    'i_octet_out64'      => 'ifHCOutOctets',
-    'i_pkts_ucast_in64'  => 'ifHCInUcastPkts',
-    'i_pkts_ucast_out64' => 'ifHCOutUcastPkts',
-    'i_pkts_multi_in64'  => 'ifHCInMulticastPkts',
-    'i_pkts_multi_out64' => 'ifHCOutMulticastPkts',
-    'i_pkts_bcast_in64'  => 'ifHCInBroadcastPkts',
-    'i_pkts_bcast_out64' => 'ifHCOutBroadcastPkts',
-    'i_alias'            => 'ifAlias',
+    # IF-MIB::IfStackTable - 接口堆栈表
+    'i_stack_status' => 'ifStackStatus',           # 接口堆栈状态
 
-    # RFC-1213::ipRoute (deprecated Table IP Routing Table)
-    'ipr_route' => 'ipRouteDest',
-    'ipr_if'    => 'ipRouteIfIndex',
-    'ipr_1'     => 'ipRouteMetric1',
-    'ipr_2'     => 'ipRouteMetric2',
-    'ipr_3'     => 'ipRouteMetric3',
-    'ipr_4'     => 'ipRouteMetric4',
-    'ipr_5'     => 'ipRouteMetric5',
-    'ipr_dest'  => 'ipRouteNextHop',
-    'ipr_type'  => 'ipRouteType',
-    'ipr_proto' => 'ipRouteProto',
-    'ipr_age'   => 'ipRouteAge',
-    'ipr_mask'  => 'ipRouteMask',
-    'ipr_info'  => 'ipRouteInfo',
+    # IP-MIB::ipAddrTable - 已弃用的IPv4地址表
+    'old_ip_index'   => 'ipAdEntIfIndex',          # 旧IP地址接口索引
+    'old_ip_table'   => 'ipAdEntAddr',             # 旧IP地址表
+    'old_ip_netmask' => 'ipAdEntNetMask',          # 旧IP地址子网掩码
+    'ip_broadcast'   => 'ipAdEntBcastAddr',        # IP广播地址
+
+    # IP-MIB::ipAddressTable - 新IP地址表
+    'new_ip_index'  => 'ipAddressIfIndex',         # 新IP地址接口索引
+    'new_ip_prefix' => 'ipAddressPrefix',          # 新IP地址前缀
+    'new_ip_type'   => 'ipAddressType',            # 新IP地址类型
+
+    # IF-MIB::ifXTable - 扩展接口表
+    'i_speed_high'       => 'ifHighSpeed',             # 高速接口速度
+    'i_pkts_multi_in'    => 'ifInMulticastPkts',       # 接收组播包数
+    'i_pkts_multi_out'   => 'ifOutMulticastPkts',      # 发送组播包数
+    'i_pkts_bcast_in'    => 'ifInBroadcastPkts',       # 接收广播包数
+    'i_pkts_bcast_out'   => 'ifOutBroadcastPkts',      # 发送广播包数
+    'i_octet_in64'       => 'ifHCInOctets',            # 64位接收字节数
+    'i_octet_out64'      => 'ifHCOutOctets',           # 64位发送字节数
+    'i_pkts_ucast_in64'  => 'ifHCInUcastPkts',         # 64位接收单播包数
+    'i_pkts_ucast_out64' => 'ifHCOutUcastPkts',        # 64位发送单播包数
+    'i_pkts_multi_in64'  => 'ifHCInMulticastPkts',     # 64位接收组播包数
+    'i_pkts_multi_out64' => 'ifHCOutMulticastPkts',    # 64位发送组播包数
+    'i_pkts_bcast_in64'  => 'ifHCInBroadcastPkts',     # 64位接收广播包数
+    'i_pkts_bcast_out64' => 'ifHCOutBroadcastPkts',    # 64位发送广播包数
+    'i_alias'            => 'ifAlias',                 # 接口别名
+
+    # RFC-1213::ipRoute - 已弃用的IP路由表
+    'ipr_route' => 'ipRouteDest',                      # 路由目标地址
+    'ipr_if'    => 'ipRouteIfIndex',                   # 路由接口索引
+    'ipr_1'     => 'ipRouteMetric1',                   # 路由度量1
+    'ipr_2'     => 'ipRouteMetric2',                   # 路由度量2
+    'ipr_3'     => 'ipRouteMetric3',                   # 路由度量3
+    'ipr_4'     => 'ipRouteMetric4',                   # 路由度量4
+    'ipr_5'     => 'ipRouteMetric5',                   # 路由度量5
+    'ipr_dest'  => 'ipRouteNextHop',                   # 路由下一跳
+    'ipr_type'  => 'ipRouteType',                      # 路由类型
+    'ipr_proto' => 'ipRouteProto',                     # 路由协议
+    'ipr_age'   => 'ipRouteAge',                       # 路由年龄
+    'ipr_mask'  => 'ipRouteMask',                      # 路由掩码
+    'ipr_info'  => 'ipRouteInfo',                      # 路由信息
 );
 
 =item %MIBS
@@ -3597,13 +3965,16 @@ $info->init() will throw an exception if a MIB does not load.
 
 %MIBS = (
 
-    # Include these here for cases where the Net-SNMP default MIB list has
-    # been overridden during the compilation of the local Net-SNMP library.
-    # These cover the globals and funcs defined in this file.
-    'SNMPv2-MIB'  => 'sysObjectID',
-    # (#325) 'RFC1213-MIB' => 'ipRouteIfIndex',
-    'IP-MIB'      => 'ipAdEntAddr',
-    'IF-MIB'      => 'ifIndex',
+    # MIB列表 - 定义所需的MIB文件及其测试对象
+    # 用于确保MIB文件已正确加载
+
+    # 包含这些MIB文件，以防本地Net-SNMP库编译时覆盖了默认MIB列表
+    # 这些覆盖了本文件中定义的全局变量和函数
+    'SNMPv2-MIB' => 'sysObjectID',    # SNMPv2标准MIB - 系统对象标识符
+
+    # (#325) 'RFC1213-MIB' => 'ipRouteIfIndex',  # 已注释的RFC1213 MIB
+    'IP-MIB' => 'ipAdEntAddr',        # IP管理信息库 - IP地址条目地址
+    'IF-MIB' => 'ifIndex',            # 接口管理信息库 - 接口索引
 );
 
 =item %MUNGE
@@ -3622,21 +3993,25 @@ Sample %MUNGE:
 =cut
 
 %MUNGE = (
-    'ip'                 => \&munge_ip,
-    'mac'                => \&munge_mac,
-    'i_mac'              => \&munge_mac,
-    'layers'             => \&munge_dec2bin,
-    'i_speed'            => \&munge_speed,
-    'i_speed_high'       => \&munge_highspeed,
-    'i_octet_in64'       => \&munge_counter64,
-    'i_octet_out64'      => \&munge_counter64,
-    'i_pkts_ucast_in64'  => \&munge_counter64,
-    'i_pkts_ucast_out64' => \&munge_counter64,
-    'i_pkts_mutli_in64'  => \&munge_counter64,
-    'i_pkts_multi_out64' => \&munge_counter64,
-    'i_pkts_bcast_in64'  => \&munge_counter64,
-    'i_pkts_bcast_out64' => \&munge_counter64,
-    'i_up'               => \&munge_i_up,
+
+    # 数据格式化映射 - 定义方法调用到格式化子程序的映射
+    # 用于将SNMP原始数据转换为更人类友好的格式
+
+    'ip'                 => \&munge_ip,           # IP地址格式化
+    'mac'                => \&munge_mac,          # MAC地址格式化
+    'i_mac'              => \&munge_mac,          # 接口MAC地址格式化
+    'layers'             => \&munge_dec2bin,      # 层级信息十进制转二进制
+    'i_speed'            => \&munge_speed,        # 接口速度格式化
+    'i_speed_high'       => \&munge_highspeed,    # 高速接口速度格式化
+    'i_octet_in64'       => \&munge_counter64,    # 64位接收字节计数器格式化
+    'i_octet_out64'      => \&munge_counter64,    # 64位发送字节计数器格式化
+    'i_pkts_ucast_in64'  => \&munge_counter64,    # 64位接收单播包计数器格式化
+    'i_pkts_ucast_out64' => \&munge_counter64,    # 64位发送单播包计数器格式化
+    'i_pkts_mutli_in64'  => \&munge_counter64,    # 64位接收组播包计数器格式化（拼写错误）
+    'i_pkts_multi_out64' => \&munge_counter64,    # 64位发送组播包计数器格式化
+    'i_pkts_bcast_in64'  => \&munge_counter64,    # 64位接收广播包计数器格式化
+    'i_pkts_bcast_out64' => \&munge_counter64,    # 64位发送广播包计数器格式化
+    'i_up'               => \&munge_i_up,         # 接口状态格式化
 );
 
 =back
@@ -3887,10 +4262,16 @@ munge_highspeed(). SNMP::Info can return speeds up to terabit levels this way.
 );
 
 sub munge_speed {
+
+    # 速度格式化方法 - 将速度值映射为人类友好的格式
+    # 将SNMP接口速度值转换为可读的速度描述
     my $speed = shift;
     my $map   = $SPEED_MAP{$speed};
 
+    # 调试输出（已注释）
     #print "  $speed -> $map  " if (defined $map);
+
+    # 如果找到映射值则返回映射值，否则返回原始值
     return $map || $speed;
 }
 
@@ -3901,16 +4282,21 @@ Makes human friendly speed ratings for C<ifHighSpeed>.
 =cut
 
 sub munge_highspeed {
+
+    # 高速速度格式化方法 - 为ifHighSpeed创建人类友好的速度评级
+    # 将高速接口速度值转换为可读的速度描述
     my $speed = shift;
     my $fmt   = "%d Mbps";
 
+    # 根据速度大小选择适当的单位
+    # ifHighSpeed以1000000 bps为单位，需要转换为更友好的格式
     if ( $speed > 9999999 ) {
-        $fmt = "%d Tbps";
-        $speed /= 1000000;
+        $fmt = "%d Tbps";     # 超过10Gbps显示为Tbps
+        $speed /= 1000000;    # 转换为Tbps单位
     }
     elsif ( $speed > 999999 ) {
-        $fmt = "%.1f Tbps";
-        $speed /= 1000000.0;
+        $fmt = "%.1f Tbps";     # 超过1Gbps显示为Tbps（带小数）
+        $speed /= 1000000.0;    # 转换为Tbps单位
     }
     elsif ( $speed > 9999 ) {
         $fmt = "%d Gbps";
@@ -3920,6 +4306,8 @@ sub munge_highspeed {
         $fmt = "%.1f Gbps";
         $speed /= 1000.0;
     }
+
+    # 返回格式化的速度字符串
     return sprintf( $fmt, $speed );
 }
 
@@ -3930,6 +4318,8 @@ Takes a binary IP and makes it dotted ASCII.
 =cut
 
 sub munge_ip {
+
+    # IP地址格式化方法 - 将二进制IP转换为点分十进制ASCII格式
     my $ip = shift;
     return join( '.', unpack( 'C4', $ip ) );
 }
@@ -3941,16 +4331,19 @@ it as human readable string.
 
 =cut
 
-sub munge_inetaddress  {
+sub munge_inetaddress {
+
+    # 网络地址格式化方法 - 将SNMP InetAddress类型的二进制IP地址转换为人类可读字符串
     my $ip = shift;
-    # 4 bytes = IPv4
-    if (length($ip) == 4) {
+
+    # 4字节 = IPv4
+    if ( length($ip) == 4 ) {
         return SNMP::Info::munge_ip($ip);
     }
-    # 16 bytes = IPv6
-    elsif (length($ip) == 16) {
-        return sprintf( "%x:%x:%x:%x:%x:%x:%x:%x",
-            unpack( 'n8', $ip ));
+
+    # 16字节 = IPv6
+    elsif ( length($ip) == 16 ) {
+        return sprintf( "%x:%x:%x:%x:%x:%x:%x:%x", unpack( 'n8', $ip ) );
     }
     return '';
 }
@@ -3963,10 +4356,16 @@ string.
 =cut
 
 sub munge_mac {
+
+    # MAC地址格式化方法 - 将八位字节流转换为冒号分隔的ASCII十六进制字符串
     my $mac = shift;
     return unless defined $mac;
     return unless length $mac;
+
+    # 将MAC地址格式化为冒号分隔的十六进制格式
     $mac = join( ':', map { sprintf "%02x", $_ } unpack( 'C*', $mac ) );
+
+    # 验证MAC地址格式是否正确
     return $mac if $mac =~ /^([0-9A-F][0-9A-F]:){5}[0-9A-F][0-9A-F]$/i;
     return;
 }
@@ -3979,10 +4378,16 @@ hex string.
 =cut
 
 sub munge_prio_mac {
+
+    # 优先级MAC地址格式化方法 - 将8字节八位字节流转换为冒号分隔的ASCII十六进制字符串
     my $mac = shift;
     return unless defined $mac;
     return unless length $mac;
+
+    # 将8字节MAC地址格式化为冒号分隔的十六进制格式
     $mac = join( ':', map { sprintf "%02x", $_ } unpack( 'C*', $mac ) );
+
+    # 验证8字节MAC地址格式是否正确
     return $mac if $mac =~ /^([0-9A-F][0-9A-F]:){7}[0-9A-F][0-9A-F]$/i;
     return;
 }
@@ -3995,10 +4400,16 @@ hex string.
 =cut
 
 sub munge_prio_port {
+
+    # 优先级端口格式化方法 - 将2字节八位字节流转换为冒号分隔的ASCII十六进制字符串
     my $priop = shift;
     return unless defined $priop;
     return unless length $priop;
+
+    # 将2字节端口格式化为冒号分隔的十六进制格式
     $priop = join( ':', map { sprintf "%02x", $_ } unpack( 'C*', $priop ) );
+
+    # 验证2字节端口格式是否正确
     return $priop if $priop =~ /^([0-9A-F][0-9A-F]:){1}[0-9A-F][0-9A-F]$/i;
     return;
 }
@@ -4010,6 +4421,8 @@ Takes a binary octet stream and returns an ASCII hex string.
 =cut
 
 sub munge_octet2hex {
+
+    # 八位字节转十六进制方法 - 将二进制八位字节流转换为ASCII十六进制字符串
     my $oct = shift;
     return join( '', map { sprintf "%x", $_ } unpack( 'C*', $oct ) );
 }
@@ -4021,13 +4434,16 @@ Takes a binary char and returns its ASCII binary representation.
 =cut
 
 sub munge_dec2bin {
+
+    # 十进制转二进制方法 - 将二进制字符转换为其ASCII二进制表示
     my $num = shift;
     return unless defined $num;
 
     #return unless length($num);
+    # 将数字转换为32位二进制字符串
     $num = unpack( "B32", pack( "N", $num ) );
 
-    # return last 8 characters only
+    # 只返回最后8个字符
     $num =~ s/.*(.{8})$/$1/;
     return $num;
 }
@@ -4039,6 +4455,8 @@ Takes a SNMP2 'BITS' field and returns the ASCII bit string.
 =cut
 
 sub munge_bits {
+
+    # 位字段格式化方法 - 将SNMP2 'BITS'字段转换为ASCII位字符串
     my $bits = shift;
     return unless defined $bits;
 
@@ -4053,9 +4471,13 @@ See Math::BigInt for details.
 =cut
 
 sub munge_counter64 {
+
+    # 64位计数器格式化方法 - 如果$BIGINT设置为true，则返回Math::BigInt对象
     my $counter = shift;
     return          unless defined $counter;
     return $counter unless $BIGINT;
+
+    # 创建大整数对象
     my $bigint = Math::BigInt->new($counter);
     return $bigint;
 }
@@ -4072,13 +4494,18 @@ figured out.  Hierarchy/precedence of MIBS in SNMP::Info.
 =cut
 
 sub munge_i_up {
+
+    # 接口状态格式化方法 - 处理IF-MIB中ifOperStatus的更新枚举定义
     my $i_up = shift;
     return unless defined $i_up;
 
-    my %ifOperStatusMap = ( '4' => 'unknown',
-                            '5' => 'dormant',
-                            '6' => 'notPresent',
-                            '7' => 'lowerLayerDown' );
+    # 接口操作状态映射表
+    my %ifOperStatusMap = (
+        '4' => 'unknown',
+        '5' => 'dormant',
+        '6' => 'notPresent',
+        '7' => 'lowerLayerDown'
+    );
     return $ifOperStatusMap{$i_up} || $i_up;
 }
 
@@ -4093,9 +4520,12 @@ ports; the port is not included if it has a value of '0'.
 =cut
 
 sub munge_port_list {
+
+    # 端口列表格式化方法 - 将表示端口集合的八位字节字符串转换为二进制值数组引用
     my $oct = shift;
     return unless defined $oct;
 
+    # 将八位字节字符串转换为二进制位数组
     my $list = [ split( //, unpack( "B*", $oct ) ) ];
 
     return $list;
@@ -4107,10 +4537,13 @@ Removes control characters from a string.
 
 =cut
 
-# munge_null() - removes nulls (\0) and other control characters
+# munge_null() - 移除空字符(\0)和其他控制字符
 sub munge_null {
+
+    # 空字符清理方法 - 从字符串中移除控制字符
     my $text = shift || return;
 
+    # 移除所有控制字符
     $text =~ s/[[:cntrl:]]//g;
     return $text;
 }
@@ -4122,10 +4555,15 @@ Takes an OID and return the object name if the right MIB is loaded.
 =cut
 
 sub munge_e_type {
+
+    # 实体类型格式化方法 - 获取OID并返回对象名称（如果加载了正确的MIB）
     my $oid = shift;
     return unless $oid;
+
+    # 如果OID以.0开头，直接返回
     return $oid if $oid =~ m/^\.0/;
 
+    # 尝试翻译OID为对象名称
     my $name = &SNMP::translateObj($oid);
     return $name if defined($name);
     return $oid;
@@ -4148,21 +4586,24 @@ C<croak>.
 =cut
 
 sub resolve_desthost {
+
+    # 目标主机解析方法 - 解析目标主机地址，处理IPv4和IPv6
     my $desthost = shift;
 
-    # If we have an IPv6 transport-specifier strip it
+    # 如果有IPv6传输指定符，则移除它
     $desthost =~ s/^(?:udp6:|udpv6:|udpipv6:)//x;
 
     my $ip = NetAddr::IP::Lite->new($desthost);
 
-    if ($ip and $ip->bits == 32) {
+    # 根据IP地址类型返回相应格式
+    if ( $ip and $ip->bits == 32 ) {
         return $ip->addr;
     }
-    elsif ($ip and $ip->bits == 128) {
+    elsif ( $ip and $ip->bits == 128 ) {
         return 'udp6:' . $ip->addr;
     }
     else {
-       croak "Unable to resolve DestHost: $desthost to an IP\n";
+        croak "Unable to resolve DestHost: $desthost to an IP\n";
     }
 }
 
@@ -4173,47 +4614,56 @@ Used internally.  Loads all entries in %MIBS.
 =cut
 
 sub init {
+
+    # 初始化方法 - 内部使用，加载%MIBS中的所有条目
+    # 初始化SNMP MIB库，加载所需的MIB文件
     my $self = shift;
 
-    # Get MibDirs if provided
+    # 获取MIB目录（如果提供）
+    # 从对象中获取自定义MIB目录列表
     my $mibdirs = $self->{mibdirs} || [];
 
-    # SNMP::initMib and SNMP::addMibDirs both look for some initial MIBs
-    # so if we are not using Net-SNMP configuration files we need to
-    # specify where the MIBs are before those calls.
+    # SNMP::initMib和SNMP::addMibDirs都查找一些初始MIB
+    # 所以如果我们不使用Net-SNMP配置文件，我们需要在这些调用之前指定MIB的位置
 
-    # Ignore snmp.conf and snmp.local.conf files if IgnoreNetSNMPConf
-    # specified
+    # 如果指定了IgnoreNetSNMPConf，则忽略snmp.conf和snmp.local.conf文件
+    # 清空SNMP配置文件路径环境变量
     local $ENV{'SNMPCONFPATH'} = '' if $self->{IgnoreNetSNMPConf};
-    # We need to provide MIBDIRS if we are not getting them from a
-    # configuration file
-    my $mibdir = join (':', @$mibdirs);
+
+    # 如果我们不从配置文件中获取MIBDIRS，则需要提供MIBDIRS
+    # 设置MIB目录环境变量
+    my $mibdir = join( ':', @$mibdirs );
     local $ENV{'MIBDIRS'} = "$mibdir" if $self->{IgnoreNetSNMPConf};
 
+    # 初始化MIB
+    # 调用Net-SNMP的MIB初始化函数
     SNMP::initMib;
 
+    # 检查Net-SNMP版本并处理已知问题
     my $version = $SNMP::VERSION;
     my ( $major, $minor, $rev ) = split( '\.', $version );
 
     if ( $major < 5 ) {
 
-        # Seems to work under 4.2.0
+        # 在4.2.0下似乎可以工作
     }
     elsif ( $major == 5 and $minor == 0 and $rev < 2 ) {
         carp("Net-SNMP 5.0.1 seems to be rather buggy. Upgrade.\n");
 
-        # This is a bug in net-snmp 5.0.1 perl module
-        # see http://groups.google.com/groups?th=47aed6bf7be6a0f5
+        # 这是net-snmp 5.0.1 perl模块中的一个bug
+        # 参见 http://groups.google.com/groups?th=47aed6bf7be6a0f5
         SNMP::init_snmp("perl");
     }
 
+    # 添加MIB目录
     foreach my $d (@$mibdirs) {
         next unless -d $d;
         print "SNMP::Info::init() - Adding new mibdir:$d\n"
-          if $self->debug() > 1;
+            if $self->debug() > 1;
         SNMP::addMibDirs($d);
     }
 
+    # 加载所有MIB模块
     my $mibs = $self->mibs();
 
     foreach my $mib ( keys %$mibs ) {
@@ -4221,6 +4671,7 @@ sub init {
         #print "SNMP::Info::init() - Loading mib:$mib\n" if $self->debug();
         SNMP::loadModules("$mib");
 
+        # 验证MIB是否成功加载
         unless ( defined $SNMP::MIB{ $mibs->{$mib} } ) {
             croak "The $mib did not load. See README for $self->{class}\n";
         }
@@ -4235,6 +4686,8 @@ Returns a reference to the argument hash supplied to SNMP::Session
 =cut
 
 sub args {
+
+    # 参数访问方法 - 返回提供给SNMP::Session的参数哈希引用
     my $self = shift;
     return $self->{args};
 }
@@ -4246,6 +4699,8 @@ Returns the class name of the object.
 =cut
 
 sub class {
+
+    # 类名访问方法 - 返回对象的类名
     my $self = shift;
     return $self->{class};
 }
@@ -4259,12 +4714,15 @@ If $info->debug() is true, then the error message is carped too.
 =cut
 
 sub error_throw {
+
+    # 错误抛出方法 - 存储错误消息供$info->error()使用
     my $self  = shift;
     my $error = shift;
 
     return unless defined $error;
     $self->{error} = $error;
 
+    # 如果启用了调试，则输出错误消息
     if ( $self->debug() ) {
         $error =~ s/\n+$//;
         carp($error);
@@ -4279,6 +4737,8 @@ Returns a reference to the %FUNCS hash.
 =cut
 
 sub funcs {
+
+    # 函数访问方法 - 返回%FUNCS哈希的引用
     my $self = shift;
     return $self->{funcs};
 }
@@ -4290,6 +4750,8 @@ Returns a reference to the %GLOBALS hash.
 =cut
 
 sub globals {
+
+    # 全局变量访问方法 - 返回%GLOBALS哈希的引用
     my $self = shift;
     return $self->{globals};
 }
@@ -4301,6 +4763,8 @@ Returns a reference to the %MIBS hash.
 =cut
 
 sub mibs {
+
+    # MIB访问方法 - 返回%MIBS哈希的引用
     my $self = shift;
     return $self->{mibs};
 }
@@ -4312,6 +4776,8 @@ Returns a reference of the %MUNGE hash.
 =cut
 
 sub munge {
+
+    # 格式化访问方法 - 返回%MUNGE哈希的引用
     my $self = shift;
     return $self->{munge};
 }
@@ -4323,6 +4789,8 @@ Returns NoSuch value set or not in new()
 =cut
 
 sub nosuch {
+
+    # NoSuch访问方法 - 返回在new()中设置或未设置的NoSuch值
     my $self = shift;
     return $self->{nosuch};
 }
@@ -4334,6 +4802,8 @@ Gets or Sets the SNMP::Session object.
 =cut
 
 sub session {
+
+    # 会话访问方法 - 获取或设置SNMP::Session对象
     my $self = shift;
     $self->{sess} = $_[0] if @_;
     return $self->{sess};
@@ -4350,6 +4820,8 @@ $info->store = { attribute => { iid => value , iid2 => value2, ... } };
 =cut
 
 sub store {
+
+    # 存储访问方法 - 返回或设置表函数的哈希存储
     my $self = shift;
     $self->{store} = $_[0] if @_;
     return $self->{store};
@@ -4368,6 +4840,8 @@ These methods return data as a scalar.
 =cut
 
 sub _global {
+
+    # 全局方法生成器 - 内部使用，由AUTOLOAD创建从%GLOBALS或单个实例MIB叶节点名称的动态方法
     my $method = shift;
     my $oid    = shift;
 
@@ -4377,48 +4851,60 @@ sub _global {
         my $sess = $self->session();
         return unless defined $sess;
 
+        # 检查方法类型
         my $load = $method =~ /^load/;
         my $raw  = $method =~ /raw$/;
 
+        # 提取属性名称
         my $attr = $method;
         $attr =~ s/^(load|orig)_//;
         $attr =~ s/_raw$//;
 
-        # Return cached data unless loading
-        # We now store in raw format so munge before returning
-        # unless expecting raw data
+        # 除非正在加载，否则返回缓存数据
+        # 我们现在以原始格式存储，所以在返回前进行格式化
+        # 除非期望原始数据
         if ( exists $self->{"_$attr"} && !$load ) {
             my $val = $self->{"_$attr"};
 
             if ( !$raw ) {
-                return $self->_munge($attr, $val);
-            } else{
+                return $self->_munge( $attr, $val );
+            }
+            else {
                 return $val;
             }
         }
 
+        # 离线模式检查
         if ( $self->{Offline} ) {
             $self->error_throw(
-                "SNMP::Info::_global: Offline but $attr is not in cache\n" );
+                "SNMP::Info::_global: Offline but $attr is not in cache\n");
             return;
         }
 
+        # 调试信息输出
         if ( $self->debug() ) {
-            # Let's get the MIB Module and leaf name along with the OID
-            my $qual_leaf = SNMP::translateObj($oid,0,1) || '';
+
+            # 获取MIB模块和叶节点名称以及OID
+            my $qual_leaf = SNMP::translateObj( $oid, 0, 1 ) || '';
             print "SNMP::Info::_global $method : $qual_leaf : $oid\n";
         }
+
+        # 执行SNMP GET操作
+        # 获取单个标量值（如sysName、sysUpTime等）
         my $val = $sess->get($oid);
 
-        # Mark as gotten. Even if it fails below, we don't want to keep failing.
+        # 标记为已获取，即使下面失败，我们也不想继续失败
+        # 这防止了重复的SNMP调用
         $self->{"_$attr"} = undef;
 
+        # 错误处理 - 检查SNMP会话错误
         if ( $sess->{ErrorStr} ) {
             $self->error_throw(
                 "SNMP::Info::_global($method) $sess->{ErrorStr}");
             return;
         }
 
+        # 处理SNMP错误响应
         if ( defined $val and $val eq 'NOSUCHOBJECT' ) {
             $self->error_throw("SNMP::Info::_global($method) NOSUCHOBJECT");
             return;
@@ -4429,12 +4915,12 @@ sub _global {
             return;
         }
 
-        # Save Cached Value
-        $self->_cache($attr, $val);
+        # 保存缓存值 - 避免重复的SNMP调用
+        $self->_cache( $attr, $val );
 
-        # Data Munging
+        # 数据格式化 - 将原始SNMP数据转换为人类友好格式
         if ( !$raw ) {
-            $val = $self->_munge($attr, $val);
+            $val = $self->_munge( $attr, $val );
         }
 
         return $val;
@@ -4455,9 +4941,12 @@ $info->_set('name','dog',3);
 =cut
 
 sub _set {
+
+    # 设置方法 - 内部使用，由set_multi()运行SNMP set命令，运行时清除attr缓存
     my ( $self, $attr, $val, $iid, $type ) = @_;
     my $varbind_list_ref;
 
+    # 处理单个属性或属性数组
     if ( !ref($attr) ) {
         $varbind_list_ref = [ [ $attr, $iid, $val, $type ] ];
     }
@@ -4466,35 +4955,43 @@ sub _set {
         $varbind_list_ref = $attr if ref( $$attr[0] ) =~ /ARRAY/;
     }
     else {
-        $self->error_throw(
-            "SNMP::Info::_set - Failed. Invalid arguments"
-        );
+        $self->error_throw("SNMP::Info::_set - Failed. Invalid arguments");
         return;
     }
 
+    # 获取会话和函数/全局变量引用
     my $sess = $self->session();
     return unless defined $sess;
 
     my $funcs   = $self->funcs();
     my $globals = $self->globals();
 
+    # 处理每个变量列表
     foreach my $var_list (@$varbind_list_ref) {
         my $list_attr = $var_list->[0];
         my $list_iid  = $var_list->[1];
         my $list_val  = $var_list->[2];
 
-        # Get rid of non-printable chars in $list_val for debug statements
+        # 为调试语句移除$list_val中的非打印字符
         $list_val =~ s/\W//;
 
-        # Instance is 0 for scalars without a supplied instance
+        # 对于没有提供实例的标量，实例为0
         $var_list->[1] = $list_iid = defined $list_iid ? $list_iid : '0';
 
-        # Lookup oid
+        # 查找OID - 将属性名转换为SNMP OID
         my $oid = undef;
-        $oid = $list_attr             if SNMP::translateObj($list_attr);
-        $oid = $globals->{$list_attr} if defined $globals->{$list_attr};
-        $oid = $funcs->{$list_attr}   if defined $funcs->{$list_attr};
 
+        # 尝试从不同来源查找OID
+        # 1. 直接从MIB中查找（如'sysContact'）
+        $oid = $list_attr if SNMP::translateObj($list_attr);
+
+        # 2. 从全局变量哈希中查找
+        $oid = $globals->{$list_attr} if defined $globals->{$list_attr};
+
+        # 3. 从函数哈希中查找
+        $oid = $funcs->{$list_attr} if defined $funcs->{$list_attr};
+
+        # 如果找不到OID，抛出错误
         unless ( defined $oid ) {
             $self->error_throw(
                 "SNMP::Info::_set($list_attr,$list_val) - Failed to find $list_attr in \%GLOBALS or \%FUNCS or loaded MIB."
@@ -4502,22 +4999,26 @@ sub _set {
             return;
         }
 
-        # Check for fully qualified attr
+        # 检查完全限定的属性 - 处理MIB模块前缀
         if ( $oid =~ /__/ ) {
-            $oid =~ s/__/::/;
-            $oid =~ s/_/-/g;
+            $oid =~ s/__/::/;    # 将双下划线转换为双冒号
+            $oid =~ s/_/-/g;     # 将下划线转换为连字符
         }
 
         $var_list->[0] = $oid;
 
+        # 调试输出和清除缓存
         $self->debug()
             and print
             "SNMP::Info::_set $list_attr.$list_iid ($oid.$list_iid) = $list_val\n";
         delete $self->{"_$list_attr"};
     }
 
+    # 执行SNMP SET操作
+    # 这是实际的SNMP写操作，需要设备支持读写权限
     my $rv = $sess->set($varbind_list_ref);
 
+    # 错误处理 - 检查SNMP SET操作是否成功
     if ( $sess->{ErrorStr} ) {
         $self->error_throw("SNMP::Info::_set $sess->{ErrorStr}");
         return;
@@ -4538,6 +5039,8 @@ $info->_set('name','dog',3) and _make_setter creates the set_name() method.
 =cut
 
 sub _make_setter {
+
+    # 设置器生成方法 - 内部使用，为SNMP SET操作创建动态方法
     my $method = shift;
     my $oid    = shift;
 
@@ -4548,35 +5051,38 @@ sub _make_setter {
 
         my $set_oid = $oid;
         my $globals = $self->globals();
-        my $attr = $method;
-        $attr =~ s/^set_//;
+        my $attr    = $method;
+        $attr =~ s/^set_//;    # 移除'set_'前缀获取属性名
 
-        # The only thing which may give us the iid in $oid should be
-        # a %GLOBALS entry appended with a number.  In that case strip it
-        # from the OID and use it as $iid
+        # 处理全局变量中的实例ID
+        # 如果OID包含实例ID（以数字结尾），则提取它
         if ( defined $globals->{$attr} && $globals->{$attr} =~ /(\.\d+$)/ ) {
             $iid = $1;
-            $set_oid =~ s/$iid//;
+            $set_oid =~ s/$iid//;    # 从OID中移除实例ID
         }
 
-        # If we don't have $iid now we should be a %GLOBALS entry or single
-        # instance MIB leaf so default to zero
+        # 如果没有实例ID，则默认为.0（标量对象）
         $iid = defined $iid ? $iid : '.0';
 
-        # prepend dot if necessary to $iid
+        # 确保实例ID以点开头
         $iid = ".$iid" unless $iid =~ /^\./;
 
         my $sess = $self->session();
         return unless defined $sess;
 
+        # 构建完整的OID（基础OID + 实例ID）
         $set_oid .= "$iid";
 
+        # 调试输出和清除缓存
         $self->debug()
             and print "SNMP::Info::_set $method$iid ($set_oid) = $val\n";
         delete $self->{"_$attr"};
 
+        # 执行SNMP SET操作
+        # 这是实际的SNMP写操作，需要设备支持读写权限
         my $rv = $sess->set( $set_oid, $val );
 
+        # 错误处理 - 检查SNMP SET操作是否成功
         if ( $sess->{ErrorStr} ) {
             $self->error_throw("SNMP::Info::_set $sess->{ErrorStr}");
             return;
@@ -4619,6 +5125,8 @@ Example:
 =cut
 
 sub set_multi {
+
+    # 多重设置方法 - 执行多个SNMP SET操作
     my $self = shift;
 
     return $self->_set(@_);
@@ -4638,17 +5146,21 @@ Note return value has changed since version 0.3
 =cut
 
 sub load_all {
+
+    # 加载所有方法 - 调试例程，为$info->funcs()中的每个条目运行$info->load_METHOD()
     my $self = shift;
     my $sess = $self->session();
     return unless defined $sess;
 
     my $funcs = $self->funcs();
 
+    # 为每个函数运行load_方法
     foreach my $attrib ( keys %$funcs ) {
         $attrib = "load_$attrib";
         $self->$attrib();
     }
 
+    # 标记为已加载所有数据
     $self->{_all}++;
 
     return unless defined wantarray;
@@ -4667,10 +5179,13 @@ Note return value has changed since version 0.3
 =cut
 
 sub all {
+
+    # 全部数据方法 - 运行$info->load_all()一次然后返回$info->store()
     my $self = shift;
     my $sess = $self->session();
     return unless defined $sess;
 
+    # 如果尚未加载所有数据，则加载
     $self->load_all() unless defined $self->{_all};
 
     return $self->store();
@@ -4689,6 +5204,8 @@ These methods return data as a reference to a hash.
 =cut
 
 sub _load_attr {
+
+    # 属性加载方法 - 内部使用，由AUTOLOAD从%FUNCS或MIB表叶节点名称创建动态方法
     my $method = shift;
     my $oid    = shift;
 
@@ -4699,90 +5216,92 @@ sub _load_attr {
         my $sess = $self->session();
         return unless defined $sess;
 
-        my $ver    = $self->snmp_ver();
+        my $ver = $self->snmp_ver();
 
+        # 检查方法类型
         my $load = $method =~ /^load/;
         my $raw  = $method =~ /raw$/;
 
+        # 提取属性名称
         my $attr = $method;
         $attr =~ s/^(load|orig)_//;
         $attr =~ s/_raw$//;
 
-        # Return cached data unless loading or partial
-        # We now store in raw format so munge before returning
-        # unless expecting raw data
-        return $self->_show_attr($attr, $raw)
+        # 除非正在加载或部分加载，否则返回缓存数据
+        # 我们现在以原始格式存储，所以在返回前进行格式化
+        # 除非期望原始数据
+        return $self->_show_attr( $attr, $raw )
             if ( defined $self->{"_${attr}"}
             && !$load
             && !defined $partial );
 
+        # 离线模式检查
         if ( $self->{Offline} ) {
             $self->error_throw(
-                "SNMP::Info::_load_attr: Offline but $attr is not in cache\n" );
+                "SNMP::Info::_load_attr: Offline but $attr is not in cache\n"
+            );
             return;
         }
 
-        # We want the qualified leaf name so that we can
-        # specify the Module (MIB) in the case of private leaf naming
-        # conflicts.  Example: ALTEON-TIGON-SWITCH-MIB::agSoftwareVersion
-        # and ALTEON-CHEETAH-SWITCH-MIB::agSoftwareVersion
-        # Third argument to translateObj specifies the Module prefix
+        # 我们想要限定的叶节点名称，这样我们就可以
+        # 在私有叶节点命名冲突的情况下指定模块（MIB）
+        # 例如：ALTEON-TIGON-SWITCH-MIB::agSoftwareVersion
+        # 和 ALTEON-CHEETAH-SWITCH-MIB::agSoftwareVersion
+        # translateObj的第三个参数指定模块前缀
 
-        my $qual_leaf = SNMP::translateObj($oid,0,1) || '';
+        my $qual_leaf = SNMP::translateObj( $oid, 0, 1 ) || '';
 
-        # We still want just the leaf since a SNMP get in the case of a
-        # partial fetch may strip the Module portion upon return.  We need
-        # the match to make sure we didn't leave the table during getnext
-        # requests
+        # 我们仍然只想要叶节点，因为在部分获取的情况下，SNMP get可能会在返回时剥离模块部分
+        # 我们需要匹配以确保我们在getnext请求期间没有离开表
 
         my ($leaf) = $qual_leaf =~ /::(.+)$/;
 
-        # If we weren't able to translate, we'll only have an OID
+        # 如果我们无法翻译，我们只会有一个OID
         $leaf = $oid unless defined $leaf;
 
+        # 调试输出
         $self->debug()
             and print "SNMP::Info::_load_attr $method : $qual_leaf",
-            defined $partial ? "($partial)" : '', " : $oid" ,
-            defined $partial ? ".$partial" : '', "\n";
+            defined $partial ? "($partial)" : '', " : $oid",
+            defined $partial ? ".$partial"  : '', "\n";
 
-        my $var = SNMP::Varbind->new( [$qual_leaf, $partial] );
+        my $var = SNMP::Varbind->new( [ $qual_leaf, $partial ] );
 
-        # So devices speaking SNMP v.1 are not supposed to give out
-        # data from SNMP2, but most do.  Net-SNMP, being very precise
-        # will tell you that the SNMP OID doesn't exist for the device.
-        # They have a flag RetryNoSuch that is used for get() operations,
-        # but not for getnext().  We set this flag normally, and if we're
-        # using V1, let's try and fetch the data even if we get one of those.
+        # 所以使用SNMP v.1的设备不应该提供SNMP2的数据，但大多数都这样做
+        # Net-SNMP，非常精确，会告诉你设备的SNMP OID不存在
+        # 他们有一个RetryNoSuch标志，用于get()操作，但不用于getnext()
+        # 我们通常设置这个标志，如果我们使用V1，即使我们得到其中一个，也让我们尝试获取数据
 
         my $localstore = undef;
         my $errornum   = 0;
         my %seen       = ();
 
+        # 设置批量遍历参数
+        # 批量遍历是SNMPv2c/v3的高效数据获取方式，可以一次获取多个OID
         my $vars = [];
         my $bulkwalk_no
             = $self->can('bulkwalk_no') ? $self->bulkwalk_no() : 0;
-        my $bulkwalk_on = defined $self->{BulkWalk} ? $self->{BulkWalk} : 1;
+        my $bulkwalk_on  = defined $self->{BulkWalk} ? $self->{BulkWalk} : 1;
         my $can_bulkwalk = $bulkwalk_on && !$bulkwalk_no;
-        my $repeaters = $self->{BulkRepeaters} || $REPEATERS;
-        my $bulkwalk = $can_bulkwalk && $ver != 1;
+        my $repeaters    = $self->{BulkRepeaters} || $REPEATERS;
+        my $bulkwalk     = $can_bulkwalk && $ver != 1;
         my $loopdetect
             = defined $self->{LoopDetect} ? $self->{LoopDetect} : 1;
 
         if ( defined $partial ) {
 
-            # Try a GET, in case the partial is a leaf OID.
-            # Would like to only do this if we know the OID is
-            # long enough; implementing that would require a
-            # lot of MIB mucking.
+            # 尝试GET，以防部分是叶节点OID
+            # 希望只有在我们知道OID足够长时才这样做
+            # 实现这需要大量的MIB处理
             my $try = $sess->get($var);
             $errornum = $sess->{ErrorNum};
             if ( defined($try) && $errornum == 0 && $try !~ /^NOSUCH/ ) {
                 $var->[2] = $try;
                 $vars     = [$var];
-                $bulkwalk = 1;        # fake a bulkwalk return
+                $bulkwalk = 1;        # 伪造批量遍历返回
             }
 
-            # We want to execute the while loop below for the getnext request.
+            # 我们希望为getnext请求执行下面的while循环
             if (    $ver == 1
                 and $sess->{ErrorNum}
                 and $sess->{ErrorStr} =~ /nosuch/i )
@@ -4791,7 +5310,8 @@ sub _load_attr {
             }
         }
 
-        # Use BULKWALK if we can because its faster
+        # 使用批量遍历（如果可能），因为它更快
+        # 批量遍历可以一次获取多个连续的OID，比逐个GETNEXT更高效
         if ( $bulkwalk && @$vars == 0 ) {
             ($vars) = $sess->bulkwalk( 0, $repeaters, $var );
             if ( $sess->{ErrorNum} ) {
@@ -4802,13 +5322,15 @@ sub _load_attr {
             }
         }
 
+        # 主数据获取循环 - 遍历SNMP表数据
         while ( !$errornum ) {
             if ($bulkwalk) {
+
+                # 从批量遍历结果中获取下一个变量
                 $var = shift @$vars or last;
             }
             else {
-
-                # GETNEXT instead of BULKWALK
+                # 使用GETNEXT而不是批量遍历（SNMPv1或禁用批量遍历时）
                 $sess->getnext($var);
                 $errornum = $sess->{ErrorNum};
             }
@@ -4819,10 +5341,11 @@ sub _load_attr {
                     Dumper($var);
             }
 
-            # Check if we've left the requested subtree
+            # 检查是否已离开请求的子树
+            # 确保我们仍在正确的MIB表中，避免获取无关数据
             last if $var->[0] !~ /$leaf$/;
-            my $iid = $var->[1];
-            my $val = $var->[2];
+            my $iid = $var->[1];    # 实例标识符（Instance ID）
+            my $val = $var->[2];    # 实际值
 
             unless ( defined $iid ) {
                 $self->error_throw(
@@ -4859,9 +5382,11 @@ sub _load_attr {
                 last;
             }
 
+            # 环路检测 - 防止无限循环
             if ($loopdetect) {
 
-                # Check to see if we've already seen this IID (looping)
+                # 检查是否已经见过这个IID（循环检测）
+                # 某些设备可能返回重复的OID，导致无限循环
                 if ( defined $seen{$iid} and $seen{$iid} ) {
                     $self->error_throw("Looping on: $method iid:$iid. ");
                     last;
@@ -4882,18 +5407,21 @@ sub _load_attr {
                 next;
             }
 
+            # 将数据存储到本地存储中
             $localstore->{$iid} = $val;
 
         }
 
-        # Cache data if we are not getting partial data:
+        # 如果不是部分数据获取，则缓存数据
+        # 缓存可以避免重复的SNMP调用，提高性能
         if ( !defined $partial ) {
-            $self->_cache($attr, $localstore);
+            $self->_cache( $attr, $localstore );
         }
 
-        # Data Munging
+        # 数据格式化处理
+        # 将原始SNMP数据转换为人类友好的格式
         if ( !$raw ) {
-            $localstore = $self->_munge($attr, $localstore);
+            $localstore = $self->_munge( $attr, $localstore );
         }
 
         return $localstore;
@@ -4907,6 +5435,8 @@ Used internally by AUTOLOAD to return data called by methods listed in %FUNCS.
 =cut
 
 sub _show_attr {
+
+    # 属性显示方法 - 内部使用，显示属性数据，可选择原始或格式化输出
     my $self = shift;
     my $attr = shift;
     my $raw  = shift;
@@ -4915,7 +5445,7 @@ sub _show_attr {
 
     if ( !$raw ) {
         my $localstore = $store->{$attr};
-        return $self->_munge($attr, $localstore);
+        return $self->_munge( $attr, $localstore );
     }
     else {
         return $store->{$attr};
@@ -4929,6 +5459,8 @@ Returns true or false based upon snmp connectivity to an IP.
 =cut
 
 sub snmp_connect_ip {
+
+    # SNMP连接测试方法 - 测试到指定IP地址的SNMP连接性
     my $self = shift;
     my $ip   = shift;
     my $ver  = $self->snmp_ver();
@@ -4976,6 +5508,8 @@ returns the packed bitmask
 =cut
 
 sub modify_port_list {
+
+    # 端口列表修改方法 - 修改端口列表中的特定偏移位置
     my ( $self, $portlist, $offset, $replacement ) = @_;
 
     print "Original port list: @$portlist \n" if $self->debug();
@@ -5002,20 +5536,32 @@ anything useful.
 =cut
 
 sub _cache {
+
+    # 缓存方法 - 内部使用，缓存检索到的数据以避免重复的Net-SNMP调用
+    # 实现数据缓存机制，提高性能并减少网络请求
     my $self = shift;
-    my ($attr, $data) = @_;
+    my ( $attr, $data ) = @_;
     my $store = $self->store();
 
-    if (ref {} eq ref $data) {
-        if (! Scalar::Util::looks_like_number($self->{"_${attr}"})) {
+    # 如果数据是哈希引用（表数据）
+    if ( ref {} eq ref $data ) {
+
+        # 检查缓存标志是否为数字
+        if ( !Scalar::Util::looks_like_number( $self->{"_${attr}"} ) ) {
+
             # https://github.com/netdisco/snmp-info/issues/464
-            # perhaps this is being set twice and first time gets $data ??
+            # 可能被设置了两次，第一次获取$data？？
             $self->{"_${attr}"} = 0;
         }
+
+        # 增加缓存计数
         $self->{"_${attr}"}++;
+
+        # 将数据存储到存储哈希中
         $store->{$attr} = $data;
     }
     else {
+        # 标量数据直接存储
         $self->{"_$attr"} = $data;
     }
 }
@@ -5033,15 +5579,22 @@ MUNGE is installed, and it's safe to call this method regardless.
 =cut
 
 sub _munge {
+
+    # 数据格式化方法 - 内部使用，对原始SNMP数据进行格式化处理
+    # 将SNMP原始数据转换为人类友好的格式
     my $self = shift;
-    my ($attr, $data) = @_;
+    my ( $attr, $data ) = @_;
     my $munge = $self->munge();
 
+    # 如果没有定义格式化函数，直接返回原始数据
     return $data unless defined $munge->{$attr};
 
-    if (ref {} eq ref $data) {
+    # 如果数据是哈希引用（表数据）
+    if ( ref {} eq ref $data ) {
         my $subref = $munge->{$attr};
         my %munged;
+
+        # 遍历哈希中的每个键值对，对每个值进行格式化
         foreach my $key ( keys %$data ) {
             my $value = $data->{$key};
             next unless defined $value;
@@ -5050,6 +5603,7 @@ sub _munge {
         return \%munged;
     }
     else {
+        # 标量数据直接格式化
         return unless $data;
         my $subref = $munge->{$attr};
         return $subref->($data);
@@ -5076,42 +5630,52 @@ OID.  Write access for set_ methods, read access for others.
 =cut
 
 sub _validate_autoload_method {
+
+    # 自动加载方法验证 - 内部使用，验证自动加载方法的有效性
     my $self   = shift;
     my $method = shift;
 
+    # 检查是否为设置方法
     my $setter = $method =~ /^set/;
-    my $attr = $method;
+    my $attr   = $method;
+
+    # 提取基础属性名（移除前缀和后缀）
     $attr =~ s/^(load|set|orig)_//;
     $attr =~ s/_raw$//;
 
     my $globals = $self->globals();
     my $funcs   = $self->funcs();
 
+    # 查找MIB叶节点名称
+    # 优先级：全局变量 > 函数 > 原始方法名
     my $leaf_name = $globals->{$attr} || $funcs->{$attr} || $attr;
 
-    # Check for fully qualified name
+    # 检查完全限定的MIB名称
     if ( $leaf_name =~ /__/ ) {
-        $leaf_name =~ s/__/::/;
-        $leaf_name =~ s/_/-/g;
+        $leaf_name =~ s/__/::/;    # 将双下划线转换为双冒号
+        $leaf_name =~ s/_/-/g;     # 将下划线转换为连字符
     }
 
-    # skip if offline
+    # 离线模式检查 - 如果离线且数据在缓存中，则允许访问
     if ( $self->{Offline} ) {
-        return [1,(exists $self->{store}->{$method} ? 1: 0)];
+        return [ 1, ( exists $self->{store}->{$method} ? 1 : 0 ) ];
     }
 
-    # (#325) lazy load legacy RFC1213-MIB only if needed
+    # 延迟加载传统RFC1213-MIB（仅在需要时）
+    # 这是为了向后兼容性，避免不必要的MIB加载
     SNMP::loadModules('RFC1213-MIB')
-      if $leaf_name =~ m/^(?:RFC1213-MIB::|ipr_|ipRoute)/
-         and not SNMP::translateObj($leaf_name);
+        if $leaf_name =~ m/^(?:RFC1213-MIB::|ipr_|ipRoute)/
+        and not SNMP::translateObj($leaf_name);
 
-    # Translate MIB leaf node name to OID
+    # 将MIB叶节点名称转换为OID
     my $oid = SNMP::translateObj($leaf_name);
 
+    # 如果已经是数字OID格式，直接使用
     if ( $leaf_name =~ /^[.]?\d[\.\d]+$/ ) {
         $oid = $leaf_name;
     }
 
+    # 如果无法解析OID，则方法无效
     unless ( defined $oid ) {
         print
             "SNMP::Info::_validate_autoload_method($leaf_name) Unable to resolve method.\n"
@@ -5119,47 +5683,47 @@ sub _validate_autoload_method {
         return;
     }
 
-    # Validate that we have proper access for the operation
+    # 验证操作权限 - 检查是否有适当的访问权限
     my $access = '';
 
-    # Prevent autovivification by checking that MIB leaf exists
-    if (exists $SNMP::MIB{$oid}) {
+    # 防止自动创建，检查MIB叶节点是否存在
+    if ( exists $SNMP::MIB{$oid} ) {
         $access = $SNMP::MIB{$oid}{'access'} || '';
     }
 
-    # If we were given a fully qualified OID because we don't have the MIB
-    # file, it will translate above but we won't be able to check access so
-    # skip the check and return
-    if ($access && ($method =~ /^set/ && $access !~ /Write|Create/)
-        || ($method !~ /^set/ && $access eq 'NoAccess')) {
-
-            print
-                "SNMP::Info::_validate_autoload_method($attr : $oid) Not accessible for requested operation.\n"
-                if $self->debug();
-            return;
-
+    # 访问权限检查
+    # 对于SET操作，需要Write或Create权限
+    # 对于GET操作，不能是NoAccess
+    if ( $access && ( $method =~ /^set/ && $access !~ /Write|Create/ )
+        || ( $method !~ /^set/ && $access eq 'NoAccess' ) )
+    {
+        print
+            "SNMP::Info::_validate_autoload_method($attr : $oid) Not accessible for requested operation.\n"
+            if $self->debug();
+        return;
     }
 
-     my $table_leaf = 0;
+    my $table_leaf = 0;
 
-    # This is an expensive check so we assume anything in the funcs and globals
-    # hashes are known. Only for actual MIB leafs should we have to check the
-    # MIB. If the parent of the leaf has indexes it is contained within a table.
-    if ($funcs->{$attr}) {
-      $table_leaf = 1;
-     }
-    elsif (!$globals->{$attr}) {
+    # 表叶节点检测 - 这是一个昂贵的检查
+    # 我们假设funcs和globals哈希中的任何内容都是已知的
+    # 只有实际的MIB叶节点才需要检查MIB
+    # 如果叶节点的父节点有索引，则它包含在表中
+    if ( $funcs->{$attr} ) {
+        $table_leaf = 1;
+    }
+    elsif ( !$globals->{$attr} ) {
 
-        # Prevent autovivification
-        if (exists $SNMP::MIB{$oid} &&
-            exists $SNMP::MIB{$oid}{'parent'} &&
-            exists $SNMP::MIB{$oid}{'parent'}{'indexes'} &&
-            defined $SNMP::MIB{$oid}{'parent'}{'indexes'} &&
-            scalar( @{$SNMP::MIB{$oid}{'parent'}{'indexes'}} ) > 0)
+        # 防止自动创建，检查MIB结构
+        if (   exists $SNMP::MIB{$oid}
+            && exists $SNMP::MIB{$oid}{'parent'}
+            && exists $SNMP::MIB{$oid}{'parent'}{'indexes'}
+            && defined $SNMP::MIB{$oid}{'parent'}{'indexes'}
+            && scalar( @{ $SNMP::MIB{$oid}{'parent'}{'indexes'} } ) > 0 )
         {
             $table_leaf = 1;
         }
-     }
+    }
 
     # Tag on .0 for %GLOBALS and single instance MIB leafs unless
     # the leaf ends in a digit or we are going to use for a set operation
@@ -5188,6 +5752,8 @@ Returns undef if the method does not exist and can not be created.
 =cut
 
 sub can {
+
+    # 方法检查方法 - 检查方法是否存在或可以被创建
     my $self   = shift;
     my $method = shift;
 
@@ -5199,24 +5765,23 @@ sub can {
     my $validated = $self->_validate_autoload_method($method);
     return unless $validated;
 
-    my ($oid, $table) = @$validated;
+    my ( $oid, $table ) = @$validated;
 
     # _validate_autoload_method validates, so we need to check for
     # set_ , funcs, table leafs, and everything else goes to _global
     my $funcs = $self->funcs();
 
-    # We need to resolve funcs with a prefix or suffix
+    # 处理方法前缀和后缀 - 提取基础方法名
     my $base_method = $method;
-    $base_method =~ s/^(load|orig)_//;
-    $base_method =~ s/_raw$//;
+    $base_method =~ s/^(load|orig)_//;    # 移除load_或orig_前缀
+    $base_method =~ s/_raw$//;            # 移除_raw后缀
 
-    no strict 'refs';    ## no critic (ProhibitNoStrict )
+    no strict 'refs';                     ## no critic (ProhibitNoStrict )
 
-    # We could add load_/orig_/_raw alternatives to symbol table here on
-    # first call of any type for a global or func since they all use the same
-    # destination code, but they aren't used heavily in main code base so
-    # we'll just create if/when they are called rather than pollute the
-    # symbol table with entries that never get called.
+    # 动态方法创建策略
+    # 我们可以在这里为全局变量或函数添加load_/orig_/_raw替代方案到符号表
+    # 但由于它们在主代码库中使用不频繁，我们只在调用时创建
+    # 而不是用永远不会被调用的条目污染符号表
 
     # Between 2012-2020 we actually added the methods generated below to the
     # symbol table, but they were global to the SNMP::Info class, while
@@ -5224,14 +5789,22 @@ sub can {
     # objects. This made interacting with multiple device types from a single
     # script somewhat unreliable.
 
-    # Check for set_ ing.
+    # 根据方法类型选择适当的创建器
+    # 检查是否为设置方法（以set_开头）
     if ( $method =~ /^set_/ ) {
+
+        # 创建SNMP SET操作的方法
         return _make_setter( $method, $oid, @_ );
     }
+
+    # 检查是否为表方法（在%FUNCS中定义或为表叶节点）
     elsif ( defined $funcs->{$base_method} || $table ) {
+
+        # 创建表数据加载方法
         return _load_attr( $method, $oid, @_ );
     }
     else {
+        # 默认为全局标量方法
         return _global( $method, $oid );
     }
 }
@@ -5271,39 +5844,47 @@ subclass.
 =cut
 
 sub AUTOLOAD {
+
+    # 自动加载方法 - 处理动态方法创建和错误处理
+    # 当调用不存在的方法时，自动创建相应的SNMP查询方法
     my $self = shift;
     my ($sub_name) = $AUTOLOAD =~ /::([a-zA-Z0-9_-]+)$/;
 
+    # 忽略Carp模块的内部调用
     return if $sub_name eq 'CARP_TRACE';
 
-    # Typos in function calls in SNMP::Info subclasses turn into
-    # AUTOLOAD requests for non-methods.  While this is deprecated,
-    # we'll still get called, so report a less confusing error.
+    # SNMP::Info子类中函数调用的拼写错误会变成对非方法的AUTOLOAD请求
+    # 虽然这已被弃用，但我们仍会被调用，所以报告一个不那么令人困惑的错误
     if ( ref($self) !~ /SNMP::Info/ ) {
 
-        # croak reports one level too high.  die reports here.
-        # I would really like to get the place that's likely to
-        # have the typo, but perl doesn't want me to.
+        # croak报告一个级别太高，die在这里报告
+        # 我真的想得到可能有拼写错误的地方，但perl不让我这样做
         croak(
             "SNMP::Info::AUTOLOAD($AUTOLOAD) called with no class (probably typo of function call to $sub_name)"
         );
     }
 
-    # This enables us to use SUPER:: for AUTOLOAD methods as well
-    # as the true OO methods.  Method needs to be renamed to prevent
-    # namespace collision when we insert into the symbol table later.
+    # 这使我们能够对AUTOLOAD方法和真正的OO方法使用SUPER::
+    # 方法需要重命名以防止稍后插入符号表时的命名空间冲突
     if ( $AUTOLOAD =~ /SUPER::$sub_name$/ ) {
         $AUTOLOAD =~ s/SUPER::$sub_name/orig_$sub_name/;
         $sub_name = "orig_$sub_name";
     }
 
-    return unless my $meth_ref = $self->can($sub_name, @_);
+    # 检查方法是否存在并调用
+    # can()方法会验证方法是否有效，如果有效则返回方法引用
+    # 然后通过方法引用调用实际的方法实现
+    # 这是动态方法创建的核心 - 如果方法不存在，can()会创建它
+    return unless my $meth_ref = $self->can( $sub_name, @_ );
     return $self->$meth_ref(@_);
 
 }
 
-# Skip AUTOLOAD()
-sub DESTROY {}
+# 跳过AUTOLOAD()
+sub DESTROY {
+
+    # 析构函数 - 对象销毁时的清理工作
+}
 
 1;
 

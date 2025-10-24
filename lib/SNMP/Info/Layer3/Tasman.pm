@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Tasman
-#
+# SNMP::Info::Layer3::Tasman - Tasman网络设备SNMP接口模块
+# 本模块提供对Tasman网络设备的SNMP信息获取功能
+# 支持Tasman交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2012 Eric Miller
 # All Rights Reserved
 #
@@ -33,46 +36,55 @@ use strict;
 use warnings;
 use Exporter;
 
-use SNMP::Info::Layer3;
-use SNMP::Info::MAU;
+# 导入Tasman相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+use SNMP::Info::MAU;       # MAU（介质连接单元）功能
 
+# 定义继承关系，继承MAU和基础三层功能
 @SNMP::Info::Layer3::Tasman::ISA = qw/SNMP::Info::MAU
     SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Tasman::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层、MAU和Tasman专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
     %SNMP::Info::MAU::MIBS,
-    'NT-ENTERPRISE-DATA-MIB' => 'ntEnterpriseRouters',
-    'SYSTEM-MIB'             => 'nnsysVersion',
-    'CHASSIS-MIB'            => 'nnchassisModel',
-    'ENVIRONMENT-MIB'        => 'nnenvPwrsupStatus',
+    'NT-ENTERPRISE-DATA-MIB' => 'ntEnterpriseRouters',    # NT企业数据MIB
+    'SYSTEM-MIB'             => 'nnsysVersion',           # Tasman系统MIB
+    'CHASSIS-MIB'            => 'nnchassisModel',         # Tasman机箱MIB
+    'ENVIRONMENT-MIB'        => 'nnenvPwrsupStatus',      # Tasman环境MIB
 );
 
+# 定义全局变量，合并基础三层、MAU和Tasman专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
     %SNMP::Info::MAU::GLOBALS,
-    'ps1_type'      => 'nnenvPwrsupType.1',
-    'ps1_status'    => 'nnenvPwrsupStatus.1',
-    'ps2_type'      => 'nnenvPwrsupType.2',
-    'ps2_status'    => 'nnenvPwrsupStatus.2',
-    'nn_sys_ver'    => 'nnsysVersion',
-    'nn_ch_model'   => 'nnchassisModel',
-    'nn_ch_op_stat' => 'nnchassisOperStatus',
-    'nn_ch_serial'  => 'nnchassisSerialNumber',
+    'ps1_type'      => 'nnenvPwrsupType.1',               # Tasman电源1类型
+    'ps1_status'    => 'nnenvPwrsupStatus.1',             # Tasman电源1状态
+    'ps2_type'      => 'nnenvPwrsupType.2',               # Tasman电源2类型
+    'ps2_status'    => 'nnenvPwrsupStatus.2',             # Tasman电源2状态
+    'nn_sys_ver'    => 'nnsysVersion',                    # Tasman系统版本
+    'nn_ch_model'   => 'nnchassisModel',                  # Tasman机箱型号
+    'nn_ch_op_stat' => 'nnchassisOperStatus',             # Tasman机箱运行状态
+    'nn_ch_serial'  => 'nnchassisSerialNumber',           # Tasman机箱序列号
 );
 
+# 定义函数映射，合并基础三层和MAU函数
 %FUNCS = ( %SNMP::Info::Layer3::FUNCS, %SNMP::Info::MAU::FUNCS, );
 
+# 定义数据转换函数，合并基础三层和MAU转换函数
 %MUNGE = ( %SNMP::Info::Layer3::MUNGE, %SNMP::Info::MAU::MUNGE, );
 
-# use MAU-MIB for admin. duplex and admin. speed
+# 使用MAU-MIB获取管理双工模式和管理速度
+# 将Tasman的双工管理方法指向MAU模块的方法
 *SNMP::Info::Layer3::Tasman::i_duplex_admin
     = \&SNMP::Info::MAU::mau_i_duplex_admin;
+
+# 将Tasman的速度管理方法指向MAU模块的方法
 *SNMP::Info::Layer3::Tasman::i_speed_admin
     = \&SNMP::Info::MAU::mau_i_speed_admin;
 
@@ -86,14 +98,14 @@ my $module_map = {
     FXS_4M     => 'Voice Interface card - 4 port FXS',
     HSSI_1     => '1-port High Speed Serial',
     LMF_24     => '24-port 10/100 Fast Ethernet Layer2/3 switch',
-    LMG_10 =>
+    LMG_10     =>
         '10-port non-blocking 10/100/1000 Gigabit Ethernet Layer2/3 switch',
     LMG_44   => '44-port 10/100/1000 Gigabit Ethernet Layer 2/3 switch',
     LMP_24   => '24-port 10/100 fast Ethernet Layer2/3 PoE switch',
     PVIM_A   => 'Packetized Voice Module (PVIM)',
     SCIM_A   => 'Ipsec VPN Encryption Module',
     SERV_MOD => 'Secure Router 4134 Server Module',
-    VCM_A =>
+    VCM_A    =>
         'Medium Carrier module supports up to 4 FXO or FXS Small Modules',
     VOIP_A  => 'Packetized Voice Module (PVM)',
     VPN_A   => 'High Performance IPsec VPN Encryption Module',
@@ -115,7 +127,7 @@ sub os {
 
 sub os_ver {
     my $tasman  = shift;
-    my $version = $tasman->nn_sys_ver() || "";
+    my $version = $tasman->nn_sys_ver()  || "";
     my $descr   = $tasman->description() || "";
 
     # Newer versions
@@ -241,7 +253,7 @@ sub e_descr {
 sub e_serial {
     my $tasman = shift;
 
-    my $e_index = $tasman->e_index() || {};
+    my $e_index = $tasman->e_index()                   || {};
     my $serials = $tasman->nnchassisInfoSerialNumber() || {};
 
     my %e_serial;

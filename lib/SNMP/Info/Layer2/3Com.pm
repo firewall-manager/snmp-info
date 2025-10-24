@@ -37,38 +37,29 @@ use SNMP::Info::CDP;
 @SNMP::Info::Layer2::3Com::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::3Com::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $AUTOLOAD);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $AUTOLOAD );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer2::MIBS,
-    'A3Com-products-MIB' => 'wlanAP7760',
-);
+%MIBS = ( %SNMP::Info::Layer2::MIBS, 'A3Com-products-MIB' => 'wlanAP7760', );
 
-%GLOBALS = (
-    %SNMP::Info::Layer2::GLOBALS,
-);
+%GLOBALS = ( %SNMP::Info::Layer2::GLOBALS, );
 
-%FUNCS = (
-    %SNMP::Info::Layer2::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer2::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer2::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer2::MUNGE, );
 
 sub os {
     return '3Com';
 }
 
 sub serial {
-    my $dev  = shift;
+    my $dev      = shift;
     my $e_serial = $dev->e_serial();
 
     # Find entity table entry for this unit
     foreach my $e ( sort keys %$e_serial ) {
-        if (defined $e_serial->{$e} and $e_serial->{$e} !~ /^\s*$/) {
+        if ( defined $e_serial->{$e} and $e_serial->{$e} !~ /^\s*$/ ) {
             return $e_serial->{$e};
         }
     }
@@ -77,11 +68,12 @@ sub serial {
 
 sub os_ver {
 
-    my $dev = shift;
-    my $e_swver  = $dev->e_swver();
+    my $dev     = shift;
+    my $e_swver = $dev->e_swver();
+
     # Find entity table entry for this unit
     foreach my $e ( sort keys %$e_swver ) {
-        if (defined $e_swver->{$e} and $e_swver->{$e} !~ /^\s*$/) {
+        if ( defined $e_swver->{$e} and $e_swver->{$e} !~ /^\s*$/ ) {
             return $e_swver->{$e};
         }
     }
@@ -94,14 +86,15 @@ sub vendor {
 
 sub model {
     my $dsmodel = shift;
-    my $descr = $dsmodel->description();
+    my $descr   = $dsmodel->description();
 
-    if (defined ($descr)) {
-      if ($descr =~ /^([\S ]+) Software.*/) {
-        return $1;
-      } else {
-        return $descr;
-      }
+    if ( defined($descr) ) {
+        if ( $descr =~ /^([\S ]+) Software.*/ ) {
+            return $1;
+        }
+        else {
+            return $descr;
+        }
     }
     return;
 }

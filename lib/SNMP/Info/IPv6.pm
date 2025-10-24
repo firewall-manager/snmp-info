@@ -29,6 +29,9 @@
 
 package SNMP::Info::IPv6;
 
+# IPv6模块 - 提供对IPv6相关MIB的SNMP接口
+# 用于获取IPv6地址、路由和邻居发现等信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -37,7 +40,7 @@ use SNMP::Info;
 @SNMP::Info::IPv6::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::IPv6::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE, $METHOD);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE, $METHOD );
 
 use constant {
     IPMIB   => 1,
@@ -46,8 +49,6 @@ use constant {
 };
 
 $VERSION = '3.974000';
-
-
 
 %MIBS = (
     'IP-MIB'            => 'ipv6InterfaceTableLastChange',
@@ -58,106 +59,135 @@ $VERSION = '3.974000';
 %GLOBALS = ();
 
 %FUNCS = (
-    'ip_n2p_phys_addr'  => 'ipNetToPhysicalPhysAddress',    # IP-MIB
-    'c_inet_phys_addr'  => 'cInetNetToMediaPhysAddress',    # CISCO-IETF-IP-MIB
-    'i6_n2p_phys_addr'  => 'ipv6NetToMediaPhysAddress',     # IPV6-MIB
+    'ip_n2p_phys_addr' => 'ipNetToPhysicalPhysAddress',    # IP-MIB
+    'c_inet_phys_addr' => 'cInetNetToMediaPhysAddress',    # CISCO-IETF-IP-MIB
+    'i6_n2p_phys_addr' => 'ipv6NetToMediaPhysAddress',     # IPV6-MIB
 
-    'ip_n2p_phys_type'  => 'ipNetToPhysicalType',           # IP-MIB
-    'c_inet_phys_type'  => 'cInetNetToMediaType',           # CISCO-IETF-IP-MIB
-    'i6_n2p_phys_type'  => 'ipv6NetToMediaType',            # IPV6-MIB
+    'ip_n2p_phys_type' => 'ipNetToPhysicalType',           # IP-MIB
+    'c_inet_phys_type' => 'cInetNetToMediaType',           # CISCO-IETF-IP-MIB
+    'i6_n2p_phys_type' => 'ipv6NetToMediaType',            # IPV6-MIB
 
-    'ip_n2p_phys_state' => 'ipNetToPhysicalState',          # IP-MIB
-    'c_inet_phys_state' => 'cInetNetToMediaState',          # CISCO-IETF-IP-MIB
-    'i6_n2p_phys_state' => 'ipv6IfNetToMediaState',         # IPV6-MIB
+    'ip_n2p_phys_state' => 'ipNetToPhysicalState',         # IP-MIB
+    'c_inet_phys_state' => 'cInetNetToMediaState',         # CISCO-IETF-IP-MIB
+    'i6_n2p_phys_state' => 'ipv6IfNetToMediaState',        # IPV6-MIB
 
-    'ip_pfx_origin'     => 'ipAddressPrefixOrigin',         # IP-MIB
-    'c_pfx_origin'      => 'cIpAddressPfxOrigin',           # CISCO-IETF-IP-MIB
+    'ip_pfx_origin' => 'ipAddressPrefixOrigin',            # IP-MIB
+    'c_pfx_origin'  => 'cIpAddressPfxOrigin',              # CISCO-IETF-IP-MIB
 
-    'ip_addr6_pfx'      => 'ipAddressPrefix',               # IP-MIB
-    'c_addr6_pfx'       => 'cIpAddressPrefix',              # CISCO-IETF-IP-MIB
+    'ip_addr6_pfx' => 'ipAddressPrefix',                   # IP-MIB
+    'c_addr6_pfx'  => 'cIpAddressPrefix',                  # CISCO-IETF-IP-MIB
 
-    # Commented out are not-accessible according to MIB
-    #'ip_addr6_pfxlen'   => 'ipAddressPrefixLength',        # IP-MIB
-    #'c_addr6_pfxlen'    => 'cIpAddressPfxLength',          # CISCO-IETF-IP-MIB
-    'i6_addr_pfxlen'    => 'ipv6AddrPfxLength',             # IPV6-MIB
+   # Commented out are not-accessible according to MIB
+   #'ip_addr6_pfxlen'   => 'ipAddressPrefixLength',        # IP-MIB
+   #'c_addr6_pfxlen'    => 'cIpAddressPfxLength',          # CISCO-IETF-IP-MIB
+    'i6_addr_pfxlen' => 'ipv6AddrPfxLength',    # IPV6-MIB
 
-    'ip_addr6_index'    => 'ipAddressIfIndex',              # IP-MIB
-    'c_addr6_index'     => 'cIpAddressIfIndex',             # CISCO-IETF-IP-MIB
+    'ip_addr6_index' => 'ipAddressIfIndex',     # IP-MIB
+    'c_addr6_index'  => 'cIpAddressIfIndex',    # CISCO-IETF-IP-MIB
 
-    'ip_addr6_type'     => 'ipAddressType',                 # IP-MIB
-    'c_addr6_type'      => 'cIpAddressType',                # CISCO-IETF-IP-MIB
+    'ip_addr6_type' => 'ipAddressType',         # IP-MIB
+    'c_addr6_type'  => 'cIpAddressType',        # CISCO-IETF-IP-MIB
 );
 
 %MUNGE = (
-    'ip_n2p_phys_addr'  => \&SNMP::Info::munge_mac,
-    'c_inet_phys_addr'  => \&munge_physaddr,
-    'i6_n2p_phys_addr'  => \&SNMP::Info::munge_mac,
+    'ip_n2p_phys_addr' => \&SNMP::Info::munge_mac,
+    'c_inet_phys_addr' => \&munge_physaddr,
+    'i6_n2p_phys_addr' => \&SNMP::Info::munge_mac,
 );
 
 sub parse_inetaddress {
-    my ($info, $inetaddress) = @_;
-    my @parts = split(/\./, $inetaddress);
-    # first part is the InetAddressType
+
+    # 网络地址解析方法 - 解析InetAddress格式的网络地址
+    my ( $info, $inetaddress ) = @_;            # SNMP对象和网络地址字符串
+    my @parts = split( /\./, $inetaddress );    # 按点分割地址字符串
+
+    # 第一部分是InetAddressType（地址类型）
     my $addrtype = shift @parts;
-    # second part is the number of octets
+
+    # 第二部分是八位字节的数量
     my $addrsize = shift @parts;
-    # InetAddressIPv4
-    if ($addrtype == 1) {
-        if ($addrsize == 4) {
-            my @ipv4 = @parts[0..3];
+
+    # InetAddressIPv4（IPv4地址类型）
+    if ( $addrtype == 1 ) {
+        if ( $addrsize == 4 ) {
+
+            # 提取IPv4地址的4个八位字节
+            my @ipv4 = @parts[ 0 .. 3 ];
             return {
-                type    => $addrtype,
-                address => join('.', @ipv4),
+                type    => $addrtype,             # 地址类型
+                address => join( '.', @ipv4 ),    # 格式化的IPv4地址
             };
         }
-        elsif ($info->debug()) {
-            print("invalid number of octets '$addrsize' for InetAddressIPv4 '$inetaddress'\n");
+        elsif ( $info->debug() ) {
+
+            # 调试模式下输出错误信息
+            print(
+                "invalid number of octets '$addrsize' for InetAddressIPv4 '$inetaddress'\n"
+            );
         }
     }
-    # InetAddressIPv6
-    if ($addrtype == 2) {
-        if ($addrsize == 16) {
-            my @ipv6 = @parts[0..15];
+
+    # InetAddressIPv6（IPv6地址类型）
+    if ( $addrtype == 2 ) {
+        if ( $addrsize == 16 ) {
+
+            # 提取IPv6地址的16个八位字节
+            my @ipv6 = @parts[ 0 .. 15 ];
             return {
-                type    => $addrtype,
-                address => join(':', unpack('(H4)*', pack('C*', @ipv6))),
+                type    => $addrtype,    # 地址类型
+                                         # 将字节数组转换为十六进制IPv6地址格式
+                address =>
+                    join( ':', unpack( '(H4)*', pack( 'C*', @ipv6 ) ) ),
             };
         }
-        elsif ($info->debug()) {
-            print("invalid number of octets '$addrsize' for InetAddressIPv4 '$inetaddress'\n");
+        elsif ( $info->debug() ) {
+
+            # 调试模式下输出错误信息
+            print(
+                "invalid number of octets '$addrsize' for InetAddressIPv6 '$inetaddress'\n"
+            );
         }
     }
+
     # InetAddressIPv4z
-    elsif ($addrtype == 3) {
-        if ($addrsize == 8) {
-            my @ipv4 = @parts[0..3];
-            my @zone_identifier = @parts[4..7];
+    elsif ( $addrtype == 3 ) {
+        if ( $addrsize == 8 ) {
+            my @ipv4            = @parts[ 0 .. 3 ];
+            my @zone_identifier = @parts[ 4 .. 7 ];
             return {
                 type            => $addrtype,
-                address         => join('.', @ipv4),
-                zone_identifier => unpack("L", pack("C*", @zone_identifier)),
+                address         => join( '.', @ipv4 ),
+                zone_identifier =>
+                    unpack( "L", pack( "C*", @zone_identifier ) ),
             };
         }
-        elsif ($info->debug()) {
-            print("invalid number of octets '$addrsize' for InetAddressIPv4z '$inetaddress'\n");
+        elsif ( $info->debug() ) {
+            print(
+                "invalid number of octets '$addrsize' for InetAddressIPv4z '$inetaddress'\n"
+            );
         }
     }
+
     # InetAddressIPv6z
-    elsif ($addrtype == 4) {
-        if ($addrsize == 20) {
-            my @ipv6 = @parts[0..15];
-            my @zone_identifier = @parts[16..19];
+    elsif ( $addrtype == 4 ) {
+        if ( $addrsize == 20 ) {
+            my @ipv6            = @parts[ 0 .. 15 ];
+            my @zone_identifier = @parts[ 16 .. 19 ];
             return {
-                type            => $addrtype,
-                address         => join(':', unpack('(H4)*', pack('C*', @ipv6))),
-                zone_identifier => unpack("L", pack("C*", @zone_identifier)),
+                type    => $addrtype,
+                address =>
+                    join( ':', unpack( '(H4)*', pack( 'C*', @ipv6 ) ) ),
+                zone_identifier =>
+                    unpack( "L", pack( "C*", @zone_identifier ) ),
             };
         }
-        elsif ($info->debug()) {
-            print("invalid number of octets '$addrsize' for InetAddressIPv6z '$inetaddress'\n");
+        elsif ( $info->debug() ) {
+            print(
+                "invalid number of octets '$addrsize' for InetAddressIPv6z '$inetaddress'\n"
+            );
         }
     }
-    elsif ($info->debug()) {
+    elsif ( $info->debug() ) {
         print("unsupported address type '$addrtype'\n");
     }
 
@@ -167,263 +197,344 @@ sub parse_inetaddress {
 sub ipv6_n2p_mac {
     my $info = shift;
     my $return;
-    my $phys_addr = &_test_methods( $info, {
-        ip_n2p_phys_addr => IPMIB,
-        c_inet_phys_addr => CISCO,
-        i6_n2p_phys_addr => IPV6MIB,
-    });
+    my $phys_addr = &_test_methods(
+        $info,
+        {   ip_n2p_phys_addr => IPMIB,
+            c_inet_phys_addr => CISCO,
+            i6_n2p_phys_addr => IPV6MIB,
+        }
+    );
     return unless defined $phys_addr;
-    foreach my $row (keys %$phys_addr) {
-        if ($row =~ /^(\d+)\.(\d+)\.(\d+)\.([\d\.]+)$/) {
-            my $ifindex = $1; my $addrtype = $2; my $addrsize = $3; my $v6addr = $4;
-            if ($info::METHOD == IPV6MIB) {
-                # IPV6-MIB doesn't include the addrtype in the index;
-                # also, address syntax is IPv6Address (fixed 16 bytes) and not InetAddress (length field followed by address bytes)
-                $v6addr = join('.', $addrtype, $addrsize, $v6addr);
+    foreach my $row ( keys %$phys_addr ) {
+        if ( $row =~ /^(\d+)\.(\d+)\.(\d+)\.([\d\.]+)$/ ) {
+            my $ifindex  = $1;
+            my $addrtype = $2;
+            my $addrsize = $3;
+            my $v6addr   = $4;
+            if ( $info::METHOD == IPV6MIB ) {
+
+# IPV6-MIB doesn't include the addrtype in the index;
+# also, address syntax is IPv6Address (fixed 16 bytes) and not InetAddress (length field followed by address bytes)
+                $v6addr   = join( '.', $addrtype, $addrsize, $v6addr );
                 $addrtype = 2;
             }
-            if (($addrtype == 2) && (defined $phys_addr->{$row})) { # IPv6
-                $return->{$row} = substr($phys_addr->{$row}, 0, 17);
+            if ( ( $addrtype == 2 ) && ( defined $phys_addr->{$row} ) )
+            {    # IPv6
+                $return->{$row} = substr( $phys_addr->{$row}, 0, 17 );
             }
         }
     }
-    printf("%s: data comes from %s.\n", &_my_sub_name, $info->_method_used() ) if $info->debug();
+    printf( "%s: data comes from %s.\n",
+        &_my_sub_name, $info->_method_used() )
+        if $info->debug();
     return $return;
 }
 
 sub ipv6_n2p_addr {
     my $info = shift;
     my $return;
-    my $net_addr = &_test_methods( $info, {
-        ip_n2p_phys_addr => IPMIB,
-        c_inet_phys_addr => CISCO,
-        i6_n2p_phys_addr => IPV6MIB,
-    });
+    my $net_addr = &_test_methods(
+        $info,
+        {   ip_n2p_phys_addr => IPMIB,
+            c_inet_phys_addr => CISCO,
+            i6_n2p_phys_addr => IPV6MIB,
+        }
+    );
     return unless defined $net_addr;
-    foreach my $row (keys %$net_addr) {
-        if ($row =~ /^(\d+)\.(\d+)\.(\d+)\.([\d\.]+)$/) {
-            my $ifindex = $1; my $addrtype = $2; my $addrsize = $3; my $v6addr = $4;
-            if ($info::METHOD == IPV6MIB) {
-                # IPV6-MIB doesn't include the addrtype in the index;
-                # also, address syntax is IPv6Address (fixed 16 bytes) and not InetAddress (length field followed by address bytes)
-                $v6addr = join('.', $addrtype, $addrsize, $v6addr);
+    foreach my $row ( keys %$net_addr ) {
+        if ( $row =~ /^(\d+)\.(\d+)\.(\d+)\.([\d\.]+)$/ ) {
+            my $ifindex  = $1;
+            my $addrtype = $2;
+            my $addrsize = $3;
+            my $v6addr   = $4;
+            if ( $info::METHOD == IPV6MIB ) {
+
+# IPV6-MIB doesn't include the addrtype in the index;
+# also, address syntax is IPv6Address (fixed 16 bytes) and not InetAddress (length field followed by address bytes)
+                $v6addr   = join( '.', $addrtype, $addrsize, $v6addr );
                 $addrtype = 2;
             }
-            if ($addrtype == 2) { # IPv6
-                my $v6_packed = pack("C*", split(/\./, $v6addr));
-                if (length($v6_packed) == 15) {
-                    # Workaround for some some IP-MIB implementations, eg on Cisco Nexus: no explicit addrsize,
-                    # so what we've collected in that variable is actually the first byte of the address.
-                    $v6_packed = pack('C', $addrsize) . $v6_packed;
+            if ( $addrtype == 2 ) {    # IPv6
+                my $v6_packed = pack( "C*", split( /\./, $v6addr ) );
+                if ( length($v6_packed) == 15 ) {
+
+# Workaround for some some IP-MIB implementations, eg on Cisco Nexus: no explicit addrsize,
+# so what we've collected in that variable is actually the first byte of the address.
+                    $v6_packed = pack( 'C', $addrsize ) . $v6_packed;
                 }
-                if (length($v6_packed) == 17) {
-                    # Workaround for IPV6-MIB on Windows 2012: if the address is one byte too long, the SNMP agent probably has an incorrect
-                    # implementation where a length field precedes the actual IPv6 address.
-                    # In that case, the first character should be chr(16), ie 0x10; strip it if that's the case.
+                if ( length($v6_packed) == 17 ) {
+
+# Workaround for IPV6-MIB on Windows 2012: if the address is one byte too long, the SNMP agent probably has an incorrect
+# implementation where a length field precedes the actual IPv6 address.
+# In that case, the first character should be chr(16), ie 0x10; strip it if that's the case.
                     $v6_packed =~ s/^\x10//;
                 }
-                if (length($v6_packed) == 16) {
-                    $v6addr = join(':', map { sprintf("%04x", $_) } unpack("n*", $v6_packed) );
+                if ( length($v6_packed) == 16 ) {
+                    $v6addr = join( ':',
+                        map { sprintf( "%04x", $_ ) }
+                            unpack( "n*", $v6_packed ) );
                     $return->{$row} = $v6addr;
-                } else {
-                    printf("Invalid size for IPv6 address: expected 16 bytes, got %d (%s = %s)\n", length($v6_packed), $row, $net_addr->{$row});
+                }
+                else {
+                    printf(
+                        "Invalid size for IPv6 address: expected 16 bytes, got %d (%s = %s)\n",
+                        length($v6_packed), $row, $net_addr->{$row} );
                 }
             }
         }
     }
-    printf("%s: data comes from %s.\n", &_my_sub_name, $info->_method_used() ) if $info->debug();
+    printf( "%s: data comes from %s.\n",
+        &_my_sub_name, $info->_method_used() )
+        if $info->debug();
     return $return;
 }
 
 sub ipv6_n2p_if {
     my $info = shift;
     my $return;
-    my $phys_addr = &_test_methods( $info, {
-        ip_n2p_phys_addr => IPMIB,
-        c_inet_phys_addr => CISCO,
-        i6_n2p_phys_addr => IPV6MIB,
-    });
+    my $phys_addr = &_test_methods(
+        $info,
+        {   ip_n2p_phys_addr => IPMIB,
+            c_inet_phys_addr => CISCO,
+            i6_n2p_phys_addr => IPV6MIB,
+        }
+    );
     return unless defined $phys_addr;
-    foreach my $row (keys %$phys_addr) {
-        if ($row =~ /^(\d+)\.(\d+)\.(\d+)\.([\d\.]+)$/) {
-            my $ifindex = $1; my $addrtype = $2; my $addrsize = $3; my $v6addr = $4;
-            if ($info::METHOD == IPV6MIB) {
-                # IPV6-MIB doesn't include the addrtype in the index;
-                # also, address syntax is IPv6Address (fixed 16 bytes) and not InetAddress (length field followed by address bytes)
-                $v6addr = join('.', $addrtype, $addrsize, $v6addr);
+    foreach my $row ( keys %$phys_addr ) {
+        if ( $row =~ /^(\d+)\.(\d+)\.(\d+)\.([\d\.]+)$/ ) {
+            my $ifindex  = $1;
+            my $addrtype = $2;
+            my $addrsize = $3;
+            my $v6addr   = $4;
+            if ( $info::METHOD == IPV6MIB ) {
+
+# IPV6-MIB doesn't include the addrtype in the index;
+# also, address syntax is IPv6Address (fixed 16 bytes) and not InetAddress (length field followed by address bytes)
+                $v6addr   = join( '.', $addrtype, $addrsize, $v6addr );
                 $addrtype = 2;
             }
-            if ($addrtype == 2) { # IPv6
+            if ( $addrtype == 2 ) {    # IPv6
                 $return->{$row} = $ifindex;
             }
         }
     }
-    printf("%s: data comes from %s.\n", &_my_sub_name, $info->_method_used() ) if $info->debug();
+    printf( "%s: data comes from %s.\n",
+        &_my_sub_name, $info->_method_used() )
+        if $info->debug();
     return $return;
 }
 
 sub ipv6_n2p_type {
     my $info = shift;
     my $return;
-    my $phys_type = &_test_methods( $info, {
-        ip_n2p_phys_type => IPMIB,
-        c_inet_phys_type => CISCO,
-        i6_n2p_phys_type => IPV6MIB,
-    });
+    my $phys_type = &_test_methods(
+        $info,
+        {   ip_n2p_phys_type => IPMIB,
+            c_inet_phys_type => CISCO,
+            i6_n2p_phys_type => IPV6MIB,
+        }
+    );
     return unless defined $phys_type;
-    foreach my $row (keys %$phys_type) {
-        if ($row =~ /^(\d+)\.(\d+)\.(\d+)\.([\d\.]+)$/) {
-            my $ifindex = $1; my $addrtype = $2; my $addrsize = $3; my $v6addr = $4;
-            if ($info::METHOD == IPV6MIB) {
-                # IPV6-MIB doesn't include the addrtype in the index;
-                # also, address syntax is IPv6Address (fixed 16 bytes) and not InetAddress (length field followed by address bytes)
-                $v6addr = join('.', $addrtype, $addrsize, $v6addr);
+    foreach my $row ( keys %$phys_type ) {
+        if ( $row =~ /^(\d+)\.(\d+)\.(\d+)\.([\d\.]+)$/ ) {
+            my $ifindex  = $1;
+            my $addrtype = $2;
+            my $addrsize = $3;
+            my $v6addr   = $4;
+            if ( $info::METHOD == IPV6MIB ) {
+
+# IPV6-MIB doesn't include the addrtype in the index;
+# also, address syntax is IPv6Address (fixed 16 bytes) and not InetAddress (length field followed by address bytes)
+                $v6addr   = join( '.', $addrtype, $addrsize, $v6addr );
                 $addrtype = 2;
             }
-            if ($addrtype == 2) { # IPv6
+            if ( $addrtype == 2 ) {    # IPv6
                 $return->{$row} = $phys_type->{$row};
             }
         }
     }
-    printf("%s: data comes from %s.\n", &_my_sub_name, $info->_method_used() ) if $info->debug();
+    printf( "%s: data comes from %s.\n",
+        &_my_sub_name, $info->_method_used() )
+        if $info->debug();
     return $return;
 }
 
 sub ipv6_n2p_state {
     my $info = shift;
     my $return;
-    my $phys_state = &_test_methods( $info, {
-        ip_n2p_phys_state => IPMIB,
-        c_inet_phys_state => CISCO,
-        i6_n2p_phys_state => IPV6MIB,
-    });
+    my $phys_state = &_test_methods(
+        $info,
+        {   ip_n2p_phys_state => IPMIB,
+            c_inet_phys_state => CISCO,
+            i6_n2p_phys_state => IPV6MIB,
+        }
+    );
     return unless defined $phys_state;
-    foreach my $row (keys %$phys_state) {
-        if ($row =~ /^(\d+)\.(\d+)\.(\d+)\.([\d\.]+)$/) {
-            my $ifindex = $1; my $addrtype = $2; my $addrsize = $3; my $v6addr = $4;
-            if ($info::METHOD == IPV6MIB) {
-                # IPV6-MIB doesn't include the addrtype in the index;
-                # also, address syntax is IPv6Address (fixed 16 bytes) and not InetAddress (length field followed by address bytes)
-                $v6addr = join('.', $addrtype, $addrsize, $v6addr);
+    foreach my $row ( keys %$phys_state ) {
+        if ( $row =~ /^(\d+)\.(\d+)\.(\d+)\.([\d\.]+)$/ ) {
+            my $ifindex  = $1;
+            my $addrtype = $2;
+            my $addrsize = $3;
+            my $v6addr   = $4;
+            if ( $info::METHOD == IPV6MIB ) {
+
+# IPV6-MIB doesn't include the addrtype in the index;
+# also, address syntax is IPv6Address (fixed 16 bytes) and not InetAddress (length field followed by address bytes)
+                $v6addr   = join( '.', $addrtype, $addrsize, $v6addr );
                 $addrtype = 2;
             }
-            if ($addrtype == 2) { # IPv6
+            if ( $addrtype == 2 ) {    # IPv6
                 $return->{$row} = $phys_state->{$row};
             }
         }
     }
-    printf("%s: data comes from %s.\n", &_my_sub_name, $info->_method_used() ) if $info->debug();
+    printf( "%s: data comes from %s.\n",
+        &_my_sub_name, $info->_method_used() )
+        if $info->debug();
     return $return;
 }
 
 sub ipv6_index {
     my $info = shift;
     my $return;
-    my $ipv6_index = &_test_methods( $info, {
-        ip_addr6_index  => IPMIB,
-        c_addr6_index   => CISCO,
-    });
+    my $ipv6_index = &_test_methods(
+        $info,
+        {   ip_addr6_index => IPMIB,
+            c_addr6_index  => CISCO,
+        }
+    );
     return unless defined $ipv6_index;
-    foreach my $row (keys %$ipv6_index) {
+    foreach my $row ( keys %$ipv6_index ) {
         my $parsed_address = $info->parse_inetaddress($row);
         next
             unless defined $parsed_address;
+
         # only IPv6 and IPv6z (with zone identifier)
         next
-            unless $parsed_address->{type} == 2 || $parsed_address->{type} == 4;
+            unless $parsed_address->{type} == 2
+            || $parsed_address->{type} == 4;
 
         $return->{$row} = $ipv6_index->{$row};
     }
-    printf("%s: data comes from %s.\n", &_my_sub_name, $info->_method_used() ) if $info->debug();
+    printf( "%s: data comes from %s.\n",
+        &_my_sub_name, $info->_method_used() )
+        if $info->debug();
     return $return;
 }
 
 sub ipv6_type {
     my $info = shift;
     my $return;
-    my $ipv6_type = &_test_methods( $info, {
-        ip_addr6_type  => IPMIB,
-        c_addr6_type   => CISCO,
-    });
+    my $ipv6_type = &_test_methods(
+        $info,
+        {   ip_addr6_type => IPMIB,
+            c_addr6_type  => CISCO,
+        }
+    );
     return unless defined $ipv6_type;
-    foreach my $row (keys %$ipv6_type){
+    foreach my $row ( keys %$ipv6_type ) {
         my $parsed_address = $info->parse_inetaddress($row);
         next
             unless defined $parsed_address;
+
         # only IPv6 and IPv6z (with zone identifier)
         next
-            unless $parsed_address->{type} == 2 || $parsed_address->{type} == 4;
+            unless $parsed_address->{type} == 2
+            || $parsed_address->{type} == 4;
 
-         $return->{$row} = $ipv6_type->{$row};
+        $return->{$row} = $ipv6_type->{$row};
     }
-    printf("%s: data comes from %s.\n", &_my_sub_name, $info->_method_used() ) if $info->debug();
+    printf( "%s: data comes from %s.\n",
+        &_my_sub_name, $info->_method_used() )
+        if $info->debug();
     return $return;
 }
 
 sub ipv6_pfx_origin {
     my $info = shift;
     my $return;
-    my $ipv6_pfx_origin = &_test_methods( $info, {
-        ip_pfx_origin  => IPMIB,
-        c_pfx_origin   => CISCO,
-    });
+    my $ipv6_pfx_origin = &_test_methods(
+        $info,
+        {   ip_pfx_origin => IPMIB,
+            c_pfx_origin  => CISCO,
+        }
+    );
     return unless defined $ipv6_pfx_origin;
-    foreach my $row (keys %$ipv6_pfx_origin) {
-        if ($row =~ /^(\d+)\.(\d+)\.([\d\.]+)\.(\d+)$/) {
-            my $ifindex = $1; my $type = $2; my $pfx = $3; my $len = $4;
+    foreach my $row ( keys %$ipv6_pfx_origin ) {
+        if ( $row =~ /^(\d+)\.(\d+)\.([\d\.]+)\.(\d+)$/ ) {
+            my $ifindex = $1;
+            my $type    = $2;
+            my $pfx     = $3;
+            my $len     = $4;
+
             # only IPv6 and IPv6z (with zone identifier)
-            if ($type == 2 || $type == 4) {
+            if ( $type == 2 || $type == 4 ) {
                 $return->{$row} = $ipv6_pfx_origin->{$row};
             }
         }
     }
-    printf("%s: data comes from %s.\n", &_my_sub_name, $info->_method_used() ) if $info->debug();
+    printf( "%s: data comes from %s.\n",
+        &_my_sub_name, $info->_method_used() )
+        if $info->debug();
     return $return;
 }
 
 sub ipv6_addr_prefix {
     my $info = shift;
     my $return;
-    my $ipv6_addr_prefix = &_test_methods( $info, {
-        ip_addr6_pfx  => IPMIB,
-        c_addr6_pfx   => CISCO,
-    });
+    my $ipv6_addr_prefix = &_test_methods(
+        $info,
+        {   ip_addr6_pfx => IPMIB,
+            c_addr6_pfx  => CISCO,
+        }
+    );
     return unless defined $ipv6_addr_prefix;
-    foreach my $row (keys %$ipv6_addr_prefix) {
+    foreach my $row ( keys %$ipv6_addr_prefix ) {
         my $parsed_address = $info->parse_inetaddress($row);
         next
             unless defined $parsed_address;
+
         # only IPv6 and IPv6z (with zone identifier)
         next
-            unless $parsed_address->{type} == 2 || $parsed_address->{type} == 4;
+            unless $parsed_address->{type} == 2
+            || $parsed_address->{type} == 4;
 
         # Remove interface specific part from vrf interfaces
-        if ($parsed_address->{type} == 4 && $row =~ /^((\d+\.){17}\d+)/) { $row = $1 }
+        if ( $parsed_address->{type} == 4 && $row =~ /^((\d+\.){17}\d+)/ ) {
+            $row = $1;
+        }
+
         # Remove the OID part from the value
         my $val = $ipv6_addr_prefix->{$row};
-        if ( $val =~ /^.+?((?:\d+\.){19}\d+)$/ ){
+        if ( $val =~ /^.+?((?:\d+\.){19}\d+)$/ ) {
             $val = $1;
             $return->{$row} = $val;
         }
     }
-    printf("%s: data comes from %s.\n", &_my_sub_name, $info->_method_used() ) if $info->debug();
+    printf( "%s: data comes from %s.\n",
+        &_my_sub_name, $info->_method_used() )
+        if $info->debug();
     return $return;
 }
 
 sub ipv6_addr_prefixlength {
     my $info = shift;
     my $return;
-    my $ipv6_addr_prefix = &_test_methods( $info, {
-        ip_addr6_pfx  => IPMIB,
-        c_addr6_pfx   => CISCO,
-    });
+    my $ipv6_addr_prefix = &_test_methods(
+        $info,
+        {   ip_addr6_pfx => IPMIB,
+            c_addr6_pfx  => CISCO,
+        }
+    );
     return unless defined $ipv6_addr_prefix;
-    foreach my $row (keys %$ipv6_addr_prefix) {
-        if ($row =~ /^(\d+)\.[\d\.]+$/) {
+    foreach my $row ( keys %$ipv6_addr_prefix ) {
+        if ( $row =~ /^(\d+)\.[\d\.]+$/ ) {
             my $type = $1;
-            if ($type == 2 || $type == 4) { # IPv6 or IPv6z (with zone identifier)
-                # Remove interface specific part from vrf interfaces
-                if ($row =~ /^((\d+\.){17}\d+)/) { $row = $1 }
+            if ( $type == 2 || $type == 4 )
+            {    # IPv6 or IPv6z (with zone identifier)
+                 # Remove interface specific part from vrf interfaces
+                if ( $row =~ /^((\d+\.){17}\d+)/ ) { $row = $1 }
+
                 # Remove the OID part from the value
                 my $val = $ipv6_addr_prefix->{$row} || '';
                 if ( $val =~ /^.+?((?:\d+\.){19}(\d+))$/ ) {
@@ -433,21 +544,25 @@ sub ipv6_addr_prefixlength {
             }
         }
     }
-    printf("%s: data comes from %s.\n", &_my_sub_name, $info->_method_used() ) if $info->debug();
+    printf( "%s: data comes from %s.\n",
+        &_my_sub_name, $info->_method_used() )
+        if $info->debug();
     return $return;
 }
 
 sub ipv6_addr {
-    my $info = shift;
-    my $return = {};
+    my $info    = shift;
+    my $return  = {};
     my $indexes = $info->ipv6_index();
-    foreach my $row (keys %$indexes) {
+    foreach my $row ( keys %$indexes ) {
         my $parsed_address = $info->parse_inetaddress($row);
         next
             unless defined $parsed_address;
+
         # only IPv6 and IPv6z (with zone identifier)
         next
-            unless $parsed_address->{type} == 2 || $parsed_address->{type} == 4;
+            unless $parsed_address->{type} == 2
+            || $parsed_address->{type} == 4;
 
         $return->{$row} = $parsed_address->{address};
     }
@@ -455,15 +570,18 @@ sub ipv6_addr {
 }
 
 sub _method_used {
-    my $info = shift;
+    my $info   = shift;
     my $return = 'none of the MIBs';
+
     # FIXME ugh! a global. makes order of calls important for debug.
-    if (defined $info::METHOD) {
-        if ($info::METHOD eq IPMIB) {
+    if ( defined $info::METHOD ) {
+        if ( $info::METHOD eq IPMIB ) {
             $return = 'IP-MIB';
-        } elsif ($info::METHOD eq IPV6MIB) {
+        }
+        elsif ( $info::METHOD eq IPV6MIB ) {
             $return = 'IPV6-MIB';
-        } elsif ($info::METHOD eq CISCO) {
+        }
+        elsif ( $info::METHOD eq CISCO ) {
             $return = 'CISCO-IETF-IP-MIB';
         }
     }
@@ -471,12 +589,13 @@ sub _method_used {
 }
 
 sub _test_methods {
-    my $info = shift;
-    my $test = shift;
+    my $info   = shift;
+    my $test   = shift;
     my $return = {};
-    foreach my $method (sort {$test->{$a} <=> $test->{$b}} keys %$test) {
+    foreach my $method ( sort { $test->{$a} <=> $test->{$b} } keys %$test ) {
         $return = $info->$method || {};
-        if (scalar keys %$return) {
+        if ( scalar keys %$return ) {
+
             # FIXME ugh! a global. makes order of calls important for debug.
             $info::METHOD = $test->{$method};
             last;

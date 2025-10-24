@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::SilverPeak
-#
+# SNMP::Info::Layer3::SilverPeak - Silver Peak网络设备SNMP接口模块
+# 本模块提供对Silver Peak网络设备的SNMP信息获取功能
+# 支持Silver Peak交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2024 Netdisco Developers
 # All rights reserved.
 #
@@ -32,43 +35,52 @@ package SNMP::Info::Layer3::SilverPeak;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
-@SNMP::Info::Layer3::SilverPeak::ISA = qw/SNMP::Info::Layer3 Exporter/;
+# 导入Silver Peak相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
+@SNMP::Info::Layer3::SilverPeak::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::SilverPeak::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层MIB和Silver Peak专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
-    'SILVERPEAK-MGMT-MIB'    => 'spsSystemVersion',
-    'SILVERPEAK-PRODUCTS-MIB' => 'silverpeakProductsMIB',
+    'SILVERPEAK-MGMT-MIB'     => 'spsSystemVersion',        # Silver Peak管理MIB
+    'SILVERPEAK-PRODUCTS-MIB' => 'silverpeakProductsMIB',   # Silver Peak产品MIB
 );
 
+# 定义全局变量，合并基础三层全局变量和Silver Peak专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
-    'os_ver'       => 'spsSystemVersion.0',
-    'product_model'=> 'spsProductModel.0',
-    'serial'       => 'spsSystemSerial.0',
-    'uptime'       => 'spsSystemUptime.0',
+    'os_ver'        => 'spsSystemVersion.0',    # Silver Peak系统版本
+    'product_model' => 'spsProductModel.0',     # Silver Peak产品型号
+    'serial'        => 'spsSystemSerial.0',     # Silver Peak系统序列号
+    'uptime'        => 'spsSystemUptime.0',     # Silver Peak系统运行时间
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+# 定义函数映射，合并基础三层函数
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+# 定义数据转换函数，合并基础三层转换函数
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
+# 获取Silver Peak设备的厂商信息
+# 返回固定的Silver Peak厂商标识
 sub vendor {
     return 'silverpeak';
 }
 
+# 获取Silver Peak设备的型号信息
+# 从Silver Peak产品型号中获取型号名称
 sub model {
     my $silverpeak = shift;
+
+    # 获取产品型号信息
     my $model = $silverpeak->product_model();
     return $model if defined $model;
     return;

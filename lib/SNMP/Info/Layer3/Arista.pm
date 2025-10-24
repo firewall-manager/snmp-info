@@ -1,4 +1,7 @@
-# SNMP::Info::Layer3::Arista
+# SNMP::Info::Layer3::Arista - Arista网络设备SNMP接口模块
+#
+# 本模块提供对Arista EOS设备的SNMP信息获取功能
+# 支持数据中心交换机和路由器的网络管理
 #
 # Copyright (c) 2008 Arista Networks, Inc.
 # All rights reserved.
@@ -32,43 +35,34 @@ package SNMP::Info::Layer3::Arista;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
-use SNMP::Info::MAU;
-use SNMP::Info::Aggregate 'agg_ports_ifstack';
+
+# 导入Arista相关的功能模块
+use SNMP::Info::Layer3;                           # 基础三层功能
+use SNMP::Info::MAU;                              # MAU（介质连接单元）功能
+use SNMP::Info::Aggregate 'agg_ports_ifstack';    # 聚合端口功能
 
 @SNMP::Info::Layer3::Arista::ISA = qw/
     SNMP::Info::Aggregate
     SNMP::Info::MAU
     SNMP::Info::Layer3
     Exporter
-/;
+    /;
 @SNMP::Info::Layer3::Arista::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
 %MIBS = (
-    %SNMP::Info::Layer3::MIBS,
-    %SNMP::Info::MAU::MIBS,
-    %SNMP::Info::Aggregate::MIBS,
-    'ARISTA-PRODUCTS-MIB' => 'aristaDCS7124S',
+    %SNMP::Info::Layer3::MIBS,    %SNMP::Info::MAU::MIBS,
+    %SNMP::Info::Aggregate::MIBS, 'ARISTA-PRODUCTS-MIB' => 'aristaDCS7124S',
 );
 
-%GLOBALS = (
-    %SNMP::Info::Layer3::GLOBALS,
-    %SNMP::Info::MAU::GLOBALS,
-);
+%GLOBALS = ( %SNMP::Info::Layer3::GLOBALS, %SNMP::Info::MAU::GLOBALS, );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-    %SNMP::Info::MAU::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, %SNMP::Info::MAU::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-    %SNMP::Info::MAU::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, %SNMP::Info::MAU::MUNGE, );
 
 # use MAU-MIB for admin. duplex and admin. speed
 *SNMP::Info::Layer3::Arista::i_duplex_admin
@@ -76,61 +70,101 @@ $VERSION = '3.974000';
 *SNMP::Info::Layer3::Arista::i_speed_admin
     = \&SNMP::Info::MAU::mau_i_speed_admin;
 
+# 返回厂商名称
 sub vendor {
     return 'arista';
 }
 
+# 返回操作系统名称
 sub os {
     return 'EOS';
 }
 
+# 获取Arista设备的EOS操作系统版本
+# 从系统描述信息中解析EOS版本号
 sub os_ver {
     my $arista = shift;
-    my $descr  = $arista->description();
 
-    if (defined ($descr)) {
-      my $os_ver = undef;
-      $os_ver = $1 if ($descr =~ /\s+EOS\s+version\s+(\S+)\s+/);
-      return $os_ver;
+    # 获取系统描述信息
+    # sysDescr通常包含设备型号和软件版本信息
+    my $descr = $arista->description();
+
+    # 如果描述信息存在，尝试解析版本号
+    if ( defined($descr) ) {
+        my $os_ver = undef;
+
+        # 使用正则表达式匹配EOS版本格式
+        # 匹配模式：\s+EOS\s+version\s+(\S+)\s+
+        # 例如：Arista DCS-7124S EOS version 4.14.2F
+        $os_ver = $1 if ( $descr =~ /\s+EOS\s+version\s+(\S+)\s+/ );
+        return $os_ver;
     }
+
+    # 如果无法获取描述信息，返回undef
     return;
 }
 
+# 获取Arista设备的型号信息
+# 从sysObjectID翻译获取设备型号，并清理前缀
 sub model {
     my $arista = shift;
-    my $id     = $arista->id();
 
+    # 获取系统对象ID
+    # sysObjectID唯一标识设备类型
+    my $id = $arista->id();
+
+    # 使用SNMP对象ID翻译功能获取型号名称
+    # 将数字OID转换为可读的型号名称
     my $model = &SNMP::translateObj($id);
+
+    # 如果翻译失败，返回原始ID
     return $id unless defined $model;
 
+    # 移除Arista产品名称前缀
+    # 例如：aristaDCS7124S -> DCS7124S
     $model =~ s/^arista//;
     return $model;
 }
 
-# The LLDP MIB leaves it up in the air what the index means.
-# On EOS, it's a dot1d port.
+# 获取LLDP接口映射信息
+# LLDP MIB没有明确定义索引的含义，在EOS上它对应dot1d端口
+# 将LLDP邻居信息映射到本地接口索引
 sub lldp_if {
     my $arista  = shift;
     my $partial = shift;
 
-    # We pick a column that someone else is likely to want,
-    # so that the cache means that hopefully this doesn't
-    # cause any more SNMP transactions in total.
-    my $desc     = $arista->lldp_rem_desc($partial) || {};
+    # 选择其他模块可能需要的列，以便利用缓存
+    # 这样可以减少总的SNMP事务数量
+    # lldp_rem_desc: LLDP远程设备描述信息
+    my $desc = $arista->lldp_rem_desc($partial) || {};
+
+    # bp_index: 网桥端口索引映射表
+    # 将dot1d端口号映射到ifIndex
     my $bp_index = $arista->bp_index() || {};
 
     my $lldp_if = {};
+
+    # 遍历所有LLDP邻居条目
     foreach my $key ( keys %$desc ) {
+
+        # 解析OID获取端口信息
+        # OID格式通常是：时间过滤器.端口号.其他信息
         my @aOID = split( '\.', $key );
-        my $port = $aOID[1];
+        my $port = $aOID[1];              # 第二个元素是端口号
+
+        # 将dot1d端口号映射到ifIndex
+        # 返回LLDP邻居到本地接口的映射关系
         $lldp_if->{$key} = $bp_index->{$port};
     }
+
+    # 返回LLDP接口映射表
+    # 键：LLDP邻居索引，值：对应的本地接口索引
     return $lldp_if;
 }
 
 sub set_i_vlan {
-    my ($arista, $vlan, $iid) = @_;
-    return $arista->set_qb_i_vlan($vlan, $iid);
+    my ( $arista, $vlan, $iid ) = @_;
+    return $arista->set_qb_i_vlan( $vlan, $iid );
 }
 
 sub agg_ports { return agg_ports_ifstack(@_) }

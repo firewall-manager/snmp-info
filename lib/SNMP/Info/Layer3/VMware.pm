@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::VMware
-#
+# SNMP::Info::Layer3::VMware - VMware虚拟化设备SNMP接口模块
+# 本模块提供对VMware虚拟化设备的SNMP信息获取功能
+# 支持VMware ESXi主机和虚拟交换机的网络管理
+
+# 版权信息
 # Copyright (c) 2014-2016 Max Kosmach
 # All rights reserved.
 #
@@ -32,60 +35,74 @@ package SNMP::Info::Layer3::VMware;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
-use SNMP::Info::IEEE802dot3ad 'agg_ports_lag';
 
-@SNMP::Info::Layer3::VMware::ISA       = qw/SNMP::Info::IEEE802dot3ad SNMP::Info::Layer3 Exporter/;
+# 导入VMware相关的功能模块
+use SNMP::Info::Layer3;                           # 基础三层功能
+use SNMP::Info::IEEE802dot3ad 'agg_ports_lag';    # IEEE 802.3ad聚合功能
+
+# 定义继承关系，继承IEEE 802.3ad和三层功能
+@SNMP::Info::Layer3::VMware::ISA
+    = qw/SNMP::Info::IEEE802dot3ad SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::VMware::EXPORT_OK = qw/agg_ports/;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并IEEE 802.3ad、三层和VMware专用MIB
 %MIBS = (
     %SNMP::Info::IEEE802dot3ad::MIBS,
     %SNMP::Info::Layer3::MIBS,
-    'VMWARE-PRODUCTS-MIB' => 'vmwProducts',
-    'VMWARE-SYSTEM-MIB'   => 'vmwProdName',
+    'VMWARE-PRODUCTS-MIB' => 'vmwProducts',    # VMware产品MIB
+    'VMWARE-SYSTEM-MIB'   => 'vmwProdName',    # VMware系统MIB
 );
 
+# 定义全局变量，合并三层全局变量和VMware专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
+
     # VMWARE-SYSTEM-MIB
-    'vmwProdVersion'  => 'vmwProdVersion',
-    'vmwProdBuild'    => 'vmwProdBuild',
-    'vmwProdUpdate'   => 'vmwProdUpdate',
-    'vmwProdPatch'    => 'vmwProdPatch',
-    'os'              => 'vmwProdName',
+    'vmwProdVersion' => 'vmwProdVersion',      # VMware产品版本
+    'vmwProdBuild'   => 'vmwProdBuild',        # VMware产品构建号
+    'vmwProdUpdate'  => 'vmwProdUpdate',       # VMware产品更新
+    'vmwProdPatch'   => 'vmwProdPatch',        # VMware产品补丁
+    'os'             => 'vmwProdName',         # VMware产品名称
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-    %SNMP::Info::IEEE802dot3ad::FUNCS,
-);
+# 定义函数映射，合并三层和IEEE 802.3ad的函数
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, %SNMP::Info::IEEE802dot3ad::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-    %SNMP::Info::IEEE802dot3ad::MUNGE,
-);
+# 定义数据转换函数，合并三层和IEEE 802.3ad的转换函数
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, %SNMP::Info::IEEE802dot3ad::MUNGE, );
 
+# 获取VMware设备的厂商信息
+# 返回固定的VMware厂商标识
 sub vendor {
     return 'vmware';
 }
 
+# 获取VMware设备的操作系统版本
+# 从VMware产品信息中构建完整的版本字符串
 sub os_ver {
-    my $vmware     = shift;
-    my $vmwProdVersion = $vmware->vmwProdVersion();
-    my $vmwProdBuild = $vmware->vmwProdBuild() || '';
-    my $vmwProdUpdate = $vmware->vmwProdUpdate() || '';
-    my $vmwProdPatch = $vmware->vmwProdPatch() || '';
+    my $vmware = shift;
 
-    my $ver = "$vmwProdVersion" . "-" . "$vmwProdUpdate.$vmwProdPatch.$vmwProdBuild";
+    # 获取VMware产品版本信息
+    my $vmwProdVersion = $vmware->vmwProdVersion();         # 产品版本
+    my $vmwProdBuild   = $vmware->vmwProdBuild()  || '';    # 构建号
+    my $vmwProdUpdate  = $vmware->vmwProdUpdate() || '';    # 更新版本
+    my $vmwProdPatch   = $vmware->vmwProdPatch()  || '';    # 补丁版本
+
+    # 构建完整的版本字符串
+    # 格式：主版本-更新版本.补丁版本.构建号
+    my $ver = "$vmwProdVersion" . "-"
+        . "$vmwProdUpdate.$vmwProdPatch.$vmwProdBuild";
     return $ver;
 }
 
+# 获取聚合端口信息
+# 使用IEEE 802.3ad LAG功能获取聚合端口
 sub agg_ports {
-   return agg_ports_lag(@_);
+    return agg_ports_lag(@_);
 }
 
 #sub layers {

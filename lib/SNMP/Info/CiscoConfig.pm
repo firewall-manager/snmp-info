@@ -29,6 +29,9 @@
 
 package SNMP::Info::CiscoConfig;
 
+# Cisco配置管理模块 - 提供对Cisco设备配置管理的SNMP接口
+# 用于获取Cisco设备的配置复制、闪存管理等信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -37,7 +40,7 @@ use SNMP::Info;
 @SNMP::Info::CiscoConfig::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::CiscoConfig::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -98,7 +101,8 @@ sub copy_run_tftp {
 
         #Check each set, delete created row if any fail
         unless ( $ciscoconfig->set_config_row_status( 5, $rand ) ) {
-            $ciscoconfig->error_throw("Initializing config copy instruction failed");
+            $ciscoconfig->error_throw(
+                "Initializing config copy instruction failed");
             return;
         }
         unless ( $ciscoconfig->set_config_source_type( 4, $rand ) ) {

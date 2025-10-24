@@ -33,11 +33,10 @@ use warnings;
 use Exporter;
 use SNMP::Info::Layer2;
 
-@SNMP::Info::Layer2::Trapeze::ISA
-    = qw/SNMP::Info::Layer2 Exporter/;
+@SNMP::Info::Layer2::Trapeze::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::Trapeze::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -48,7 +47,7 @@ $VERSION = '3.974000';
     'TRAPEZE-NETWORKS-CLIENT-SESSION-MIB'       => 'trpzClSessTotalSessions',
     'TRAPEZE-NETWORKS-SYSTEM-MIB'               => 'trpzSysCpuAverageLoad',
     'TRAPEZE-NETWORKS-BASIC-MIB'                => 'trpzVersionString',
-    'TRAPEZE-NETWORKS-AP-CONFIG-MIB'  => 'trpzApConfServProfBeaconEnabled',
+    'TRAPEZE-NETWORKS-AP-CONFIG-MIB' => 'trpzApConfServProfBeaconEnabled',
 );
 
 %GLOBALS = (
@@ -60,19 +59,21 @@ $VERSION = '3.974000';
 
 %FUNCS = (
     %SNMP::Info::Layer2::FUNCS,
+
     # TRAPEZE-NETWORKS-AP-STATUS-MIB::trpzApStatApStatusTable
-    'trapeze_ap_mac'      => 'trpzApStatApStatusBaseMac',
-    'trapeze_ap_name'     => 'trpzApStatApStatusApName',
-    'trapeze_ap_ip'       => 'trpzApStatApStatusIpAddress',
+    'trapeze_ap_mac'  => 'trpzApStatApStatusBaseMac',
+    'trapeze_ap_name' => 'trpzApStatApStatusApName',
+    'trapeze_ap_ip'   => 'trpzApStatApStatusIpAddress',
+
     #'trapeze_ap_loc'      => 'bsnAPLocation',
-    'trapeze_ap_sw'       => 'trpzApStatApStatusSoftwareVer',
-    'trapeze_ap_fw'       => 'trpzApStatApStatusBootVer',
-    'trapeze_ap_model'    => 'trpzApStatApStatusModel',
-    'trapeze_ap_type'     => 'trpzApStatApStatusModel',
-    'trapeze_ap_status'   => 'trpzApStatApStatusApState',
-    'trapeze_ap_vendor'   => 'trpzApStatApStatusManufacturerId',
-    'trapeze_ap_num'      => 'trpzApStatApStatusApNum',
-    'trapeze_ap_dapnum'   => 'trpzApStatApStatusPortOrDapNum',
+    'trapeze_ap_sw'     => 'trpzApStatApStatusSoftwareVer',
+    'trapeze_ap_fw'     => 'trpzApStatApStatusBootVer',
+    'trapeze_ap_model'  => 'trpzApStatApStatusModel',
+    'trapeze_ap_type'   => 'trpzApStatApStatusModel',
+    'trapeze_ap_status' => 'trpzApStatApStatusApState',
+    'trapeze_ap_vendor' => 'trpzApStatApStatusManufacturerId',
+    'trapeze_ap_num'    => 'trpzApStatApStatusApNum',
+    'trapeze_ap_dapnum' => 'trpzApStatApStatusPortOrDapNum',
 
     # TRAPEZE-NETWORKS-AP-STATUS-MIB::trpzApStatRadioStatusTable
     'trapeze_apif_mac'    => 'trpzApStatRadioStatusBaseMac',
@@ -82,48 +83,49 @@ $VERSION = '3.974000';
     'trapeze_apif_admin'  => 'trpzApStatRadioStatusRadioMode',
 
     # TRAPEZE-NETWORKS-AP-STATUS-MIB::trpzApStatRadioServiceTable
-    'trapeze_apif_prof'   => 'trpzApStatRadioServServiceProfileName',
+    'trapeze_apif_prof' => 'trpzApStatRadioServServiceProfileName',
 
     # TRAPEZE-NETWORKS-AP-CONFIG-MIB::trpzApConfServiceProfileTable
-    'trapeze_ess_bcast'   => 'trpzApConfServProfBeaconEnabled',
+    'trapeze_ess_bcast' => 'trpzApConfServProfBeaconEnabled',
 
     # TRAPEZE-NETWORKS-AP-CONFIG-MIB::trpzApConfRadioConfigTable
-    'trapeze_apcr_txpwr'  => 'trpzApConfRadioConfigTxPower',
-    'trapeze_apcr_ch'     => 'trpzApConfRadioConfigChannel',
-    'trapeze_apcr_mode'   => 'trpzApConfRadioConfigRadioMode',
+    'trapeze_apcr_txpwr' => 'trpzApConfRadioConfigTxPower',
+    'trapeze_apcr_ch'    => 'trpzApConfRadioConfigChannel',
+    'trapeze_apcr_mode'  => 'trpzApConfRadioConfigRadioMode',
 
     # TRAPEZE-NETWORKS-AP-CONFIG-MIB::trpzApConfApConfigTable
-    'trapeze_apc_descr'   => 'trpzApConfApConfigDescription',
-    'trapeze_apc_loc'     => 'trpzApConfApConfigLocation',
-    'trapeze_apc_name'    => 'trpzApConfApConfigApName',
-    'trapeze_apc_model'   => 'trpzApConfApConfigApModelName',
-    'trapeze_apc_serial'  => 'trpzApConfApConfigApSerialNum',
+    'trapeze_apc_descr'  => 'trpzApConfApConfigDescription',
+    'trapeze_apc_loc'    => 'trpzApConfApConfigLocation',
+    'trapeze_apc_name'   => 'trpzApConfApConfigApName',
+    'trapeze_apc_model'  => 'trpzApConfApConfigApModelName',
+    'trapeze_apc_serial' => 'trpzApConfApConfigApSerialNum',
 
     # TRAPEZE-NETWORKS-CLIENT-SESSION-MIB::trpzClSessClientSessionTable
-    'trapeze_sta_slot'    => 'trpzClSessClientSessRadioNum',
-    'trapeze_sta_serial'  => 'trpzClSessClientSessApSerialNum',
-    'trapeze_sta_ssid'    => 'trpzClSessClientSessSsid',
-    'trapeze_sta_ip'      => 'trpzClSessClientSessIpAddress',
+    'trapeze_sta_slot'   => 'trpzClSessClientSessRadioNum',
+    'trapeze_sta_serial' => 'trpzClSessClientSessApSerialNum',
+    'trapeze_sta_ssid'   => 'trpzClSessClientSessSsid',
+    'trapeze_sta_ip'     => 'trpzClSessClientSessIpAddress',
 
     # TRAPEZE-NETWORKS-AP-STATUS-MIB::trpzApStatRadioServiceTable
-    'trapeze_apif_bssid'  => 'trpzApStatRadioServBssid',
+    'trapeze_apif_bssid' => 'trpzApStatRadioServBssid',
 
-    # TRAPEZE-NETWORKS-CLIENT-SESSION-MIB::trpzClSessClientSessionStatisticsTable
-    # Pretend to have the CISCO-DOT11-MIB for signal strengths, etc.
+ # TRAPEZE-NETWORKS-CLIENT-SESSION-MIB::trpzClSessClientSessionStatisticsTable
+ # Pretend to have the CISCO-DOT11-MIB for signal strengths, etc.
     'cd11_sigstrength' => 'trpzClSessClientSessStatsLastRssi',
     'cd11_sigqual'     => 'trpzClSessClientSessStatsLastSNR',
     'cd11_txrate'      => 'trpzClSessClientSessStatsLastRate',
+
     # These are supposed to be there...
-    'cd11_rxbyte'      => 'trpzClSessClientSessStatsUniOctetIn',
-    'cd11_txbyte'      => 'trpzClSessClientSessStatsUniOctetOut',
-    'cd11_rxpkt'       => 'trpzClSessClientSessStatsUniPktIn',
-    'cd11_txpkt'       => 'trpzClSessClientSessStatsUniPktOut',
+    'cd11_rxbyte' => 'trpzClSessClientSessStatsUniOctetIn',
+    'cd11_txbyte' => 'trpzClSessClientSessStatsUniOctetOut',
+    'cd11_rxpkt'  => 'trpzClSessClientSessStatsUniPktIn',
+    'cd11_txpkt'  => 'trpzClSessClientSessStatsUniPktOut',
 );
 
 %MUNGE = (
     %SNMP::Info::Layer2::MUNGE,
-    'trapeze_apif_mac'      => \&SNMP::Info::munge_mac,
-    'trapeze_apif_bssid'    => \&SNMP::Info::munge_mac,
+    'trapeze_apif_mac'   => \&SNMP::Info::munge_mac,
+    'trapeze_apif_bssid' => \&SNMP::Info::munge_mac,
 );
 
 sub layers {
@@ -140,15 +142,16 @@ sub vendor {
 
 sub serial {
     my $trapeze = shift;
-    my $ser = $trapeze->trpzSerialNumber();
-#    my $ser = $trapeze->tr_serial();
+    my $ser     = $trapeze->trpzSerialNumber();
+
+    #    my $ser = $trapeze->tr_serial();
 
     return $ser;
 }
 
 sub model {
     my $trapeze = shift;
-    my $id = $trapeze->id();
+    my $id      = $trapeze->id();
 
     unless ( defined $id ) {
         print
@@ -167,7 +170,7 @@ sub model {
 
 sub _ap_serial {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
     my $names = $trapeze->trapeze_ap_name($partial) || {};
 
@@ -176,7 +179,8 @@ sub _ap_serial {
         next unless $iid;
 
         my $serial = join( '', map { sprintf "%c", $_ } split /\./, $iid );
-	# Remove any control characters to include nulls
+
+        # Remove any control characters to include nulls
         $serial =~ s/[\c@-\c_]//g;
 
         $ap_serial{$iid} = "$serial";
@@ -189,9 +193,9 @@ sub _ap_serial {
 
 sub i_index {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
-    my $i_index  = $trapeze->orig_i_index($partial)      || {};
+    my $i_index  = $trapeze->orig_i_index($partial)     || {};
     my $ap_index = $trapeze->trapeze_apif_mac($partial) || {};
 
     my %if_index;
@@ -204,8 +208,8 @@ sub i_index {
 
     # Get Attached APs as Interfaces
     foreach my $ap_id ( keys %$ap_index ) {
-	
-	my $mac = $ap_index->{$ap_id};
+
+        my $mac = $ap_index->{$ap_id};
         next unless ($mac);
 
         $if_index{$ap_id} = $mac;
@@ -216,7 +220,7 @@ sub i_index {
 
 sub interfaces {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
     my $i_index      = $trapeze->i_index($partial)              || {};
     my $descriptions = $trapeze->SUPER::i_description($partial) || {};
@@ -234,11 +238,11 @@ sub interfaces {
 
 sub i_description {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
     my $i_index = $trapeze->i_index($partial)            || {};
     my $i_desc  = $trapeze->orig_i_description($partial) || {};
-    my $ap_name = $trapeze->trapeze_ap_name($partial)   || {};
+    my $ap_name = $trapeze->trapeze_ap_name($partial)    || {};
 
     my %i_name;
     foreach my $iid ( keys %$i_index ) {
@@ -254,8 +258,8 @@ sub i_description {
         elsif ( $index =~ /(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/ ) {
             my $idx = $iid;
             $idx =~ s/\.(\d+)$//;
-	    my $radio = $1;
-	    $radio--;
+            my $radio = $1;
+            $radio--;
             my $name = $ap_name->{$idx};
             next unless defined $name;
             $i_name{$iid} = "Radio-$radio: $name";
@@ -270,17 +274,17 @@ sub i_description {
 
 sub i_name {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
     return $trapeze->i_description($partial);
 }
 
 sub i_type {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
-    my $i_index   = $trapeze->i_index($partial)     || {};
-    my $i_type    = $trapeze->orig_i_type($partial) || {};
+    my $i_index = $trapeze->i_index($partial)     || {};
+    my $i_type  = $trapeze->orig_i_type($partial) || {};
 
     my %i_type;
     foreach my $iid ( keys %$i_index ) {
@@ -294,7 +298,8 @@ sub i_type {
         }
 
         elsif ( $index =~ /(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/ ) {
-	    # Match to an ifType
+
+            # Match to an ifType
             $i_type{$iid} = 'capwapWtpVirtualRadio';
         }
 
@@ -307,17 +312,17 @@ sub i_type {
 
 sub i_up {
     my $trapeze = shift;
-    my $partial   = shift;
+    my $partial = shift;
 
     return $trapeze->i_up_admin($partial);
 }
 
 sub i_up_admin {
     my $trapeze = shift;
-    my $partial   = shift;
+    my $partial = shift;
 
-    my $i_index = $trapeze->i_index($partial)             || {};
-    my $i_up    = $trapeze->orig_i_up($partial)           || {};
+    my $i_index = $trapeze->i_index($partial)            || {};
+    my $i_up    = $trapeze->orig_i_up($partial)          || {};
     my $apif_up = $trapeze->trapeze_apif_admin($partial) || {};
 
     my %i_up_admin;
@@ -346,7 +351,7 @@ sub i_up_admin {
 
 sub i_mac {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
     my $i_index = $trapeze->i_index($partial)    || {};
     my $i_mac   = $trapeze->orig_i_mac($partial) || {};
@@ -375,7 +380,7 @@ sub i_mac {
 # Wireless switches do not support the standard Bridge MIB for client devices
 sub bp_index {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
     my $i_index = $trapeze->i_index($partial) || {};
 
@@ -391,7 +396,7 @@ sub bp_index {
 
 sub fw_mac {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
     my $serials = $trapeze->trapeze_sta_serial($partial) || {};
 
@@ -401,7 +406,7 @@ sub fw_mac {
 
         my $mac = join( ':', map { sprintf "%02x", $_ } split /\./, $iid );
         next unless $mac =~ /^([0-9A-F][0-9A-F]:){5}[0-9A-F][0-9A-F]$/i;
-	
+
         $fw_mac{$iid} = $mac;
     }
     return \%fw_mac;
@@ -409,24 +414,24 @@ sub fw_mac {
 
 sub fw_port {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
-    my $slots      = $trapeze->trapeze_sta_slot($partial) || {};
+    my $slots      = $trapeze->trapeze_sta_slot($partial)   || {};
     my $serials    = $trapeze->trapeze_sta_serial($partial) || {};
-    my $ap_serials = $trapeze->_ap_serial($partial) || {};
+    my $ap_serials = $trapeze->_ap_serial($partial)         || {};
     my %serial_iid = reverse %$ap_serials;
 
     my %fw_port;
     foreach my $iid ( keys %$slots ) {
         my $slot = $slots->{$iid};
         next unless defined $slot;
-	$slot =~ s/radio-//i;
-	
+        $slot =~ s/radio-//i;
+
         my $serial = $serials->{$iid};
         next unless defined $serial;
-	my $index = $serial_iid{$serial};
-	next unless defined $index;
-	
+        my $index = $serial_iid{$serial};
+        next unless defined $index;
+
         $fw_port{$iid} = "$index.$slot";
     }
     return \%fw_port;
@@ -434,42 +439,41 @@ sub fw_port {
 
 sub i_ssidlist {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
     my $apif_bssid = $trapeze->trapeze_apif_bssid($partial) || {};
-    my $i_index    = $trapeze->i_index($partial)             || {};
+    my $i_index    = $trapeze->i_index($partial)            || {};
 
     my %i_ssidlist;
     foreach my $iid ( keys %$i_index ) {
 
-	# Skip non-radio interfaces
-	next if $iid =~ /^\d+$/;
+        # Skip non-radio interfaces
+        next if $iid =~ /^\d+$/;
 
-	foreach my $idx ( keys %$apif_bssid ) {
-	    next unless ( $idx =~ /^$iid\./ );
-	    my $bssid_mac = $apif_bssid->{$idx};
-	    next unless $bssid_mac;
+        foreach my $idx ( keys %$apif_bssid ) {
+            next unless ( $idx =~ /^$iid\./ );
+            my $bssid_mac = $apif_bssid->{$idx};
+            next unless $bssid_mac;
 
-	    # Give the SSID a numeric value based upon tail of BSSID
-	    my $id;
-	    if ( $bssid_mac =~ /:([0-9A-F]{1,2})$/i ) {
-		$id = hex $1;
-	    }
-	    next unless ( defined $id and $id =~ /\d+/ );
-	    my $ssid_oid = $idx;
-	    $ssid_oid =~ s/^$iid\.//;
+            # Give the SSID a numeric value based upon tail of BSSID
+            my $id;
+            if ( $bssid_mac =~ /:([0-9A-F]{1,2})$/i ) {
+                $id = hex $1;
+            }
+            next unless ( defined $id and $id =~ /\d+/ );
+            my $ssid_oid = $idx;
+            $ssid_oid =~ s/^$iid\.//;
 
-	    my $ssid
-		= join( '', map { sprintf "%c", $_ } split /\./, $ssid_oid );
+            my $ssid
+                = join( '', map { sprintf "%c", $_ } split /\./, $ssid_oid );
 
-	    # Remove any control characters including nulls
-	    $ssid =~ s/[\c@-\c_]//g;
-	    $i_ssidlist{"$iid.$id"} = $ssid;
-	}
+            # Remove any control characters including nulls
+            $ssid =~ s/[\c@-\c_]//g;
+            $i_ssidlist{"$iid.$id"} = $ssid;
+        }
     }
     return \%i_ssidlist;
 }
-
 
 # Can't find in MIB
 #
@@ -479,7 +483,7 @@ sub i_ssidlist {
 
 sub i_80211channel {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
     my $ch_list = $trapeze->trapeze_apif_ch_num($partial) || {};
 
@@ -494,17 +498,18 @@ sub i_80211channel {
 
 sub dot11_cur_tx_pwr_mw {
     my $trapeze = shift;
-    my $partial  = shift;
+    my $partial = shift;
 
     my $cur = $trapeze->trapeze_apif_power($partial);
 
     my $dot11_cur_tx_pwr_mw = {};
     foreach my $idx ( keys %$cur ) {
         my $pwr_dbm = $cur->{$idx};
-	next unless $pwr_dbm;
-	#Convert to milliWatts = 10(dBm/10)
-        my $pwr = int (10 ** ($pwr_dbm / 10));
-	
+        next unless $pwr_dbm;
+
+        #Convert to milliWatts = 10(dBm/10)
+        my $pwr = int( 10**( $pwr_dbm / 10 ) );
+
         $dot11_cur_tx_pwr_mw->{$idx} = $pwr;
     }
     return $dot11_cur_tx_pwr_mw;
@@ -516,7 +521,8 @@ sub e_index {
     my $trapeze = shift;
 
     # Try new first, fall back to depreciated
-    my $ap_num = $trapeze->trapeze_ap_num() || $trapeze->trapeze_ap_dapnum() || {};
+    my $ap_num
+        = $trapeze->trapeze_ap_num() || $trapeze->trapeze_ap_dapnum() || {};
 
     my %e_index;
 
@@ -525,8 +531,8 @@ sub e_index {
 
     # We're going to hack an index to capture APs
     foreach my $idx ( keys %$ap_num ) {
-	my $number = $ap_num->{$idx};
-	next unless $number =~ /\d+/;
+        my $number = $ap_num->{$idx};
+        next unless $number =~ /\d+/;
 
         $e_index{$idx} = $number;
     }
@@ -623,6 +629,7 @@ sub e_fwver {
     my $ap_fw = $trapeze->trapeze_ap_fw() || {};
 
     my %e_fwver;
+
     # APs
     foreach my $iid ( keys %$ap_fw ) {
         my $fw = $ap_fw->{$iid};
@@ -744,9 +751,9 @@ sub at_paddr {
 
     my $ret = {};
     foreach my $idx ( keys %$mac2ip ) {
-	next if ( $mac2ip->{ $idx } eq '0.0.0.0' );
-	my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
-	$ret->{$idx} = $mac;
+        next if ( $mac2ip->{$idx} eq '0.0.0.0' );
+        my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
+        $ret->{$idx} = $mac;
     }
     return $ret;
 }
@@ -758,25 +765,24 @@ sub at_netaddr {
 
     my $ret = {};
     foreach my $idx ( keys %$mac2ip ) {
-	next if ( $mac2ip->{ $idx } eq '0.0.0.0' );
-	$ret->{$idx} = $mac2ip->{ $idx };
+        next if ( $mac2ip->{$idx} eq '0.0.0.0' );
+        $ret->{$idx} = $mac2ip->{$idx};
     }
     return $ret;
 }
 
 # Client MAC
 sub cd11_mac {
-    my $trapeze = shift;
+    my $trapeze          = shift;
     my $cd11_sigstrength = $trapeze->cd11_sigstrength();
 
     my $ret = {};
     foreach my $idx ( keys %$cd11_sigstrength ) {
-	my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
-	$ret->{$idx} = $mac
+        my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
+        $ret->{$idx} = $mac;
     }
     return $ret;
 }
-
 
 1;
 __END__

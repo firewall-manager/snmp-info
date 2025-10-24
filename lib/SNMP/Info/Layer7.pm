@@ -1,4 +1,4 @@
-# SNMP::Info::Layer7 - SNMP Interface to Layer7 Devices
+# SNMP::Info::Layer7 - 第七层设备的SNMP接口
 #
 # Copyright (c) 2011 Jeroen van Ingen
 #
@@ -38,58 +38,69 @@ use SNMP::Info;
 @SNMP::Info::Layer7::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::Layer7::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# MIB模块定义 - 第七层设备相关的MIB模块
 %MIBS = (
-    %SNMP::Info::MIBS,
+    %SNMP::Info::MIBS,    # 基础MIB
 );
 
+# 全局变量定义 - 第七层设备的全局SNMP对象
 %GLOBALS = (
-    %SNMP::Info::GLOBALS,
+    %SNMP::Info::GLOBALS,    # 基础全局变量
 );
 
+# 函数映射定义 - 第七层设备的表函数
 %FUNCS = (
-    %SNMP::Info::FUNCS,
+    %SNMP::Info::FUNCS,      # 基础函数映射
 );
 
+# 数据格式化定义 - 第七层设备的数据格式化函数
 %MUNGE = (
-    # Inherit all the built in munging
+
+    # 继承所有内置的格式化函数
     %SNMP::Info::MUNGE,
 );
 
-
-# $l7->model() - Looks at sysObjectID which gives the oid of the system
-#       name, contained in a proprietary  MIB.
+# 设备型号方法 - 查看sysObjectID，它给出包含在专有MIB中的系统名称的OID
 sub model {
+
+    # 获取第七层设备的型号信息
     my $l7    = shift;
-    my $id    = $l7->id();
-    my $model = &SNMP::translateObj($id);
+    my $id    = $l7->id();                   # 获取系统对象ID
+    my $model = &SNMP::translateObj($id);    # 翻译OID为对象名称
 
     return $model;
 }
 
 sub vendor {
-    my $l7    = shift;
-    my $id    = $l7->id();
-    my $vendor = 'unknown';
+
+    # 设备厂商方法 - 从系统对象ID中提取厂商信息
+    my $l7     = shift;
+    my $id     = $l7->id();                  # 获取系统对象ID
+    my $vendor = 'unknown';                  # 默认未知厂商
+
+    # 从企业OID中提取厂商信息
     if ( defined($id) && $id =~ /^(\.1\.3\.6\.1\.4\.1\.\d+)/ ) {
-        my $enterprise = &SNMP::translateObj($1);
+        my $enterprise = &SNMP::translateObj($1);    # 翻译企业OID
         $vendor = $enterprise if defined $enterprise;
     }
     return $vendor;
 }
 
-# By Default we'll use the description field
+# 接口信息方法 - 默认使用描述字段
 sub interfaces {
+
+    # 获取第七层设备的接口信息
     my $l7      = shift;
     my $partial = shift;
 
-    my $interfaces = $l7->i_index($partial)       || {};
-    my $i_descr    = $l7->i_description($partial) || {};
+    my $interfaces = $l7->i_index($partial)       || {};    # 获取接口索引
+    my $i_descr    = $l7->i_description($partial) || {};    # 获取接口描述
 
-    # Replace the Index with the ifDescr field.
+    # 用ifDescr字段替换索引
     foreach my $iid ( keys %$i_descr ) {
         my $port = $i_descr->{$iid};
         next unless defined $port;

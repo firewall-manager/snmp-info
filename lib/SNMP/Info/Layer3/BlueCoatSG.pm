@@ -35,7 +35,7 @@ use SNMP::Info::Layer3;
 @SNMP::Info::Layer3::BlueCoatSG::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::BlueCoatSG::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -46,9 +46,10 @@ $VERSION = '3.974000';
 
 %GLOBALS = (
     %SNMP::Info::Layer2::GLOBALS, %SNMP::Info::Layer3::GLOBALS,
+
     #From BLUECOAT-SG-PROXY-MIB
-    'serial1'=> 'sgProxySerialNumber',
-    'sw_ver' => 'sgProxyVersion',
+    'serial1' => 'sgProxySerialNumber',
+    'sw_ver'  => 'sgProxyVersion',
 );
 
 %FUNCS = ( %SNMP::Info::Layer2::FUNCS, %SNMP::Info::Layer3::FUNCS, );
@@ -64,12 +65,14 @@ sub os {
 }
 
 sub os_ver {
-    my $sg = shift;
+    my $sg        = shift;
     my $os_string = $sg->sw_ver();
-    if (defined ($os_string) && $os_string =~ /^Version:\s(\w+)\s([\d\.]+)/) {
+    if ( defined($os_string) && $os_string =~ /^Version:\s(\w+)\s([\d\.]+)/ )
+    {
         return $2;
-    } else {
-        return ''; # perhaps we can try sysDescr or some other object...
+    }
+    else {
+        return '';    # perhaps we can try sysDescr or some other object...
     }
 }
 

@@ -35,31 +35,28 @@ use warnings;
 use Exporter;
 use SNMP::Info::Layer7;
 
-@SNMP::Info::Layer7::APC::ISA
-    = qw/SNMP::Info::Layer7 Exporter/;
+@SNMP::Info::Layer7::APC::ISA       = qw/SNMP::Info::Layer7 Exporter/;
 @SNMP::Info::Layer7::APC::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer7::MIBS,
-    'PowerNet-MIB' => 'upsBasicIdentModel',
-);
+%MIBS
+    = ( %SNMP::Info::Layer7::MIBS, 'PowerNet-MIB' => 'upsBasicIdentModel', );
 
 %GLOBALS = (
     %SNMP::Info::Layer7::GLOBALS,
-    'mac'        => 'ifPhysAddress.2',
-    'ups_serial'   => 'upsAdvIdentSerialNumber.0',
-    'pdu_serial'   => 'rPDUIdentSerialNumber.0',
-    'mgmt_serial'  => 'experimental.2.4.1.2.1',
-    'os_ver'       => 'experimental.2.4.1.4.1',
-    'os_bin'       => 'experimental.2.4.1.4.2',
-    'ups_model'    => 'upsBasicIdentModel.0',
-    'pdu_model'    => 'rPDUIdentModelNumber.0',
-    'ps1_status'   => 'upsBasicOutputStatus.0',
-    'ps2_status'   => 'upsBasicBatteryStatus.0',
+    'mac'         => 'ifPhysAddress.2',
+    'ups_serial'  => 'upsAdvIdentSerialNumber.0',
+    'pdu_serial'  => 'rPDUIdentSerialNumber.0',
+    'mgmt_serial' => 'experimental.2.4.1.2.1',
+    'os_ver'      => 'experimental.2.4.1.4.1',
+    'os_bin'      => 'experimental.2.4.1.4.2',
+    'ups_model'   => 'upsBasicIdentModel.0',
+    'pdu_model'   => 'rPDUIdentModelNumber.0',
+    'ps1_status'  => 'upsBasicOutputStatus.0',
+    'ps2_status'  => 'upsBasicBatteryStatus.0',
 );
 
 %FUNCS = (
@@ -68,10 +65,10 @@ $VERSION = '3.974000';
 );
 
 %MUNGE = (
+
     # Inherit all the built in munging
     %SNMP::Info::Layer7::MUNGE,
 );
-
 
 # Method Overrides
 
@@ -89,10 +86,10 @@ sub model {
 }
 
 sub serial {
-    my $apc = shift;
-    my $ups = $apc->ups_serial() || 'unknown';
+    my $apc  = shift;
+    my $ups  = $apc->ups_serial()  || 'unknown';
     my $mgmt = $apc->mgmt_serial() || 'unknown';
-    return sprintf("UPS: %s, management card: %s", $ups, $mgmt);
+    return sprintf( "UPS: %s, management card: %s", $ups, $mgmt );
 }
 
 sub ps1_type {

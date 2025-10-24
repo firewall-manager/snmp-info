@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::SteelheadEx
-#
+# SNMP::Info::Layer3::SteelheadEx - Steel Head Ex网络设备SNMP接口模块
+# 本模块提供对Steel Head Ex网络设备的SNMP信息获取功能
+# 支持Steel Head Ex交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2013 Eric Miller
 # All rights reserved.
 #
@@ -32,49 +35,58 @@ package SNMP::Info::Layer3::SteelheadEx;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
-@SNMP::Info::Layer3::SteelheadEx::ISA
-    = qw/SNMP::Info::Layer3 Exporter/;
+# 导入Steel Head Ex相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
+@SNMP::Info::Layer3::SteelheadEx::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::SteelheadEx::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer3::MIBS,
-    'STEELHEAD-EX-MIB' => 'serialNumber',
-);
+# 定义所需的MIB信息，合并基础三层MIB和Steel Head Ex专用MIB
+%MIBS = ( %SNMP::Info::Layer3::MIBS, 'STEELHEAD-EX-MIB' => 'serialNumber', )
+    ;                      # Steel Head Ex MIB
 
+# 定义全局变量，合并基础三层全局变量和Steel Head Ex专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
-    # Fully qualified to remove ambiguity of 'model'
-    'rb_model' => 'STEELHEAD-EX-MIB::model',
+
+    # 完全限定以避免'model'的歧义
+    'rb_model' => 'STEELHEAD-EX-MIB::model',    # Steel Head Ex型号
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+# 定义函数映射，合并基础三层函数
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+# 定义数据转换函数，合并基础三层转换函数
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
+# 获取Steel Head Ex设备的网络层信息
+# 返回固定的网络层标识（01001100表示支持二层、三层和七层功能）
 sub layers {
     return '01001100';
 }
 
+# 获取Steel Head Ex设备的厂商信息
+# 返回固定的Riverbed厂商标识
 sub vendor {
     return 'riverbed';
 }
 
+# 获取Steel Head Ex设备的型号信息
+# 从Steel Head Ex型号中提取型号名称
 sub model {
     my $riverbed = shift;
 
+    # 获取Steel Head Ex型号信息
     my $model = $riverbed->rb_model() || '';
 
-    if ($model =~ /^(\d+)/) {
+    # 从型号中提取数字部分
+    if ( $model =~ /^(\d+)/ ) {
         return $1;
     }
     return $model;

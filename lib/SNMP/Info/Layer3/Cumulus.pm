@@ -36,13 +36,13 @@ use SNMP::Info::Layer3;
 use SNMP::Info::IEEE802dot3ad 'agg_ports_lag';
 
 @SNMP::Info::Layer3::Cumulus::ISA = qw/
-  SNMP::Info::IEEE802dot3ad
-  SNMP::Info::Layer3
-  Exporter
-/;
+    SNMP::Info::IEEE802dot3ad
+    SNMP::Info::Layer3
+    Exporter
+    /;
 @SNMP::Info::Layer3::Cumulus::EXPORT_OK = qw/ agg_ports /;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -58,18 +58,12 @@ $VERSION = '3.974000';
     %SNMP::Info::Layer3::GLOBALS,
     'netsnmp_vers'   => 'versionTag',
     'hrSystemUptime' => 'hrSystemUptime',
-    'chassis'    => 'entPhysicalDescr.1',
+    'chassis'        => 'entPhysicalDescr.1',
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-    %SNMP::Info::IEEE802dot3ad::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, %SNMP::Info::IEEE802dot3ad::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-    %SNMP::Info::IEEE802dot3ad::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, %SNMP::Info::IEEE802dot3ad::MUNGE, );
 
 sub vendor { return 'cumulus networks' }
 
@@ -79,9 +73,11 @@ sub os_ver {
     my $netsnmp = shift;
     my $descr   = $netsnmp->description();
 
-# STRING: "Cumulus Linux version 3.5.1 running on innotek GmbH VirtualBox"
-# STRING: "Cumulus-Linux 4.1.1 (Linux Kernel 4.19.94-1+cl4u3)"
-    return $1 if ( defined ($descr) && $descr =~ /^Cumulus(?: |-)Linux.+(\d+\.\d+\.\d+)\s/ );
+    # STRING: "Cumulus Linux version 3.5.1 running on innotek GmbH VirtualBox"
+    # STRING: "Cumulus-Linux 4.1.1 (Linux Kernel 4.19.94-1+cl4u3)"
+    return $1
+        if ( defined($descr)
+        && $descr =~ /^Cumulus(?: |-)Linux.+(\d+\.\d+\.\d+)\s/ );
     return;
 }
 
@@ -89,9 +85,9 @@ sub model {
     my $netsnmp = shift;
     my $chassis = $netsnmp->chassis();
 
-# STRING: "Cumulus Networks  VX Chassis"
-    if (defined ($chassis)) {
-      return $1 if ($chassis =~ /^Cumulus Networks\s+(.+)/);
+    # STRING: "Cumulus Networks  VX Chassis"
+    if ( defined($chassis) ) {
+        return $1 if ( $chassis =~ /^Cumulus Networks\s+(.+)/ );
     }
     return $netsnmp->SUPER::model();
 }
@@ -123,21 +119,23 @@ sub interfaces {
     my $i_descr    = $netsnmp->i_description($partial) || {};
     my $i_name     = $netsnmp->i_name($partial);
     my $i_isset    = ();
+
     # Replace the description with the ifName field, if set
     foreach my $iid ( keys %$i_name ) {
         my $name = $i_name->{$iid};
         next unless defined $name;
-        if (defined $name and $name !~ /^\s*$/) {
+        if ( defined $name and $name !~ /^\s*$/ ) {
             $interfaces->{$iid} = $name;
-            $i_isset->{$iid} = 1;
+            $i_isset->{$iid}    = 1;
         }
     }
+
     # Replace the Index with the ifDescr field, appended with index
     # number, to deal with devices with non-unique ifDescr.
     foreach my $iid ( keys %$i_descr ) {
         my $port = $i_descr->{$iid} . '-' . $iid;
         next unless defined $port;
-        next if (defined $i_isset->{$iid} and $i_isset->{$iid} == 1);
+        next if ( defined $i_isset->{$iid} and $i_isset->{$iid} == 1 );
         $interfaces->{$iid} = $port;
     }
 

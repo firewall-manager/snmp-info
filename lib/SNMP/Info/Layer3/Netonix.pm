@@ -38,13 +38,12 @@ use SNMP::Info::Layer3;
 @SNMP::Info::Layer3::Netonix::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Netonix::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
 %MIBS = (
-    %SNMP::Info::Layer3::MIBS,
-    'NETONIX-SWITCH-MIB'   => 'firmwareVersion',
+    %SNMP::Info::Layer3::MIBS, 'NETONIX-SWITCH-MIB' => 'firmwareVersion',
 );
 
 %GLOBALS = (
@@ -53,15 +52,12 @@ $VERSION = '3.974000';
     'mac'    => 'dot1dBaseBridgeAddress.0',
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
 sub layers {
+
     # layers 2 and 3
     return '00000110';
 }
@@ -91,11 +87,11 @@ sub serial {
     my $netonix = shift;
 
     my $serial = $netonix->mac();
-    if($serial){
+    if ($serial) {
         $serial =~ s/://g;
         return uc $serial;
     }
-    return ;
+    return;
 }
 
 1;

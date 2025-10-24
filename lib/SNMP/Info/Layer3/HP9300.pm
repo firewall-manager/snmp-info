@@ -1,4 +1,7 @@
-# SNMP::Info::Layer3::HP9300 - SNMP Interface to HP Foundry OEM devices
+# SNMP::Info::Layer3::HP9300 - HP Foundry OEM设备SNMP接口模块
+#
+# 本模块提供对HP Foundry OEM设备的SNMP信息获取功能
+# 支持HP 9300系列交换机和网络设备的网络管理
 #
 # Copyright (c) 2008 Eric Miller
 # All rights reserved.
@@ -39,7 +42,7 @@ use SNMP::Info::FDP;
     SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::HP9300::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -77,10 +80,7 @@ $VERSION = '3.974000';
     'sw_speed'  => 'HP_SN_SWITCH_GROUP_MIB__snSwPortInfoSpeed',
 );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-    %SNMP::Info::FDP::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, %SNMP::Info::FDP::MUNGE, );
 
 sub i_ignore {
     my $hp9300  = shift;
@@ -97,37 +97,70 @@ sub i_ignore {
     return \%i_ignore;
 }
 
+# 获取接口双工模式信息
+# 从HP交换机端口信息中提取双工模式
 sub i_duplex {
     my $hp9300  = shift;
     my $partial = shift;
 
-    my $sw_index  = $hp9300->sw_index($partial);
+    # 获取交换机端口索引映射
+    # sw_index: 交换机端口到接口索引的映射
+    my $sw_index = $hp9300->sw_index($partial);
+
+    # 获取交换机端口双工模式信息
+    # sw_duplex: 交换机端口的双工模式状态
     my $sw_duplex = $hp9300->sw_duplex($partial);
 
+    # 如果无法获取交换机端口信息，回退到父类方法
     unless ( defined $sw_index and defined $sw_duplex ) {
         return $hp9300->SUPER::i_duplex();
     }
 
     my %i_duplex;
+
+    # 遍历所有交换机端口
     foreach my $sw_port ( keys %$sw_duplex ) {
-        my $iid    = $sw_index->{$sw_port};
+
+        # 获取对应的接口索引
+        my $iid = $sw_index->{$sw_port};
+
+        # 获取双工模式状态
         my $duplex = $sw_duplex->{$sw_port};
+
+        # 跳过无效的双工模式
         next if $duplex =~ /none/i;
+
+        # 根据双工模式设置接口双工状态
+        # 半双工模式
         $i_duplex{$iid} = 'half' if $duplex =~ /half/i;
+
+        # 全双工模式
         $i_duplex{$iid} = 'full' if $duplex =~ /full/i;
     }
+
+    # 返回接口双工模式哈希表
     return \%i_duplex;
 }
 
+# 获取HP9300设备的型号信息
+# 从系统对象ID中提取并清理型号名称
 sub model {
     my $hp9300 = shift;
-    my $id     = $hp9300->id();
-    my $model  = &SNMP::translateObj($id);
 
+    # 获取系统对象ID
+    my $id = $hp9300->id();
+
+    # 使用SNMP对象ID翻译功能获取型号名称
+    my $model = &SNMP::translateObj($id);
+
+    # 如果翻译失败，返回原始ID
     return $id unless defined $model;
 
+    # 清理型号名称，移除HP交换机前缀
+    # 例如：hpSwitch9300 -> 9300
     $model =~ s/^hpSwitch//;
 
+    # 返回清理后的型号名称
     return $model;
 }
 

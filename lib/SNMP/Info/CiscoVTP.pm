@@ -31,6 +31,9 @@
 
 package SNMP::Info::CiscoVTP;
 
+# Cisco VTP模块 - 提供对Cisco VLAN管理MIB的SNMP接口
+# 用于获取Cisco设备的VLAN和VTP域成员信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -39,440 +42,492 @@ use SNMP::Info;
 @SNMP::Info::CiscoVTP::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::CiscoVTP::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# MIB模块定义 - Cisco VTP相关的MIB模块
 %MIBS = (
-    'CISCO-VTP-MIB'                       => 'vtpVlanName',
-    'CISCO-VLAN-MEMBERSHIP-MIB'           => 'vmMembershipEntry',
-    'CISCO-VLAN-IFTABLE-RELATIONSHIP-MIB' => 'cviRoutedVlanIfIndex',
+    'CISCO-VTP-MIB'             => 'vtpVlanName',          # VTP MIB
+    'CISCO-VLAN-MEMBERSHIP-MIB' => 'vmMembershipEntry',    # VLAN成员关系MIB
+    'CISCO-VLAN-IFTABLE-RELATIONSHIP-MIB' =>
+        'cviRoutedVlanIfIndex',                            # VLAN接口表关系MIB
 );
 
+# 全局变量定义 - Cisco VTP的全局SNMP对象
 %GLOBALS = (
-    'vtp_version'          => 'vtpVersion',
-    'vtp_maxstore'         => 'vtpMaxVlanStorage',
-    'vtp_notify'           => 'vtpNotificationsEnabled',
-    'vtp_notify_create'    => 'vtpVlanCreatedNotifEnabled',
-    'vtp_notify_delete'    => 'vtpVlanDeletedNotifEnabled',
-    'vtp_trunk_set_serial' => 'vlanTrunkPortSetSerialNo',
+    'vtp_version'          => 'vtpVersion',                   # VTP版本
+    'vtp_maxstore'         => 'vtpMaxVlanStorage',            # VTP最大VLAN存储
+    'vtp_notify'           => 'vtpNotificationsEnabled',      # VTP通知启用
+    'vtp_notify_create'    => 'vtpVlanCreatedNotifEnabled',   # VTP VLAN创建通知启用
+    'vtp_notify_delete'    => 'vtpVlanDeletedNotifEnabled',   # VTP VLAN删除通知启用
+    'vtp_trunk_set_serial' => 'vlanTrunkPortSetSerialNo',     # VLAN中继端口设置序列号
 );
 
+# 功能函数定义 - Cisco VTP相关的SNMP查询函数
 %FUNCS = (
 
-    # CISCO-VTP-MIB::managementDomainTable
-    'vtp_d_name'      => 'managementDomainName',
-    'vtp_d_mode'      => 'managementDomainLocalMode',
-    'vtp_d_rev'       => 'managementDomainConfigRevNumber',
-    'vtp_d_updater'   => 'managementDomainLastUpdater',
-    'vtp_d_last'      => 'managementDomainLastChange',
-    'vtp_d_status'    => 'managementDomainRowStatus',
-    'vtp_d_tftp'      => 'managementDomainTftpServer',
-    'vtp_d_tftp_path' => 'managementDomainTftpPathname',
-    'vtp_d_pruning'   => 'managementDomainPruningState',
-    'vtp_d_ver'       => 'managementDomainVersionInUse',
+    # CISCO-VTP-MIB::managementDomainTable - 管理域表
+    'vtp_d_name'      => 'managementDomainName',               # 管理域名称
+    'vtp_d_mode'      => 'managementDomainLocalMode',          # 管理域本地模式
+    'vtp_d_rev'       => 'managementDomainConfigRevNumber',    # 管理域配置修订号
+    'vtp_d_updater'   => 'managementDomainLastUpdater',        # 管理域最后更新者
+    'vtp_d_last'      => 'managementDomainLastChange',         # 管理域最后更改
+    'vtp_d_status'    => 'managementDomainRowStatus',          # 管理域行状态
+    'vtp_d_tftp'      => 'managementDomainTftpServer',         # 管理域TFTP服务器
+    'vtp_d_tftp_path' => 'managementDomainTftpPathname',       # 管理域TFTP路径名
+    'vtp_d_pruning'   => 'managementDomainPruningState',       # 管理域修剪状态
+    'vtp_d_ver'       => 'managementDomainVersionInUse',       # 管理域使用版本
 
-    # CISCO-VTP-MIB::vtpVlanTable
-    'v_state'    => 'vtpVlanState',
-    'v_type'     => 'vtpVlanType',
-    'v_name'     => 'vtpVlanName',
-    'v_mtu'      => 'vtpVlanMtu',
-    'v_said'     => 'vtpVlanDot10Said',
-    'v_ring'     => 'vtpVlanRingNumber',
-    'v_bridge'   => 'vtpVlanBridgeNumber',
-    'v_stp'      => 'vtpVlanStpType',
-    'v_parent'   => 'vtpVlanParentVlan',
-    'v_trans1'   => 'vtpVlanTranslationalVlan1',
-    'v_trans2'   => 'vtpVlanTranslationalVlan2',
-    'v_btype'    => 'vtpVlanBridgeType',
-    'v_hop_are'  => 'vtpVlanAreHopCount',
-    'v_hop_ste'  => 'vtpVlanSteHopCount',
-    'v_crf'      => 'vtpVlanIsCRFBackup',
-    'v_type_ext' => 'vtpVlanTypeExt',
-    'v_if'       => 'vtpVlanIfIndex',
+    # CISCO-VTP-MIB::vtpVlanTable - VTP VLAN表
+    'v_state'    => 'vtpVlanState',                 # VLAN状态
+    'v_type'     => 'vtpVlanType',                  # VLAN类型
+    'v_name'     => 'vtpVlanName',                  # VLAN名称
+    'v_mtu'      => 'vtpVlanMtu',                   # VLAN MTU
+    'v_said'     => 'vtpVlanDot10Said',             # VLAN 802.10 SAID
+    'v_ring'     => 'vtpVlanRingNumber',            # VLAN环号
+    'v_bridge'   => 'vtpVlanBridgeNumber',          # VLAN网桥号
+    'v_stp'      => 'vtpVlanStpType',               # VLAN STP类型
+    'v_parent'   => 'vtpVlanParentVlan',            # VLAN父VLAN
+    'v_trans1'   => 'vtpVlanTranslationalVlan1',    # VLAN转换VLAN1
+    'v_trans2'   => 'vtpVlanTranslationalVlan2',    # VLAN转换VLAN2
+    'v_btype'    => 'vtpVlanBridgeType',            # VLAN网桥类型
+    'v_hop_are'  => 'vtpVlanAreHopCount',           # VLAN ARE跳数
+    'v_hop_ste'  => 'vtpVlanSteHopCount',           # VLAN STE跳数
+    'v_crf'      => 'vtpVlanIsCRFBackup',           # VLAN是否CRF备份
+    'v_type_ext' => 'vtpVlanTypeExt',               # VLAN扩展类型
+    'v_if'       => 'vtpVlanIfIndex',               # VLAN接口索引
 
-    # CISCO-VLAN-MEMBERSHIP-MIB::vmMembershipTable
-    'i_vlan_type' => 'vmVlanType',
-    'i_vlan2'     => 'vmVlan',
-    'i_vlan_stat' => 'vmPortStatus',
-    'i_vlan_1'    => 'vmVlans',
-    'i_vlan_2'    => 'vmVlans2k',
-    'i_vlan_3'    => 'vmVlans3k',
-    'i_vlan_4'    => 'vmVlans4k',
+    # CISCO-VLAN-MEMBERSHIP-MIB::vmMembershipTable - VLAN成员关系表
+    'i_vlan_type' => 'vmVlanType',                  # VLAN类型
+    'i_vlan2'     => 'vmVlan',                      # VLAN ID
+    'i_vlan_stat' => 'vmPortStatus',                # 端口状态
+    'i_vlan_1'    => 'vmVlans',                     # VLAN位图1（0-1023）
+    'i_vlan_2'    => 'vmVlans2k',                   # VLAN位图2（1024-2047）
+    'i_vlan_3'    => 'vmVlans3k',                   # VLAN位图3（2048-3071）
+    'i_vlan_4'    => 'vmVlans4k',                   # VLAN位图4（3072-4095）
 
-    # CISCO-VLAN-MEMBERSHIP-MIB::vmVoiceVlanTable
-    'i_voice_vlan' => 'vmVoiceVlanId',
+    # CISCO-VLAN-MEMBERSHIP-MIB::vmVoiceVlanTable - 语音VLAN表
+    'i_voice_vlan' => 'vmVoiceVlanId',              # 语音VLAN ID
 
-    # CISCO-VLAN-IFTABLE-RELATIONSHIP-MIB
-    'v_cvi_if' => 'cviRoutedVlanIfIndex',
+    # CISCO-VLAN-IFTABLE-RELATIONSHIP-MIB - VLAN接口表关系
+    'v_cvi_if' => 'cviRoutedVlanIfIndex',           # 路由VLAN接口索引
 
-    # CISCO-VTP-MIB::vlanTrunkPortTable
-    'vtp_trunk_mgmt_dom' => 'vlanTrunkPortManagementDomain',
-    'vtp_trunk_encaps_t' => 'vlanTrunkPortEncapsulationType',
-    'vtp_trunk_vlans'    => 'vlanTrunkPortVlansEnabled',
-    'vtp_trunk_vlans_2k' => 'vlanTrunkPortVlansEnabled2k',
-    'vtp_trunk_vlans_3k' => 'vlanTrunkPortVlansEnabled3k',
-    'vtp_trunk_vlans_4k' => 'vlanTrunkPortVlansEnabled4k',
-    'vtp_trunk_native'   => 'vlanTrunkPortNativeVlan',
-    'i_pvid'             => 'vlanTrunkPortNativeVlan',
-    'vtp_trunk_rstat'    => 'vlanTrunkPortRowStatus',
-    'vtp_trunk_dyn'      => 'vlanTrunkPortDynamicState',
-    'vtp_trunk_dyn_stat' => 'vlanTrunkPortDynamicStatus',
-    'vtp_trunk_vtp'      => 'vlanTrunkPortVtpEnabled',
-    'vtp_trunk_encaps'   => 'vlanTrunkPortEncapsulationOperType',
+    # CISCO-VTP-MIB::vlanTrunkPortTable - VLAN中继端口表
+    'vtp_trunk_mgmt_dom' => 'vlanTrunkPortManagementDomain',   # 中继端口管理域
+    'vtp_trunk_encaps_t' => 'vlanTrunkPortEncapsulationType',  # 中继端口封装类型
+    'vtp_trunk_vlans'    => 'vlanTrunkPortVlansEnabled',       # 中继端口启用VLAN
+    'vtp_trunk_vlans_2k' => 'vlanTrunkPortVlansEnabled2k',     # 中继端口启用VLAN 2k
+    'vtp_trunk_vlans_3k' => 'vlanTrunkPortVlansEnabled3k',     # 中继端口启用VLAN 3k
+    'vtp_trunk_vlans_4k' => 'vlanTrunkPortVlansEnabled4k',     # 中继端口启用VLAN 4k
+    'vtp_trunk_native'   => 'vlanTrunkPortNativeVlan',         # 中继端口本机VLAN
+    'i_pvid'             => 'vlanTrunkPortNativeVlan',         # 端口VLAN ID
+    'vtp_trunk_rstat'    => 'vlanTrunkPortRowStatus',          # 中继端口行状态
+    'vtp_trunk_dyn'      => 'vlanTrunkPortDynamicState',       # 中继端口动态状态
+    'vtp_trunk_dyn_stat' => 'vlanTrunkPortDynamicStatus',      # 中继端口动态状态
+    'vtp_trunk_vtp'      => 'vlanTrunkPortVtpEnabled',         # 中继端口VTP启用
+    'vtp_trunk_encaps'   => 'vlanTrunkPortEncapsulationOperType', # 中继端口封装操作类型
 
-    # TODO Add these tables if someone wants them..
-    # vtpEditControlTable
-    # vtpVlanEditTable
-    # vtpStatsTable
+    # TODO 如果需要，可以添加这些表
+    # vtpEditControlTable - VTP编辑控制表
+    # vtpVlanEditTable - VTP VLAN编辑表
+    # vtpStatsTable - VTP统计表
 );
 
+# 数据转换函数定义 - Cisco VTP的数据格式化函数
 %MUNGE = ();
 
+# VLAN索引获取方法 - 获取VLAN索引映射
 sub v_index {
-    my $vtp     = shift;
-    my $partial = shift;
+    my $vtp     = shift;    # VTP对象
+    my $partial = shift;    # 部分查询标志
 
-    my $v_name = $vtp->v_name($partial);
+    my $v_name = $vtp->v_name($partial);    # 获取VLAN名称
     my %v_index;
     foreach my $idx ( keys %$v_name ) {
-        my ( $mgmtdomain, $vlan ) = split( /\./, $idx );
-        $v_index{$idx} = $vlan;
+        my ( $mgmtdomain, $vlan ) = split( /\./, $idx );    # 分割管理域和VLAN
+        $v_index{$idx} = $vlan;                             # 设置VLAN索引映射
     }
-    return \%v_index;
+    return \%v_index;                                       # 返回VLAN索引哈希
 }
 
+# 接口VLAN获取方法 - 获取接口的VLAN分配信息
 sub i_vlan {
-    my $vtp     = shift;
-    my $partial = shift;
+    my $vtp     = shift;                                    # VTP对象
+    my $partial = shift;                                    # 部分查询标志
 
-    my $port_vlan      = $vtp->vtp_trunk_native($partial)   || {};
-    my $i_vlan         = $vtp->i_vlan2($partial)            || {};
-    my $trunk_dyn      = $vtp->vtp_trunk_dyn($partial)      || {};
-    my $trunk_dyn_stat = $vtp->vtp_trunk_dyn_stat($partial) || {};
+    my $port_vlan      = $vtp->vtp_trunk_native($partial) || {};  # 中继端口本机VLAN
+    my $i_vlan         = $vtp->i_vlan2($partial)          || {};  # 接口VLAN
+    my $trunk_dyn      = $vtp->vtp_trunk_dyn($partial)    || {};  # 中继动态状态
+    my $trunk_dyn_stat = $vtp->vtp_trunk_dyn_stat($partial) || {};    # 中继动态状态
 
     my %i_vlans;
 
-    # Get access ports
+    # 获取访问端口
     foreach my $port ( keys %$i_vlan ) {
-        my $vlan = $i_vlan->{$port};
+        my $vlan = $i_vlan->{$port};    # 获取端口VLAN
         next unless defined $vlan;
 
-        $i_vlans{$port} = $vlan;
+        $i_vlans{$port} = $vlan;        # 设置端口VLAN
     }
 
-    # Get trunk ports
+    # 获取中继端口
     foreach my $port ( keys %$port_vlan ) {
-        my $vlan = $port_vlan->{$port};
+        my $vlan = $port_vlan->{$port};    # 获取端口VLAN
         next unless defined $vlan;
 
-        # ports up and trunking should have a trunking status
+        # 启动并中继的端口应该有中继状态
         my $stat = $trunk_dyn_stat->{$port};
 
-        # vtp_trunk_dyn_stat is not useful for down ports
-        # so we use vtp_trunk_dyn to see if trunking is set
+        # vtp_trunk_dyn_stat对关闭端口无用
+        # 所以使用vtp_trunk_dyn来查看是否设置了中继
         my $dyn = $trunk_dyn->{$port};
 
-        if (($stat and $stat =~ /^trunking/ )
-            or ($dyn and (($dyn eq 'on') or ($dyn eq 'onNoNegotiate'))))
+        if (( $stat and $stat =~ /^trunking/ )    # 中继状态
+            or ( $dyn
+                and ( ( $dyn eq 'on' ) or ( $dyn eq 'onNoNegotiate' ) )
+            )                                     # 动态中继
+            )
         {
-            $i_vlans{$port} = $vlan;
+            $i_vlans{$port} = $vlan;              # 设置端口VLAN
         }
     }
 
-    # Check in CISCO-VLAN-IFTABLE-RELATION-MIB
-    # Used for traditional Cisco Routers and Aironet
+    # 检查CISCO-VLAN-IFTABLE-RELATION-MIB
+    # 用于传统Cisco路由器和Aironet
 
-    my $v_cvi_if = $vtp->v_cvi_if();
+    my $v_cvi_if = $vtp->v_cvi_if();    # 获取VLAN接口关系
     if ( defined $v_cvi_if ) {
 
-        # Translate vlan.physical_interface -> iid
-        #       to iid -> vlan
+        # 转换 vlan.physical_interface -> iid
+        #       到 iid -> vlan
         foreach my $i ( keys %$v_cvi_if ) {
-            my ( $vlan, $phys ) = split( /\./, $i );
-            my $iid = $v_cvi_if->{$i};
+            my ( $vlan, $phys ) = split( /\./, $i );    # 分割VLAN和物理接口
+            my $iid = $v_cvi_if->{$i};                  # 获取接口索引
 
-            $i_vlans{$iid} = $vlan;
+            $i_vlans{$iid} = $vlan;                     # 设置接口VLAN
         }
     }
 
-    return \%i_vlans;
+    return \%i_vlans;                                   # 返回接口VLAN哈希
 }
 
+# 接口子接口获取方法 - 获取接口的子接口信息
 sub i_subinterfaces {
-    my $vtp    = shift;
-    my %i_subs = %{ $vtp->SUPER::i_subinterfaces() || {} };
+    my $vtp    = shift;                                        # VTP对象
+    my %i_subs = %{ $vtp->SUPER::i_subinterfaces() || {} };    # 调用父类方法
 
     # CISCO-VLAN-IFTABLE-RELATION-MIB
-    # Used for traditional Cisco Routers and Aironet
+    # 用于传统Cisco路由器和Aironet
 
-    my $v_cvi_if = $vtp->v_cvi_if();
+    my $v_cvi_if = $vtp->v_cvi_if();    # 获取VLAN接口关系
     if ( defined $v_cvi_if ) {
 
-        # Translate vlan.parent_physical_interface_iid -> iid
-        #       to iid -> [iid, iid, ...]
+        # 转换 vlan.parent_physical_interface_iid -> iid
+        #       到 iid -> [iid, iid, ...]
         foreach my $i ( keys %$v_cvi_if ) {
-            my ( $vlan, $phys ) = split( /\./, $i );
-            my $iid = $v_cvi_if->{$i};
+            my ( $vlan, $phys ) = split( /\./, $i );    # 分割VLAN和物理接口
+            my $iid = $v_cvi_if->{$i};                  # 获取接口索引
 
-            next unless $phys and $iid;
-            next if $phys == $iid;
+            next unless $phys and $iid;                 # 跳过无效条目
+            next if $phys == $iid;                      # 跳过自引用
 
-            push @{ $i_subs{$phys} }, $iid;
+            push @{ $i_subs{$phys} }, $iid;             # 添加子接口
         }
     }
 
-    return \%i_subs;
+    return \%i_subs;                                    # 返回子接口哈希
 }
 
+# 接口未标记VLAN获取方法 - 获取接口的未标记VLAN信息
 sub i_untagged {
-    my $vtp = shift;
-    my ( $ifindex ) = @_;
+    my $vtp = shift;                                    # VTP对象
+    my ($ifindex) = @_;                                 # 接口索引
 
-    # cannot defer to i_vlan - vtp_trunk_dyn_stat is not useful for down ports
-    # so we use vtp_trunk_dyn as a hint to use i_pvid
+    # 不能委托给i_vlan - vtp_trunk_dyn_stat对关闭端口无用
+    # 所以使用vtp_trunk_dyn作为提示来使用i_pvid
 
-    my $trunking = eval { $vtp->vtp_trunk_dyn($ifindex)->{$ifindex} };
-    if ($trunking and (($trunking eq 'on') or ($trunking eq 'onNoNegotiate'))) {
-        return $vtp->i_pvid(@_);
+    my $trunking
+        = eval { $vtp->vtp_trunk_dyn($ifindex)->{$ifindex} };    # 获取中继动态状态
+    if ( $trunking
+        and ( ( $trunking eq 'on' ) or ( $trunking eq 'onNoNegotiate' ) )
+        )                                                        # 中继启用
+    {
+        return $vtp->i_pvid(@_);                                 # 返回端口VLAN ID
     }
     else {
-        return $vtp->i_vlan(@_);
+        return $vtp->i_vlan(@_);                                 # 返回接口VLAN
     }
 }
 
+# 接口VLAN成员关系获取方法 - 获取接口的VLAN成员关系
 sub i_vlan_membership {
-    my $vtp     = shift;
-    my $partial = shift;
+    my $vtp     = shift;    # VTP对象
+    my $partial = shift;    # 部分查询标志
 
-    my $ports_vlans    = $vtp->vtp_trunk_vlans($partial)    || {};
-    my $ports_vlans_2k = $vtp->vtp_trunk_vlans_2k($partial) || {};
-    my $ports_vlans_3k = $vtp->vtp_trunk_vlans_3k($partial) || {};
-    my $ports_vlans_4k = $vtp->vtp_trunk_vlans_4k($partial) || {};
-    my $vtp_vlans      = $vtp->v_state();
-    my $i_vlan         = $vtp->i_vlan2($partial)            || {};
-    my $trunk_dyn_stat = $vtp->vtp_trunk_dyn_stat($partial) || {};
-    my $trunk_dyn      = $vtp->vtp_trunk_dyn($partial)      || {};
-    my $i_voice_vlan   = $vtp->i_voice_vlan($partial)       || {};
+    my $ports_vlans = $vtp->vtp_trunk_vlans($partial) || {};    # 中继端口VLAN
+    my $ports_vlans_2k
+        = $vtp->vtp_trunk_vlans_2k($partial) || {};             # 中继端口VLAN 2k
+    my $ports_vlans_3k
+        = $vtp->vtp_trunk_vlans_3k($partial) || {};             # 中继端口VLAN 3k
+    my $ports_vlans_4k
+        = $vtp->vtp_trunk_vlans_4k($partial) || {};             # 中继端口VLAN 4k
+    my $vtp_vlans      = $vtp->v_state();                       # VTP VLAN状态
+    my $i_vlan         = $vtp->i_vlan2($partial)            || {};    # 接口VLAN
+    my $trunk_dyn_stat = $vtp->vtp_trunk_dyn_stat($partial) || {};    # 中继动态状态
+    my $trunk_dyn      = $vtp->vtp_trunk_dyn($partial)      || {};    # 中继动态状态
+    my $i_voice_vlan   = $vtp->i_voice_vlan($partial)       || {};    # 语音VLAN
 
     my $i_vlan_membership = {};
 
-    # Get access ports
+    # 获取访问端口
     foreach my $port ( keys %$i_vlan ) {
-        my $vlan = $i_vlan->{$port};
+        my $vlan = $i_vlan->{$port};      # 获取端口VLAN
         next unless defined $vlan;
-        my $dyn = $trunk_dyn->{$port};
-        unless ($dyn and (($dyn eq 'on') or ($dyn eq 'onNoNegotiate'))) {
-            push( @{ $i_vlan_membership->{$port} }, $vlan );
+        my $dyn = $trunk_dyn->{$port};    # 获取中继动态状态
+        unless ( $dyn
+            and ( ( $dyn eq 'on' ) or ( $dyn eq 'onNoNegotiate' ) ) )  # 非中继端口
+        {
+            push( @{ $i_vlan_membership->{$port} }, $vlan );    # 添加VLAN成员
         }
     }
 
-    # Get voice VLANs
+    # 获取语音VLAN
     foreach my $port ( keys %$i_voice_vlan ) {
-        my $vlan = $i_voice_vlan->{$port};
+        my $vlan = $i_voice_vlan->{$port};                         # 获取语音VLAN
         next unless defined $vlan;
-        next unless ($vlan =~ m/[[:digit:]]+/ and $vlan < 4095);
-        my $dyn = $trunk_dyn->{$port};
-        unless ($dyn and (($dyn eq 'on') or ($dyn eq 'onNoNegotiate'))) {
-            push( @{ $i_vlan_membership->{$port} }, $vlan );
+        next unless ( $vlan =~ m/[[:digit:]]+/ and $vlan < 4095 ); # 验证VLAN ID
+        my $dyn = $trunk_dyn->{$port};                             # 获取中继动态状态
+        unless ( $dyn
+            and ( ( $dyn eq 'on' ) or ( $dyn eq 'onNoNegotiate' ) ) )  # 非中继端口
+        {
+            push( @{ $i_vlan_membership->{$port} }, $vlan );    # 添加VLAN成员
         }
     }
 
-    # Get trunk ports
+    # 获取中继端口
     my %oper_vlans;
     foreach my $iid ( keys %$vtp_vlans ) {
         my $vlan    = 0;
         my $vtp_dom = 0;
-        my $state   = $vtp_vlans->{$iid};
+        my $state   = $vtp_vlans->{$iid};    # 获取VLAN状态
         next unless defined $state;
-        next if $state !~ /operational/;
+        next if $state !~ /operational/;     # 跳过非操作状态
         if ( $iid =~ /(\d+)\.(\d+)/ ) {
-            $vtp_dom = $1;
-            $vlan    = $2;
+            $vtp_dom = $1;                   # 管理域
+            $vlan    = $2;                   # VLAN ID
         }
-        $oper_vlans{$vlan}++;
+        $oper_vlans{$vlan}++;                # 记录操作VLAN
     }
 
     foreach my $port ( keys %$ports_vlans ) {
-        my $stat = $trunk_dyn_stat->{$port};
-        my $dyn = $trunk_dyn->{$port};
-        if (($stat and $stat =~ /^trunking/ )
-            or ($dyn and (($dyn eq 'on') or ($dyn eq 'onNoNegotiate')))) {
+        my $stat = $trunk_dyn_stat->{$port};    # 获取中继动态状态
+        my $dyn  = $trunk_dyn->{$port};         # 获取中继动态状态
+        if (( $stat and $stat =~ /^trunking/ )    # 中继状态
+            or ( $dyn
+                and ( ( $dyn eq 'on' ) or ( $dyn eq 'onNoNegotiate' ) )
+            )                                     # 动态中继
+            )
+        {
             my $k     = 0;
-            my $list1 = $ports_vlans->{$port} || '0';
-            my $list2 = $ports_vlans_2k->{$port} || '0';
-            my $list3 = $ports_vlans_3k->{$port} || '0';
-            my $list4 = $ports_vlans_4k->{$port} || '0';
+            my $list1 = $ports_vlans->{$port}    || '0';    # VLAN列表1
+            my $list2 = $ports_vlans_2k->{$port} || '0';    # VLAN列表2
+            my $list3 = $ports_vlans_3k->{$port} || '0';    # VLAN列表3
+            my $list4 = $ports_vlans_4k->{$port} || '0';    # VLAN列表4
             foreach my $list ( "$list1", "$list2", "$list3", "$list4" ) {
-                my $offset = 1024 * $k++;
+                my $offset = 1024 * $k++;                   # 计算偏移量
                 next unless $list;
-                my $vlanlist = [ split( //, unpack( "B*", $list ) ) ];
+                my $vlanlist
+                    = [ split( //, unpack( "B*", $list ) ) ];    # 解包二进制数据
                 foreach my $vlan ( keys %oper_vlans ) {
-                    next if (($vlan < $offset) or ($vlan - $offset > 1024));
-                    push( @{ $i_vlan_membership->{$port} }, $vlan )
-                        if ( @$vlanlist[ $vlan - $offset ] );
+                    next
+                        if ( ( $vlan < $offset )
+                        or ( $vlan - $offset > 1024 ) );         # 跳过超出范围的VLAN
+                    push( @{ $i_vlan_membership->{$port} }, $vlan ) # 添加VLAN成员
+                        if ( @$vlanlist[ $vlan - $offset ] );       # 检查VLAN位
                 }
             }
         }
     }
 
-    return $i_vlan_membership;
+    return $i_vlan_membership;    # 返回VLAN成员关系哈希
 }
 
+# 接口未标记VLAN成员关系获取方法 - 获取接口的未标记VLAN成员关系
 sub i_vlan_membership_untagged {
-    my $vtp  = shift;
-    my $partial = shift;
+    my $vtp     = shift;          # VTP对象
+    my $partial = shift;          # 部分查询标志
 
-    my $vlans = $vtp->i_vlan($partial);
+    my $vlans             = $vtp->i_vlan($partial);    # 获取接口VLAN
     my $i_vlan_membership = {};
-    foreach my $port (keys %$vlans) {
-        my $vlan = $vlans->{$port};
-        push( @{ $i_vlan_membership->{$port} }, $vlan );
+    foreach my $port ( keys %$vlans ) {
+        my $vlan = $vlans->{$port};                         # 获取端口VLAN
+        push( @{ $i_vlan_membership->{$port} }, $vlan );    # 添加VLAN成员
     }
 
-    return $i_vlan_membership;
+    return $i_vlan_membership;                              # 返回VLAN成员关系哈希
 }
 
+# 设置接口端口VLAN ID方法 - 设置接口的端口VLAN ID
 sub set_i_pvid {
-    my $vtp = shift;
-    my ( $vlan_id, $ifindex ) = @_;
+    my $vtp = shift;                                        # VTP对象
+    my ( $vlan_id, $ifindex ) = @_;                         # VLAN ID和接口索引
 
-    return unless ( $vtp->_validate_vlan_param( $vlan_id, $ifindex ) );
+    return unless ( $vtp->_validate_vlan_param( $vlan_id, $ifindex ) ); # 验证参数
 
-    my $native_vlan = $vtp->vtp_trunk_native($ifindex);
+    my $native_vlan = $vtp->vtp_trunk_native($ifindex);    # 获取中继端口本机VLAN
     if ( defined $native_vlan ) {
 
         print
             "Changing native VLAN from $native_vlan->{$ifindex} to $vlan_id on IfIndex: $ifindex\n"
-            if $vtp->debug();
+            if $vtp->debug();                              # 调试输出
 
-        my $rv = $vtp->set_vtp_trunk_native( $vlan_id, $ifindex );
+        my $rv
+            = $vtp->set_vtp_trunk_native( $vlan_id, $ifindex ); # 设置中继端口本机VLAN
         unless ($rv) {
             $vtp->error_throw(
                 "Unable to change native VLAN to $vlan_id on IfIndex: $ifindex"
             );
             return;
         }
-        return $rv;
+        return $rv;                                             # 返回结果
     }
-    $vtp->error_throw("Can't find ifIndex: $ifindex - Is it a trunk port?");
+    $vtp->error_throw("Can't find ifIndex: $ifindex - Is it a trunk port?")
+        ;                                                       # 错误：找不到接口
     return;
 }
 
+# 设置接口VLAN方法 - 设置接口的VLAN
 sub set_i_vlan {
-    my $vtp = shift;
-    my ( $vlan_id, $ifindex ) = @_;
+    my $vtp = shift;                                            # VTP对象
+    my ( $vlan_id, $ifindex ) = @_;                             # VLAN ID和接口索引
 
-    return unless ( $vtp->_validate_vlan_param( $vlan_id, $ifindex ) );
+    return unless ( $vtp->_validate_vlan_param( $vlan_id, $ifindex ) ); # 验证参数
 
-    my $i_vlan = $vtp->i_vlan2($ifindex);
+    my $i_vlan = $vtp->i_vlan2($ifindex);    # 获取接口VLAN
     if ( defined $i_vlan ) {
 
         print
             "Changing VLAN from $i_vlan->{$ifindex} to $vlan_id on IfIndex: $ifindex\n"
-            if $vtp->debug();
+            if $vtp->debug();                # 调试输出
 
-        my $rv = $vtp->set_i_vlan2( $vlan_id, $ifindex );
+        my $rv = $vtp->set_i_vlan2( $vlan_id, $ifindex );    # 设置接口VLAN
         unless ($rv) {
             $vtp->error_throw(
                 "Unable to change VLAN to $vlan_id on IfIndex: $ifindex");
             return;
         }
-        return $rv;
+        return $rv;                                          # 返回结果
     }
-    $vtp->error_throw("Can't find ifIndex: $ifindex - Is it an access port?");
+    $vtp->error_throw("Can't find ifIndex: $ifindex - Is it an access port?")
+        ;                                                    # 错误：找不到接口
     return;
 }
 
+# 设置接口未标记VLAN方法 - 设置接口的未标记VLAN
 sub set_i_untagged {
-    my $vtp = shift;
-    my ( $vlan_id, $ifindex ) = @_;
+    my $vtp = shift;                                         # VTP对象
+    my ( $vlan_id, $ifindex ) = @_;                          # VLAN ID和接口索引
 
-    # cannot defer to i_vlan - vtp_trunk_dyn_stat is not useful for down ports
-    # so we use vtp_trunk_dyn as a hint to use i_pvid
+    # 不能委托给i_vlan - vtp_trunk_dyn_stat对关闭端口无用
+    # 所以使用vtp_trunk_dyn作为提示来使用i_pvid
 
-    my $trunking = eval { $vtp->vtp_trunk_dyn($ifindex)->{$ifindex} };
-    if ($trunking and (($trunking eq 'on') or ($trunking eq 'onNoNegotiate'))) {
-        return $vtp->set_i_pvid(@_);
+    my $trunking
+        = eval { $vtp->vtp_trunk_dyn($ifindex)->{$ifindex} };    # 获取中继动态状态
+    if ( $trunking
+        and ( ( $trunking eq 'on' ) or ( $trunking eq 'onNoNegotiate' ) )
+        )                                                        # 中继启用
+    {
+        return $vtp->set_i_pvid(@_);                             # 设置端口VLAN ID
     }
     else {
-        return $vtp->set_i_vlan(@_);
+        return $vtp->set_i_vlan(@_);                             # 设置接口VLAN
     }
 }
 
+# 设置添加接口标记VLAN方法 - 添加接口的标记VLAN
 sub set_add_i_vlan_tagged {
-    my $vtp = shift;
-    my ( $vlan_id, $ifindex ) = @_;
+    my $vtp = shift;                   # VTP对象
+    my ( $vlan_id, $ifindex ) = @_;    # VLAN ID和接口索引
 
-    return unless ( $vtp->_validate_vlan_param( $vlan_id, $ifindex ) );
+    return unless ( $vtp->_validate_vlan_param( $vlan_id, $ifindex ) ); # 验证参数
 
-    print "Adding VLAN: $vlan_id to ifIndex: $ifindex\n" if $vtp->debug();
+    print "Adding VLAN: $vlan_id to ifIndex: $ifindex\n"
+        if $vtp->debug();                                               # 调试输出
 
-    my $trunk_serial  = $vtp->load_vtp_trunk_set_serial();
-    my $trunk_members = $vtp->vtp_trunk_vlans($ifindex);
+    my $trunk_serial  = $vtp->load_vtp_trunk_set_serial();    # 加载中继设置序列号
+    my $trunk_members = $vtp->vtp_trunk_vlans($ifindex);      # 获取中继端口VLAN
 
     unless ( defined $trunk_members ) {
         $vtp->error_throw(
-            "Can't find ifIndex: $ifindex - Is it a trunk port?");
+            "Can't find ifIndex: $ifindex - Is it a trunk port?")
+            ;                                                 # 错误：找不到中继端口
         return;
     }
 
-    my @member_list = split( //, unpack( "B*", $trunk_members->{$ifindex} ) );
+    my @member_list
+        = split( //, unpack( "B*", $trunk_members->{$ifindex} ) );   # 解包二进制数据
 
     print "Original vlan list for ifIndex: $ifindex: @member_list \n"
-        if $vtp->debug();
-    $member_list[$vlan_id] = '1';
+        if $vtp->debug();                                            # 调试输出
+    $member_list[$vlan_id] = '1';                                    # 设置VLAN位
     print "Modified vlan list for ifIndex: $ifindex: @member_list \n"
-        if $vtp->debug();
-    my $new_list = pack( "B*", join( '', @member_list ) );
+        if $vtp->debug();                                            # 调试输出
+    my $new_list = pack( "B*", join( '', @member_list ) );           # 打包二进制数据
 
-    #Add VLAN to member list
-    my $list_rv = $vtp->set_vtp_trunk_vlans( $new_list, $ifindex );
+    # 添加VLAN到成员列表
+    my $list_rv
+        = $vtp->set_vtp_trunk_vlans( $new_list, $ifindex );    # 设置中继端口VLAN
     unless ($list_rv) {
         $vtp->error_throw(
             "Unable to add VLAN: $vlan_id to ifIndex: $ifindex member list");
         return;
     }
 
-   #Make sure no other SNMP manager was making modifications at the same time.
-    my $serial_rv = $vtp->set_vtp_trunk_set_serial($trunk_serial);
+    # 确保没有其他SNMP管理器同时进行修改
+    my $serial_rv = $vtp->set_vtp_trunk_set_serial($trunk_serial); # 设置中继设置序列号
     unless ($serial_rv) {
         $vtp->error_throw(
             "Unable to increment trunk set serial number - check configuration!"
         );
         return;
     }
-    return 1;
+    return 1;                                                      # 返回成功
 }
 
+# 设置移除接口标记VLAN方法 - 移除接口的标记VLAN
 sub set_remove_i_vlan_tagged {
-    my $vtp = shift;
-    my ( $vlan_id, $ifindex ) = @_;
+    my $vtp = shift;                                               # VTP对象
+    my ( $vlan_id, $ifindex ) = @_;    # VLAN ID和接口索引
 
-    return unless ( $vtp->_validate_vlan_param( $vlan_id, $ifindex ) );
+    return unless ( $vtp->_validate_vlan_param( $vlan_id, $ifindex ) ); # 验证参数
 
-    print "Removing VLAN: $vlan_id from ifIndex: $ifindex\n" if $vtp->debug();
+    print "Removing VLAN: $vlan_id from ifIndex: $ifindex\n"
+        if $vtp->debug();                                               # 调试输出
 
-    my $trunk_serial  = $vtp->load_vtp_trunk_set_serial();
-    my $trunk_members = $vtp->vtp_trunk_vlans($ifindex);
+    my $trunk_serial  = $vtp->load_vtp_trunk_set_serial();    # 加载中继设置序列号
+    my $trunk_members = $vtp->vtp_trunk_vlans($ifindex);      # 获取中继端口VLAN
 
     unless ( defined $trunk_members ) {
         $vtp->error_throw(
-            "Can't find ifIndex: $ifindex - Is it a trunk port?");
+            "Can't find ifIndex: $ifindex - Is it a trunk port?")
+            ;                                                 # 错误：找不到中继端口
         return;
     }
 
-    my @member_list = split( //, unpack( "B*", $trunk_members->{$ifindex} ) );
+    my @member_list
+        = split( //, unpack( "B*", $trunk_members->{$ifindex} ) );   # 解包二进制数据
 
     print "Original vlan list for ifIndex: $ifindex: @member_list \n"
-        if $vtp->debug();
-    $member_list[$vlan_id] = '0';
+        if $vtp->debug();                                            # 调试输出
+    $member_list[$vlan_id] = '0';                                    # 清除VLAN位
     print "Modified vlan list for ifIndex: $ifindex: @member_list \n"
-        if $vtp->debug();
-    my $new_list = pack( "B*", join( '', @member_list ) );
+        if $vtp->debug();                                            # 调试输出
+    my $new_list = pack( "B*", join( '', @member_list ) );           # 打包二进制数据
 
-    #Remove VLAN to member list
-    my $list_rv = $vtp->set_vtp_trunk_vlans( $new_list, $ifindex );
+    # 从成员列表中移除VLAN
+    my $list_rv
+        = $vtp->set_vtp_trunk_vlans( $new_list, $ifindex );    # 设置中继端口VLAN
     unless ($list_rv) {
         $vtp->error_throw(
             "Error: Unable to remove VLAN: $vlan_id from ifIndex: $ifindex member list"
@@ -480,66 +535,68 @@ sub set_remove_i_vlan_tagged {
         return;
     }
 
-    #Make sure no other manager was making modifications at the same time.
-    my $serial_rv = $vtp->set_vtp_trunk_set_serial($trunk_serial);
+    # 确保没有其他管理器同时进行修改
+    my $serial_rv = $vtp->set_vtp_trunk_set_serial($trunk_serial); # 设置中继设置序列号
     unless ($serial_rv) {
         $vtp->error_throw(
             "Error: Unable to increment trunk set serial number - check configuration!"
         );
         return;
     }
-    return 1;
+    return 1;                                                      # 返回成功
 }
 
 #
-# These are internal methods and are not documented.  Do not use directly.
+# 这些是内部方法，未记录。不要直接使用。
 #
+# VLAN参数验证方法 - 验证VLAN参数的有效性
 sub _validate_vlan_param {
-    my $vtp = shift;
-    my ( $vlan_id, $ifindex ) = @_;
+    my $vtp = shift;                   # VTP对象
+    my ( $vlan_id, $ifindex ) = @_;    # VLAN ID和接口索引
 
-    # VID and ifIndex should both be numeric
+    # VID和ifIndex都应该是数字
     unless (defined $vlan_id
         and defined $ifindex
         and $vlan_id =~ /^\d+$/
         and $ifindex =~ /^\d+$/ )
     {
-        $vtp->error_throw("Invalid parameter");
+        $vtp->error_throw("Invalid parameter");    # 错误：无效参数
         return;
     }
 
-    # Check that ifIndex exists on device
-    my $index = $vtp->interfaces($ifindex);
+    # 检查ifIndex是否存在于设备上
+    my $index = $vtp->interfaces($ifindex);        # 获取接口信息
 
     unless ( exists $index->{$ifindex} ) {
-        $vtp->error_throw("ifIndex $ifindex does not exist");
+        $vtp->error_throw("ifIndex $ifindex does not exist");    # 错误：接口不存在
         return;
     }
 
-    #Check that VLAN exists on device
-    my $vtp_vlans   = $vtp->v_state();
+    # 检查VLAN是否存在于设备上
+    my $vtp_vlans   = $vtp->v_state();    # 获取VTP VLAN状态
     my $vlan_exists = 0;
 
     foreach my $iid ( keys %$vtp_vlans ) {
         my $vlan    = 0;
         my $vtp_dom = 0;
-        my $state   = $vtp_vlans->{$iid};
+        my $state   = $vtp_vlans->{$iid};    # 获取VLAN状态
         next unless defined $state;
-        next if $state !~ /operational/;
+        next if $state !~ /operational/;     # 跳过非操作状态
         if ( $iid =~ /(\d+)\.(\d+)/ ) {
-            $vtp_dom = $1;
-            $vlan    = $2;
+            $vtp_dom = $1;                   # 管理域
+            $vlan    = $2;                   # VLAN ID
         }
 
-        $vlan_exists = 1 if ( $vlan_id eq $vlan );
+        $vlan_exists = 1 if ( $vlan_id eq $vlan );    # 检查VLAN是否存在
     }
     unless ($vlan_exists) {
         $vtp->error_throw(
-            "VLAN $vlan_id does not exist or is not operational");
+            "VLAN $vlan_id does not exist or is not operational")
+            ;                                         # 错误：VLAN不存在或非操作状态
         return;
     }
 
-    return 1;
+    return 1;                                         # 返回验证成功
 }
 
 1;

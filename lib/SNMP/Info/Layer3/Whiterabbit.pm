@@ -1,4 +1,6 @@
-# SNMP::Info::Layer3::Whiterabbit - SNMP Interface to Whiterabbit
+# SNMP::Info::Layer3::Whiterabbit - White Rabbit网络设备SNMP接口模块
+# 本模块提供对White Rabbit网络设备的SNMP信息获取功能
+# 支持White Rabbit交换机和路由器的网络管理
 #
 # Copyright (c) 2020 Christoph Handel GSI Helmholtzzentrum fuer
 # Schwerionenforschung
@@ -17,7 +19,7 @@
 #     * Redistributions in binary form must reproduce the above copyright
 #       notice, this list of conditions and the following disclaimer in the
 #       documentation and/or other materials provided with the distribution.
-#     * Neither the name of the University of California, Santa Cruz , 
+#     * Neither the name of the University of California, Santa Cruz ,
 #       the GSI Helmholtzzentrum fuer Schwerionenforschung, nor the
 #       names of its contributors may be used to endorse or promote products
 #       derived from this software without specific prior written permission
@@ -43,47 +45,48 @@ use Exporter;
 use SNMP::Info::Layer3;
 use SNMP::Info::MAU;
 
-
 @SNMP::Info::Layer3::Whiterabbit::ISA = qw/
     SNMP::Info::Layer3
     SNMP::Info::MAU
     Exporter
-/;
+    /;
 @SNMP::Info::Layer3::Whiterabbit::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %PORTSTAT, %MODEL_MAP, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %PORTSTAT, %MODEL_MAP, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层、MAU和White Rabbit专用MIB
 %MIBS = (
-    %SNMP::Info::Layer3::MIBS,
-    %SNMP::Info::MAU::MIBS,
-    'WR-SWITCH-MIB' => 'wrsScalar',
+    %SNMP::Info::Layer3::MIBS, %SNMP::Info::MAU::MIBS,
+    'WR-SWITCH-MIB' => 'wrsScalar',    # White Rabbit交换机MIB
 );
 
+# 定义全局变量，合并基础三层、MAU和White Rabbit专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
     %SNMP::Info::MAU::GLOBALS,
-    'serial1' => 'wrsVersionSwitchSerialNumber.0',
-    'vendor1' => 'wrsVersionManufacturer.0',
-    'os_ver' => 'wrsVersionSwVersion.0',
+    'serial1' => 'wrsVersionSwitchSerialNumber.0',    # White Rabbit交换机序列号
+    'vendor1' => 'wrsVersionManufacturer.0',          # White Rabbit制造商
+    'os_ver'  => 'wrsVersionSwVersion.0',             # White Rabbit软件版本
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-    %SNMP::Info::MAU::FUNCS,
-);
+# 定义函数映射，合并基础三层和MAU函数
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, %SNMP::Info::MAU::FUNCS, );
 
+# 定义数据转换函数，合并基础三层和MAU转换函数
 %MUNGE = (
-    # Inherit all the built in munging
+
+    # 继承所有内置的数据转换
     %SNMP::Info::Layer3::MUNGE,
     %SNMP::Info::MAU::MUNGE,
 );
 
 sub layers {
-    # not reporting anything in sysServices
-    # but it sure is a bridge and can do 2
-    # at some later point it might get 3, so put it in layer3 right from the start
+
+# not reporting anything in sysServices
+# but it sure is a bridge and can do 2
+# at some later point it might get 3, so put it in layer3 right from the start
     return '00000111';
 }
 
@@ -92,11 +95,12 @@ sub os {
 }
 
 sub vendor {
-     my $whiterabbit = shift;
-     return $whiterabbit->vendor1();
+    my $whiterabbit = shift;
+    return $whiterabbit->vendor1();
 }
-    
+
 sub mac {
+
     # use dot1dBaseBridgeAddress
     my $whiterabbit = shift;
     return $whiterabbit->b_mac();

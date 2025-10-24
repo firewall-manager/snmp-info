@@ -2,6 +2,17 @@
 #
 # test_class.pl
 #
+# ============================================================================
+# SNMP::Info类实时测试工具
+# ============================================================================
+# 用途：直接连接网络设备测试SNMP::Info类
+# 功能：建立实际SNMP连接，测试设备信息获取功能
+# 输入：设备IP地址、SNMP社区字符串等连接参数
+# 输出：设备信息测试结果和调试信息
+# 作者：Eric Miller
+# 版权：2013 Eric Miller，保留所有权利
+# ============================================================================
+#
 # Copyright (c) 2013 Eric Miller
 # All rights reserved.
 #
@@ -29,55 +40,61 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+# 导入必要的模块
 use strict;
 use warnings;
 use Carp;
-use Getopt::Long;
-use Pod::Usage;
-use SNMP::Info;
+use Getopt::Long;                   # 命令行参数解析
+use Pod::Usage;                     # POD文档使用
+use SNMP::Info;                     # SNMP::Info主模块
 
-my $EMPTY = q{};
+my $EMPTY = q{};  # 空字符串常量
 
-# Default Values
-my $class  = $EMPTY;
-my @dump   = ();
-my $debug  = 0;
-my $cache  = 0;
-my $device = '';
-my $comm   = '';
-my $ver    = 2;
-my $ignore = 0;
-my $help   = 0;
-my $nobulk = 0;
-my $mibdirs;
-my %dumped;
+# 默认配置参数
+my $class  = $EMPTY;    # SNMP::Info类名
+my @dump   = ();        # 要输出的方法列表
+my $debug  = 0;         # 调试级别
+my $cache  = 0;         # 是否转储缓存
+my $device = '';        # 目标设备IP地址
+my $comm   = '';        # SNMP社区字符串
+my $ver    = 2;         # SNMP版本
+my $ignore = 0;         # 是否忽略SNMP配置文件
+my $help   = 0;         # 帮助标志
+my $nobulk = 0;         # 是否禁用批量操作
+my $mibdirs;           # MIB文件目录
+my %dumped;            # 已输出的方法哈希
 
+# 解析命令行参数
 GetOptions(
-    'c|class=s'  => \$class,
-    'd|dev=s'    => \$device,
-    's|comm=s'   => \$comm,
-    'v|ver=i'    => \$ver,
-    'i|ignore'   => \$ignore,
-    'p|print=s'  => \@dump,
-    'm|mibdir=s' => \$mibdirs,
-    'n|nobulk'   => \$nobulk,
-    'x|debug+'   => \$debug,
-    'k|cache'    => \$cache,
-    'h|?|help'   => sub { pod2usage(1); },
+    'c|class=s'  => \$class,    # 指定SNMP::Info类
+    'd|dev=s'    => \$device,   # 目标设备IP地址
+    's|comm=s'   => \$comm,     # SNMP社区字符串
+    'v|ver=i'    => \$ver,      # SNMP版本
+    'i|ignore'   => \$ignore,   # 忽略SNMP配置文件
+    'p|print=s'  => \@dump,     # 要输出的方法（可重复）
+    'm|mibdir=s' => \$mibdirs,  # MIB文件目录
+    'n|nobulk'   => \$nobulk,   # 禁用批量操作
+    'x|debug+'   => \$debug,    # 调试级别（可累加）
+    'k|cache'    => \$cache,    # 转储缓存
+    'h|?|help'   => sub { pod2usage(1); },  # 显示帮助
 );
 
+# 验证必需参数（设备和社区字符串）
 unless ( $device and $comm ) {
     pod2usage(2);
 }
 
+# 如果忽略配置文件，必须提供MIB目录
 if ( $ignore && !defined $mibdirs ) {
     print "mibdirs must be provided if ignoring snmp.conf \n\n";
     pod2usage(1);
 }
 
+# 根据ignore标志设置环境变量
 local $ENV{'SNMPCONFPATH'} = $EMPTY     if $ignore;
 local $ENV{'MIBDIRS'}      = "$mibdirs" if $ignore;
 
+# 添加MIB目录到SNMP模块
 if ( defined $mibdirs ) {
     SNMP::addMibDirs($mibdirs);
 }

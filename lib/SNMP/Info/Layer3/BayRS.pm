@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::BayRS
-#
+# SNMP::Info::Layer3::BayRS - BayRS网络设备SNMP接口模块
+# 本模块提供对BayRS网络设备的SNMP信息获取功能
+# 支持BayRS交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2008 Eric Miller
 # All rights reserved.
 #
@@ -32,46 +35,53 @@ package SNMP::Info::Layer3::BayRS;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
+# 导入BayRS相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
 @SNMP::Info::Layer3::BayRS::ISA = qw/SNMP::Info::Layer3
     Exporter/;
 @SNMP::Info::Layer3::BayRS::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE, %MODEL_MAP,
-    %MODID_MAP, %PROCID_MAP);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE, %MODEL_MAP,
+    %MODID_MAP, %PROCID_MAP );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层MIB和BayRS专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
-    'Wellfleet-HARDWARE-MIB'        => 'wfHwBpIdOpt',
-    'Wellfleet-OSPF-MIB'            => 'wfOspfRouterId',
-    'Wellfleet-DOT1QTAG-CONFIG-MIB' => 'wfDot1qTagCfgVlanName',
-    'Wellfleet-CSMACD-MIB'          => 'wfCSMACDCct',
-    'Wellfleet-MODULE-MIB'          => 'wfHwModuleSlot',
+    'Wellfleet-HARDWARE-MIB'        => 'wfHwBpIdOpt',     # Wellfleet硬件MIB
+    'Wellfleet-OSPF-MIB'            => 'wfOspfRouterId',  # Wellfleet OSPF MIB
+    'Wellfleet-DOT1QTAG-CONFIG-MIB' =>
+        'wfDot1qTagCfgVlanName',    # Wellfleet DOT1Q标签配置MIB
+    'Wellfleet-CSMACD-MIB' => 'wfCSMACDCct',       # Wellfleet CSMACD MIB
+    'Wellfleet-MODULE-MIB' => 'wfHwModuleSlot',    # Wellfleet模块MIB
 );
 
+# 定义全局变量，合并基础三层全局变量和BayRS专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
-    'bp_id'       => 'wfHwBpIdOpt',
-    'bp_serial'   => 'wfHwBpSerialNumber',
-    'ospf_rtr_id' => 'wfOspfRouterId',
+    'bp_id'       => 'wfHwBpIdOpt',                # BayRS背板ID
+    'bp_serial'   => 'wfHwBpSerialNumber',         # BayRS背板序列号
+    'ospf_rtr_id' => 'wfOspfRouterId',             # BayRS OSPF路由器ID
 );
 
+# 定义函数映射，合并基础三层函数和BayRS专用函数
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS,
 
-    # From Wellfleet-CSMACD-MIB::wfCSMACDTable
-    'wf_csmacd_cct'  => 'wfCSMACDCct',
-    'wf_csmacd_slot' => 'wfCSMACDSlot',
-    'wf_csmacd_conn' => 'wfCSMACDConnector',
-    'wf_csmacd_mtu'  => 'wfCSMACDMtu',
-    'wf_duplex'      => 'wfCSMACDLineCapability',
-    'wf_csmacd_line' => 'wfCSMACDLineNumber',
+    # 来自Wellfleet-CSMACD-MIB::wfCSMACDTable - Wellfleet CSMACD表
+    'wf_csmacd_cct'  => 'wfCSMACDCct',               # BayRS CSMACD电路
+    'wf_csmacd_slot' => 'wfCSMACDSlot',              # BayRS CSMACD插槽
+    'wf_csmacd_conn' => 'wfCSMACDConnector',         # BayRS CSMACD连接器
+    'wf_csmacd_mtu'  => 'wfCSMACDMtu',               # BayRS CSMACD MTU
+    'wf_duplex'      => 'wfCSMACDLineCapability',    # BayRS双工能力
+    'wf_csmacd_line' => 'wfCSMACDLineNumber',        # BayRS CSMACD线路号
 
-    # From Wellfleet-CSMACD-MIB::wfCSMACDAutoNegTable
-    'wf_auto' => 'wfCSMACDAutoNegSpeedSelect',
+    # 来自Wellfleet-CSMACD-MIB::wfCSMACDAutoNegTable - Wellfleet CSMACD自动协商表
+    'wf_auto' => 'wfCSMACDAutoNegSpeedSelect',       # BayRS自动协商速度选择
 
     # From Wellfleet-DOT1QTAG-CONFIG-MIB::wfDot1qTagConfigTable
     'wf_vlan_name'      => 'wfDot1qTagCfgVlanName',
@@ -531,8 +541,8 @@ sub model {
     my $bayrs = shift;
     my $bp_id = $bayrs->bp_id();
 
-    if (defined $bp_id) {
-      return defined $MODEL_MAP{$bp_id} ? $MODEL_MAP{$bp_id} : $bp_id;
+    if ( defined $bp_id ) {
+        return defined $MODEL_MAP{$bp_id} ? $MODEL_MAP{$bp_id} : $bp_id;
     }
     return;
 }
@@ -796,7 +806,7 @@ sub e_index {
     }
 
     my @slots = ( $wf_mb, $wf_db, $wf_bb, $wf_mod, $wf_mod1, $wf_mod2 );
-    my @mods = ( $wf_mm, $wf_dm );
+    my @mods  = ( $wf_mm, $wf_dm );
 
     # We're going to hack an index: Slot/Module/Position
     my %wf_e_index;
@@ -861,7 +871,7 @@ sub e_class {
 sub e_name {
     my $bayrs = shift;
 
-    my $bp_id = $bayrs->bp_id();
+    my $bp_id    = $bayrs->bp_id();
     my $wf_e_idx = $bayrs->e_index() || {};
 
     my %wf_e_name;
@@ -1072,7 +1082,7 @@ sub e_type {
     }
 
     my @slots = ( $wf_mb, $wf_db, $wf_bb, $wf_mod, $wf_mod1, $wf_mod2 );
-    my @mods = ( $wf_mm, $wf_dm );
+    my @mods  = ( $wf_mm, $wf_dm );
 
     my %wf_e_type;
 
@@ -1238,7 +1248,7 @@ sub e_serial {
     # Handle Hardware Modules
     foreach my $iid ( keys %$wf_mm ) {
         my $index = join( '', map { sprintf "%02d", $_ } split /\./, $iid );
-        my $mod = $wf_mm->{$iid};
+        my $mod   = $wf_mm->{$iid};
         $index = "$index" . "00";
         $index++;
         next unless ($mod);
@@ -1251,7 +1261,7 @@ sub e_pos {
     my $bayrs = shift;
 
     my $wf_e_idx = $bayrs->e_index() || {};
-    my $bp_id = $bayrs->bp_id();
+    my $bp_id    = $bayrs->bp_id();
 
     my %wf_e_pos;
     foreach my $iid ( keys %$wf_e_idx ) {
@@ -1314,7 +1324,7 @@ sub e_parent {
     my $bayrs = shift;
 
     my $wf_e_idx = $bayrs->e_index() || {};
-    my $bp_id = $bayrs->bp_id();
+    my $bp_id    = $bayrs->bp_id();
 
     my %wf_e_parent;
     foreach my $iid ( keys %$wf_e_idx ) {

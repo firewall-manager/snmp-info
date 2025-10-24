@@ -1,4 +1,7 @@
-# SNMP::Info::Layer3::Juniper
+# SNMP::Info::Layer3::Juniper - Juniper三层设备SNMP接口模块
+#
+# 本模块提供对Juniper JUNOS设备的SNMP信息获取功能
+# 支持路由器、交换机和防火墙设备的网络管理
 #
 # Copyright (c) 2008 Bill Fenner
 # All rights reserved.
@@ -32,177 +35,232 @@ package SNMP::Info::Layer3::Juniper;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
+use SNMP::Info::Layer3;    # 基础三层功能
 
+# 定义继承关系
 @SNMP::Info::Layer3::Juniper::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Juniper::EXPORT_OK = qw//;
 
-our ($VERSION, $DEBUG, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, $DEBUG, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层MIB和Juniper专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
-    'JUNIPER-CHASSIS-DEFINES-MIB' => 'jnxChassisDefines',
-    'JUNIPER-MIB'                 => 'jnxBoxAnatomy',
-    'JUNIPER-IF-MIB'              => 'ifChassisLogicalUnit',
-    'JUNIPER-VIRTUALCHASSIS-MIB'  => 'jnxVirtualChassisMemberTable',
-    'JUNIPER-VLAN-MIB'            => 'jnxVlanMIBObjects',
-    'JUNIPER-L2ALD-MIB'           => 'jnxL2aldVlanFdbId',
+    'JUNIPER-CHASSIS-DEFINES-MIB' => 'jnxChassisDefines',     # Juniper机箱定义MIB
+    'JUNIPER-MIB'                 => 'jnxBoxAnatomy',         # Juniper机箱解剖MIB
+    'JUNIPER-IF-MIB'              => 'ifChassisLogicalUnit',  # Juniper接口MIB
+    'JUNIPER-VIRTUALCHASSIS-MIB'  => 'jnxVirtualChassisMemberTable', # 虚拟机箱MIB
+    'JUNIPER-VLAN-MIB'            => 'jnxVlanMIBObjects',   # Juniper VLAN MIB
+    'JUNIPER-L2ALD-MIB'           => 'jnxL2aldVlanFdbId',   # 二层地址学习MIB
 );
 
+# 定义全局变量映射，合并基础三层全局变量和Juniper专用变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
-    'serial'    => 'jnxBoxSerialNo',
-    'mac'       => 'dot1dBaseBridgeAddress',
-    'box_descr' => 'jnxBoxDescr',
-    'version'   => 'jnxVirtualChassisMemberSWVersion',
-    'vc_model'  => 'jnxVirtualChassisMemberModel',
+    'serial'    => 'jnxBoxSerialNo',                        # 设备序列号
+    'mac'       => 'dot1dBaseBridgeAddress',                # 网桥MAC地址
+    'box_descr' => 'jnxBoxDescr',                           # 设备描述
+    'version'   => 'jnxVirtualChassisMemberSWVersion',      # 软件版本
+    'vc_model'  => 'jnxVirtualChassisMemberModel',          # 虚拟机箱型号
 );
 
+# 定义函数映射，合并基础三层和Juniper专用函数
 %FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
+    %SNMP::Info::Layer3::FUNCS,                             # 基础三层函数
 
-    # JUNIPER-VLAN-MIB::jnxExVlanPortGroupTable
-    'i_trunk' => 'jnxExVlanPortAccessMode',
+    # JUNIPER-VLAN-MIB::jnxExVlanPortGroupTable - Juniper VLAN端口组表
+    'i_trunk' => 'jnxExVlanPortAccessMode',                 # 端口访问模式
 
-    # JUNIPER-MIB
-    'e_contents_type'   => 'jnxContentsType',
-    'e_containers_type' => 'jnxContainersType',
-    'e_hwver'           => 'jnxContentsRevision',
+    # JUNIPER-MIB - Juniper基础MIB
+    'e_contents_type'   => 'jnxContentsType',               # 内容类型
+    'e_containers_type' => 'jnxContainersType',             # 容器类型
+    'e_hwver'           => 'jnxContentsRevision',           # 硬件版本
 
-    # JUNIPER-VLAN-MIB::jnxExVlanTable
-    'jnx_v_name'  => 'jnxExVlanName',
-    'jnx_v_index' => 'jnxExVlanTag',
-    'jnx_v_type'  => 'jnxExVlanType',
+    # JUNIPER-VLAN-MIB::jnxExVlanTable - Juniper扩展VLAN表
+    'jnx_v_name'  => 'jnxExVlanName',                       # VLAN名称
+    'jnx_v_index' => 'jnxExVlanTag',                        # VLAN标签
+    'jnx_v_type'  => 'jnxExVlanType',                       # VLAN类型
 
-    # JUNIPER-L2ALD-MIB::jnxL2aldVlanTable
-    # Used in Enhanced Layer 2 Software (ELS)
-    # replaces JUNIPER-VLAN-MIB::jnxExVlanTable
-    # in newer switches
-    'jnx_els_v_name'   => 'jnxL2aldVlanName',
-    'jnx_els_v_index'  => 'jnxL2aldVlanTag',
-    'jnx_els_v_type'   => 'jnxL2aldVlanType',
-    'jnx_els_v_fdb_id' => 'jnxL2aldVlanFdbId',
+    # JUNIPER-L2ALD-MIB::jnxL2aldVlanTable - Juniper二层地址学习VLAN表
+    # 用于增强二层软件（ELS）
+    # 在新交换机中替换JUNIPER-VLAN-MIB::jnxExVlanTable
+    'jnx_els_v_name'   => 'jnxL2aldVlanName',     # ELS VLAN名称
+    'jnx_els_v_index'  => 'jnxL2aldVlanTag',      # ELS VLAN标签
+    'jnx_els_v_type'   => 'jnxL2aldVlanType',     # ELS VLAN类型
+    'jnx_els_v_fdb_id' => 'jnxL2aldVlanFdbId',    # ELS VLAN FDB ID
 
-    # JUNIPER-IF-MIB::ifChassisTable
-    'i_logical_unit' => 'ifChassisLogicalUnit',
+    # JUNIPER-IF-MIB::ifChassisTable - Juniper接口机箱表
+    'i_logical_unit' => 'ifChassisLogicalUnit',    # 机箱逻辑单元
 );
 
+# 定义数据转换函数映射，合并基础三层和Juniper专用转换函数
 %MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-    'e_containers_type' => \&SNMP::Info::munge_e_type,
-    'e_contents_type'   => \&SNMP::Info::munge_e_type,
+    %SNMP::Info::Layer3::MUNGE,                           # 基础三层数据转换
+    'e_containers_type' => \&SNMP::Info::munge_e_type,    # 容器类型转换
+    'e_contents_type'   => \&SNMP::Info::munge_e_type,    # 内容类型转换
 );
 
+# 返回厂商名称
 sub vendor {
     return 'juniper';
 }
 
+# 返回操作系统名称
 sub os {
     return 'junos';
 }
 
+# 获取设备支持的网络层次
+# 检查设备是否支持L2（数据链路层）和L3（网络层）功能
 sub layers {
     my $juniper = shift;
 
+    # 从父类获取基础层次信息
+    # 格式通常是"00000000"，每一位代表一个网络层次
     my $layers = $juniper->SUPER::layers();
-    # Some models don't report L2 properly
-    my $macs   = $juniper->fw_mac();
 
-    if (keys %$macs) {
+    # 某些Juniper型号不能正确报告L2支持
+    # 通过检查转发MAC地址表来验证L2功能
+    my $macs = $juniper->fw_mac();
+
+    # 如果找到MAC地址，说明设备支持L2功能
+    if ( keys %$macs ) {
+
+        # 将第7位（L2位）设置为1，表示支持L2
+        # substr $layers, 6, 1, "1" 将第7个字符替换为"1"
         my $l = substr $layers, 6, 1, "1";
     }
 
+    # 返回更新后的层次信息
     return $layers;
 }
 
+# 获取Juniper设备的操作系统版本
+# 从多个来源尝试获取JUNOS版本信息
 sub os_ver {
     my $juniper = shift;
 
-    my $sys_descr  = $juniper->description()  || '';
+    # 获取系统描述信息
+    # sysDescr: 系统描述，通常包含版本信息
+    my $sys_descr = $juniper->description() || '';
+
+    # 获取LLDP系统描述信息
+    # lldpLocSysDesc: LLDP本地系统描述，也可能包含版本信息
     my $lldp_descr = $juniper->lldp_sysdesc() || '';
 
+    # 首先尝试从专用版本字段获取
     my $ver = $juniper->version() || '';
-    if (not $ver eq '')  {
+    if ( not $ver eq '' ) {
         return $ver;
     }
-    foreach my $descr ($sys_descr, $lldp_descr) {
+
+    # 如果专用版本字段为空，尝试从描述信息中解析
+    foreach my $descr ( $sys_descr, $lldp_descr ) {
+
+        # 匹配JUNOS内核版本格式：kernel JUNOS 12.1R1.9
         if ( $descr =~ m/kernel JUNOS ([^,\s]+)/ ) {
             return $1;
         }
+
+        # 匹配通用版本格式：version 12.1R1.9
         elsif ( $descr =~ m/version\s(\S+)\s/ ) {
             return $1;
         }
     }
+
+    # 如果所有方法都失败，返回undef
     return;
 }
 
+# 获取Juniper设备的型号信息
+# 支持虚拟机箱和传统设备的型号识别
 sub model {
     my $l3 = shift;
     my $id = $l3->id();
-    # Query the junos device model.
+
+    # 首先尝试从虚拟机箱模型字段获取型号
+    # vc_model()返回虚拟机箱成员型号信息
     my $mod = $l3->vc_model() || '';
 
-    if (not $mod eq '') {
+    # 如果虚拟机箱型号存在，直接返回（转换为大写）
+    if ( not $mod eq '' ) {
         return uc $mod;
     }
-    # Fallback to old method
+
+    # 回退到传统方法：使用sysObjectID
+    # 检查设备是否支持sysObjectID
     unless ( defined $id ) {
+
+        # 在调试模式下输出警告信息
         print
             " SNMP::Info::Layer3::Juniper::model() - Device does not support sysObjectID\n"
             if $l3->debug();
         return;
     }
 
+    # 使用SNMP对象ID翻译功能获取型号名称
     my $model = &SNMP::translateObj($id);
 
+    # 如果翻译失败，返回原始ID
     return $id unless defined $model;
 
+    # 移除Juniper产品名称前缀，只保留型号部分
+    # 例如：jnxProductNameMX240 -> MX240
     $model =~ s/^jnxProductName//i;
     return $model;
 }
 
-# Override the fancy Layer3.pm serial function
+# 重写Layer3.pm的序列号函数
+# 返回Juniper设备的序列号
 sub serial {
     my $juniper = shift;
     return $juniper->orig_serial();
 }
 
-# 'i_trunk'    => 'jnxExVlanPortAccessMode',
+# 获取接口中继模式
+# 返回接口的VLAN访问模式映射
 sub i_trunk {
     my $juniper = shift;
     my $partial = shift;
 
-    my $access  = $juniper->jnxExVlanPortAccessMode($partial);
+    # 获取Juniper扩展VLAN端口访问模式
+    my $access = $juniper->jnxExVlanPortAccessMode($partial);
 
     my %i_trunk;
 
-    foreach (keys %$access)
-    {
-	    my $old_key = $_;
-	    my $new_key = $old_key;
+    # 遍历所有接口，转换键格式
+    foreach ( keys %$access ) {
+        my $old_key = $_;
+        my $new_key = $old_key;
+
+        # 提取端口号部分，格式：slot.port -> port
         $new_key = $1 if m/^\d+\.(\d+)$/;
-	    $i_trunk{$new_key} = $access->{$old_key};
+        $i_trunk{$new_key} = $access->{$old_key};
     }
 
+    # 返回接口中继模式哈希表
+    # 键：接口索引，值：访问模式
     return \%i_trunk;
 }
 
-# Note: For overridden VLAN methods where we have to distinguish between newer
-# ELS and older models we try the newer methods first assuming they will be
-# more common to save on network queries. Short circuit operation depends on
-# leaf not present and snmp query returning undef
+# 获取FDB索引映射
+# 注意：对于需要区分新ELS和旧型号的VLAN方法，我们首先尝试新方法
+# 假设它们更常见，以节省网络查询。短路操作依赖于叶子不存在和SNMP查询返回undef
 sub qb_fdb_index {
     my $juniper = shift;
     my $partial = shift;
 
-    # Lots of indirection here
+    # 首先尝试使用ELS VLAN索引
     my $v_index = $juniper->jnx_els_v_index($partial);
 
+    # 如果ELS索引可用且有数据，使用ELS方法
     if ( ref {} eq ref $v_index and scalar keys %$v_index ) {
         my $fdb_index    = $juniper->jnx_els_v_fdb_id($partial);
         my $qb_fdb_index = {};
+
+        # 遍历所有VLAN，建立FDB ID到VLAN的映射
         for my $key ( keys(%$v_index) ) {
             my $vlan = $v_index->{$key};
             next unless defined $vlan;
@@ -211,13 +269,14 @@ sub qb_fdb_index {
             $qb_fdb_index->{$fdb} = $vlan;
         }
         return $qb_fdb_index;
-
     }
 
+    # 如果ELS方法失败，回退到传统方法
     $juniper->jnx_v_index($partial);
 }
 
-
+# 获取VLAN类型
+# 优先使用ELS方法，回退到传统方法
 sub v_type {
     my $juniper = shift;
     my $partial = shift;
@@ -226,6 +285,8 @@ sub v_type {
         || $juniper->jnx_v_type($partial);
 }
 
+# 获取VLAN索引
+# 优先使用ELS方法，回退到传统方法
 sub v_index {
     my ($juniper) = shift;
     my ($partial) = shift;
@@ -234,28 +295,33 @@ sub v_index {
         || $juniper->jnx_v_index($partial);
 }
 
-
+# 获取接口VLAN映射
+# 返回ifIndex和PVID或默认VLAN之间的映射
 sub i_vlan {
     my $juniper = shift;
     my $partial = shift;
 
+    # 获取网桥端口索引和接口类型
     my $index = $juniper->bp_index() || {};
-    my $types = $juniper->i_type() || {};
+    my $types = $juniper->i_type()   || {};
 
-    # If given a partial it will be an ifIndex, we need to use dot1dBasePort
+    # 如果给定partial，它将是ifIndex，我们需要使用dot1dBasePort
     if ($partial) {
         my %r_index = reverse %$index;
         $partial = $r_index{$partial};
     }
 
-    my $v_index = $juniper->v_index() || {};
+    # 获取VLAN索引、端口VLAN和基础VLAN信息
+    my $v_index = $juniper->v_index()           || {};
     my $i_pvid  = $juniper->qb_i_vlan($partial) || {};
-    my $i_vlan  = $juniper->SUPER::i_vlan() || {};
+    my $i_vlan  = $juniper->SUPER::i_vlan()     || {};
 
+    # 遍历所有网桥端口，建立VLAN映射
     foreach my $bport ( keys %$i_pvid ) {
-        my $q_vlan  = $i_pvid->{$bport};
-        my $vlan    = $q_vlan;
-        # Use defined as check since VLAN can be zero
+        my $q_vlan = $i_pvid->{$bport};
+        my $vlan   = $q_vlan;
+
+        # 使用defined检查，因为VLAN可能为零
         $vlan = $v_index->{$q_vlan} if defined $v_index->{$q_vlan};
         my $ifindex = $index->{$bport};
         unless ( defined $ifindex ) {
@@ -266,19 +332,24 @@ sub i_vlan {
         $i_vlan->{$ifindex} = $vlan;
     }
 
-    # add in i_logical_unit
+    # 添加逻辑单元信息
     my $i_unit = $juniper->ifChassisLogicalUnit();
-    foreach my $ifindex (keys %$i_unit) {
+    foreach my $ifindex ( keys %$i_unit ) {
         my $type = $types->{$ifindex} or next;
         next unless $type eq 'l2vlan';
-        # XXX not sure why this is off by one?!
+
+        # XXX 不确定为什么这里要减1？！
         my $vlan = $i_unit->{$ifindex} - 1 or next;
         $i_vlan->{$ifindex} = $vlan;
     }
 
+    # 返回接口VLAN映射哈希表
+    # 键：接口索引，值：VLAN ID
     return $i_vlan;
 }
 
+# 获取VLAN名称
+# 优先使用ELS方法，回退到传统方法
 sub v_name {
     my $juniper = shift;
 
@@ -291,8 +362,8 @@ sub _vlan_hoa {
     my $juniper = shift;
     my ( $v_ports, $partial ) = @_;
 
-    my $index    = $juniper->bp_index();
-    my $v_index  = $juniper->v_index($partial);
+    my $index   = $juniper->bp_index();
+    my $v_index = $juniper->v_index($partial);
 
     my $vlan_hoa = {};
     foreach my $idx ( keys %$v_ports ) {
@@ -344,7 +415,7 @@ sub i_vlan_membership {
     foreach my $vlan ( keys %$v_ports ) {
         my @bp_indexes = split /,/, $v_ports->{$vlan};
         foreach my $idx (@bp_indexes) {
-            if (!exists $bp_index->{$idx}) {
+            if ( !exists $bp_index->{$idx} ) {
                 print "  VLAN $vlan has no bp_index mapping. Skipping.\n"
                     if $DEBUG;
                 next;
@@ -368,7 +439,7 @@ sub i_vlan_membership_untagged {
     }
 
     my $types = $juniper->i_type() || {};
-    my $res = {};
+    my $res   = {};
 
     # This isn't a PortList so use _raw to prevent munge
     my $v_ports = $juniper->qb_cv_untagged_raw($partial)
@@ -378,8 +449,9 @@ sub i_vlan_membership_untagged {
     foreach my $vlan ( keys %$v_ports ) {
         my @bp_indexes = split /,/, $v_ports->{$vlan};
         foreach my $idx (@bp_indexes) {
-            if (!exists $bp_index->{$idx}) {
-                print "  untagged VLAN $vlan has no bp_index mapping. Skipping.\n"
+            if ( !exists $bp_index->{$idx} ) {
+                print
+                    "  untagged VLAN $vlan has no bp_index mapping. Skipping.\n"
                     if $DEBUG;
                 next;
             }
@@ -389,12 +461,13 @@ sub i_vlan_membership_untagged {
 
     # add in i_logical_unit
     my $i_unit = $juniper->ifChassisLogicalUnit();
-    foreach my $ifindex (keys %$i_unit) {
+    foreach my $ifindex ( keys %$i_unit ) {
         my $type = $types->{$ifindex} or next;
         next unless $type eq 'l2vlan';
+
         # XXX not sure why this is off by one?!
         my $vlan = $i_unit->{$ifindex} - 1 or next;
-        push @{ $res->{ $ifindex } }, $vlan;
+        push @{ $res->{$ifindex} }, $vlan;
     }
 
     return $res;
@@ -413,8 +486,8 @@ sub _e_is_virtual {
 
     #If we are functioning as a stack someone should be master
     foreach my $iid ( keys %$v_test ) {
-	my $role = $v_test->{$iid};
-	return 1 if ($role =~ /master/i);
+        my $role = $v_test->{$iid};
+        return 1 if ( $role =~ /master/i );
     }
     return 0;
 }
@@ -450,25 +523,26 @@ sub _e_virtual_index {
 sub e_index {
     my $juniper = shift;
 
-    my $contents   = $juniper->jnxContentsDescr() || {};
+    my $contents   = $juniper->jnxContentsDescr()   || {};
     my $containers = $juniper->jnxContainersDescr() || {};
-    my $virtuals   = $juniper->_e_virtual_index() || {};
+    my $virtuals   = $juniper->_e_virtual_index()   || {};
     my $is_virtual = $juniper->_e_is_virtual();
 
     # Format into consistent integer format so that numeric sorting works
     my %e_index;
     if ($is_virtual) {
-	foreach my $key ( keys %$virtuals ) {
-	    $e_index{$key} = $virtuals->{$key};
-	}
+        foreach my $key ( keys %$virtuals ) {
+            $e_index{$key} = $virtuals->{$key};
+        }
     }
     else {
-	foreach my $key ( keys %$containers ) {
-	    $e_index{$key} = sprintf ("%02d", $key) . "000000";
-	}
+        foreach my $key ( keys %$containers ) {
+            $e_index{$key} = sprintf( "%02d", $key ) . "000000";
+        }
     }
     foreach my $key ( keys %$contents ) {
-	$e_index{$key} = join( '', map { sprintf "%02d", $_ } split /\./, $key );
+        $e_index{$key}
+            = join( '', map { sprintf "%02d", $_ } split /\./, $key );
     }
 
     return \%e_index;
@@ -477,36 +551,38 @@ sub e_index {
 sub e_class {
     my $juniper = shift;
 
-    my $e_index    = $juniper->e_index() || {};
-    my $fru_type   = $juniper->jnxFruType() || {};
+    my $e_index    = $juniper->e_index()            || {};
+    my $fru_type   = $juniper->jnxFruType()         || {};
     my $c_type     = $juniper->jnxContainersDescr() || {};
     my $is_virtual = $juniper->_e_is_virtual();
 
     my %e_class;
     foreach my $iid ( keys %$e_index ) {
-	
-	my $type      = $fru_type->{$iid} || 0;
-	my $container = $c_type->{$iid} || 0;
 
-        if ( $type =~ /power/i  ) {
+        my $type      = $fru_type->{$iid} || 0;
+        my $container = $c_type->{$iid}   || 0;
+
+        if ( $type =~ /power/i ) {
             $e_class{$iid} = 'powerSupply';
         }
         elsif ( $type =~ /fan/i ) {
             $e_class{$iid} = 'fan';
         }
-	elsif ( $type ) {
-	    $e_class{$iid} = 'module';
-	}
-	# Shouldn't get here if we have type which means
-	# we only have container, chassis, and stack left
-        elsif (($container =~ /chassis/i) and (!$is_virtual) ) {
+        elsif ($type) {
+            $e_class{$iid} = 'module';
+        }
+
+        # Shouldn't get here if we have type which means
+        # we only have container, chassis, and stack left
+        elsif ( ( $container =~ /chassis/i ) and ( !$is_virtual ) ) {
             $e_class{$iid} = 'chassis';
         }
-        elsif (($container =~ /chassis/i) and ($is_virtual)) {
+        elsif ( ( $container =~ /chassis/i ) and ($is_virtual) ) {
             $e_class{$iid} = 'stack';
-	}
-	# Were calling the second level chassis a container in the case
-	# of a virtual chassis but not sure that it really matters
+        }
+
+        # Were calling the second level chassis a container in the case
+        # of a virtual chassis but not sure that it really matters
         else {
             $e_class{$iid} = 'container';
         }
@@ -519,31 +595,33 @@ sub e_descr {
 
     my $e_index    = $juniper->e_index() || {};
     my $box_descr  = $juniper->box_descr;
-    my $contents   = $juniper->jnxContentsDescr() || {};
+    my $contents   = $juniper->jnxContentsDescr()   || {};
     my $containers = $juniper->jnxContainersDescr() || {};
 
     my %e_descr;
     foreach my $iid ( keys %$e_index ) {
-	
-	my $content_descr   = $contents->{$iid} || 0;
-	my $container_descr = $containers->{$iid} || 0;
 
-	if ($content_descr) {
-	    $e_descr{$iid} = $content_descr;
-	}
-	elsif ($container_descr and $container_descr !~ /chassis/) {
-	    $e_descr{$iid} = $container_descr;
-	}
-	elsif ($container_descr and $container_descr =~ /chassis/) {
-	    $e_descr{$iid} = $box_descr;
-	}
-	# We should only be left with virtual entries created in
-	# _e_virtual_index()
-	elsif ($iid =~ /^(\d+)\.(\d+)(\.0)+?/) {
-	    my $descr = $containers->{$1};
-	    $e_descr{$iid} = $descr;
-	}
-	# Anything past here undef
+        my $content_descr   = $contents->{$iid}   || 0;
+        my $container_descr = $containers->{$iid} || 0;
+
+        if ($content_descr) {
+            $e_descr{$iid} = $content_descr;
+        }
+        elsif ( $container_descr and $container_descr !~ /chassis/ ) {
+            $e_descr{$iid} = $container_descr;
+        }
+        elsif ( $container_descr and $container_descr =~ /chassis/ ) {
+            $e_descr{$iid} = $box_descr;
+        }
+
+        # We should only be left with virtual entries created in
+        # _e_virtual_index()
+        elsif ( $iid =~ /^(\d+)\.(\d+)(\.0)+?/ ) {
+            my $descr = $containers->{$1};
+            $e_descr{$iid} = $descr;
+        }
+
+        # Anything past here undef
     }
     return \%e_descr;
 }
@@ -551,79 +629,82 @@ sub e_descr {
 sub e_serial {
     my $juniper = shift;
 
-    my $e_index    = $juniper->e_index() || {};
+    my $e_index    = $juniper->e_index()             || {};
     my $serials    = $juniper->jnxContentsSerialNo() || {};
-    my $e_class    = $juniper->e_class() || {};
+    my $e_class    = $juniper->e_class()             || {};
     my $is_virtual = $juniper->_e_is_virtual();
     my $box_serial = $juniper->serial();
 
     my %e_serial;
     foreach my $iid ( keys %$e_index ) {
-	my $serial = $serials->{$iid} || '';
-	my $class  = $e_class->{$iid} || '';
-	# Chassis serial number is seperate on true chassis
-	# Virtual chassis (stack) report master switch serial
-	if (!$is_virtual and ($class =~ /chassis/i)){
-	    $e_serial{$iid} = $box_serial;
-	}
-	elsif (($serial !~ /^\w/) or ($serial =~ /builtin/i)) {
-	    next;
-	}
-	else {
-	    $e_serial{$iid} = $serial;
-	}
+        my $serial = $serials->{$iid} || '';
+        my $class  = $e_class->{$iid} || '';
+
+        # Chassis serial number is seperate on true chassis
+        # Virtual chassis (stack) report master switch serial
+        if ( !$is_virtual and ( $class =~ /chassis/i ) ) {
+            $e_serial{$iid} = $box_serial;
+        }
+        elsif ( ( $serial !~ /^\w/ ) or ( $serial =~ /builtin/i ) ) {
+            next;
+        }
+        else {
+            $e_serial{$iid} = $serial;
+        }
     }
-    return  \%e_serial;
+    return \%e_serial;
 }
 
 sub e_fru {
     my $juniper = shift;
 
-    my $e_index = $juniper->e_index() || {};
+    my $e_index = $juniper->e_index()           || {};
     my $frus    = $juniper->jnxContentsPartNo() || {};
 
     my %e_fru;
     foreach my $iid ( keys %$e_index ) {
-	my $fru = $frus->{$iid} || '';
-	if ( ($fru !~ /^\w/) or ($fru =~ /builtin/i)) {
-	    $e_fru{$iid} = "false";
-	}
-	else {
-	    $e_fru{$iid} = "true";
-	}
+        my $fru = $frus->{$iid} || '';
+        if ( ( $fru !~ /^\w/ ) or ( $fru =~ /builtin/i ) ) {
+            $e_fru{$iid} = "false";
+        }
+        else {
+            $e_fru{$iid} = "true";
+        }
     }
-    return  \%e_fru;
+    return \%e_fru;
 }
 
 sub e_type {
     my $juniper = shift;
 
-    my $e_index    = $juniper->e_index() || {};
-    my $contents   = $juniper->e_contents_type() || {};
+    my $e_index    = $juniper->e_index()           || {};
+    my $contents   = $juniper->e_contents_type()   || {};
     my $containers = $juniper->e_containers_type() || {};
 
     my %e_type;
     foreach my $iid ( keys %$e_index ) {
-	
-	my $content_type   = $contents->{$iid} || 0;
-	my $container_type = $containers->{$iid} || 0;
-	
-	if ($content_type) {
-	    $content_type =~ s/\.0//;
-	    $e_type{$iid} = $content_type;
-	}
-	elsif ($container_type) {
-	    $container_type =~ s/\.0//;
-	    $e_type{$iid} = $container_type;
-	}
-	# We should only be left with virtual entries created in
-	# _e_virtual_index()
-	elsif ($iid =~ /^(\d+)\.(\d+)(\.0)+?/) {
-	    my $descr = $containers->{$1};
-	    $descr =~ s/\.0//;
-	    $e_type{$iid} = $descr;
-	}
-	# Anything past here undef
+
+        my $content_type   = $contents->{$iid}   || 0;
+        my $container_type = $containers->{$iid} || 0;
+
+        if ($content_type) {
+            $content_type =~ s/\.0//;
+            $e_type{$iid} = $content_type;
+        }
+        elsif ($container_type) {
+            $container_type =~ s/\.0//;
+            $e_type{$iid} = $container_type;
+        }
+
+        # We should only be left with virtual entries created in
+        # _e_virtual_index()
+        elsif ( $iid =~ /^(\d+)\.(\d+)(\.0)+?/ ) {
+            my $descr = $containers->{$1};
+            $descr =~ s/\.0//;
+            $e_type{$iid} = $descr;
+        }
+
+        # Anything past here undef
     }
     return \%e_type;
 }
@@ -650,9 +731,9 @@ sub e_pos {
 sub e_parent {
     my $juniper = shift;
 
-    my $e_idx    = $juniper->e_index()             || {};
-    my $c_within = $juniper->jnxContainersWithin() || {};
-    my $e_descr  = $juniper->e_descr()             || {};
+    my $e_idx      = $juniper->e_index()             || {};
+    my $c_within   = $juniper->jnxContainersWithin() || {};
+    my $e_descr    = $juniper->e_descr()             || {};
     my $is_virtual = $juniper->_e_is_virtual();
 
     my %e_parent;
@@ -668,7 +749,7 @@ sub e_parent {
         }
         elsif ( $is_virtual
             and ( $descr =~ /chassis/i )
-            and ( $iid =~ /^(\d+)\.(\d+)(\.0)+?/ ) )
+            and ( $iid   =~ /^(\d+)\.(\d+)(\.0)+?/ ) )
         {
             $e_parent{$iid} = sprintf( "%02d", $1 ) . "000000";
         }
@@ -695,16 +776,18 @@ sub peth_port_ifindex {
     my $partial = shift;
 
     my $peth_port_ifindex = {};
-    my $i_descr = $peth->i_description();
+    my $i_descr           = $peth->i_description();
 
-    # Juniper doesn't have a translator, but the ports follow a standardized layout.
-    # Only the power status from the first member in a virtual chassis is reported.
+# Juniper doesn't have a translator, but the ports follow a standardized layout.
+# Only the power status from the first member in a virtual chassis is reported.
     foreach my $i ( keys %$i_descr ) {
+
         # Juniper's port numbering is PHYS-FPC/PIC/PORT, only looking at PIC 0
-        if ($i_descr->{$i} =~ m/^(fe|ge|xe|et)-(\d+)\/(0)\/(\d+)$/) {
-            # Juniper port numbering begins at 0, but for PowerEthernet it begins at 1
-            my $mod = $2+1;
-            my $port = $4+1;
+        if ( $i_descr->{$i} =~ m/^(fe|ge|xe|et)-(\d+)\/(0)\/(\d+)$/ ) {
+
+    # Juniper port numbering begins at 0, but for PowerEthernet it begins at 1
+            my $mod  = $2 + 1;
+            my $port = $4 + 1;
             $peth_port_ifindex->{"$mod.$port"} = $i;
         }
     }

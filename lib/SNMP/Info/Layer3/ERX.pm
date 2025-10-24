@@ -35,75 +35,69 @@ use Exporter;
 use SNMP::Info::Layer3;
 
 @SNMP::Info::Layer3::ERX::ISA = qw/
-  SNMP::Info::Layer3
-  Exporter
-/;
+    SNMP::Info::Layer3
+    Exporter
+    /;
 @SNMP::Info::Layer3::ERX::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer3::MIBS
-);
+%MIBS = (%SNMP::Info::Layer3::MIBS);
 
-%GLOBALS = (
-    %SNMP::Info::Layer3::GLOBALS,
-);
+%GLOBALS = ( %SNMP::Info::Layer3::GLOBALS, );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
 sub vendor {
-  return "juniper";
+    return "juniper";
 }
 
 sub model {
-  my $ERX = shift;
-  my $descr = $ERX->description() || '';
-  my $model = undef;
+    my $ERX   = shift;
+    my $descr = $ERX->description() || '';
+    my $model = undef;
 
-  $model = $1 if ( $descr =~ /Juniper Networks, Inc. (.+) Edge Routing Switch/i );
+    $model = $1
+        if ( $descr =~ /Juniper Networks, Inc. (.+) Edge Routing Switch/i );
 
-  return $model;
+    return $model;
 }
 
 sub os {
-  return 'JunOSe';
+    return 'JunOSe';
 }
 
 sub os_ver {
-  my $ERX = shift;
-  my $descr  = $ERX->description();
-  my $os_ver = undef;
+    my $ERX    = shift;
+    my $descr  = $ERX->description();
+    my $os_ver = undef;
 
-  if ( defined ($descr) && $descr =~ /Version : \((.+)\) .+:/ ) {
-    $os_ver = $1;
-  }
+    if ( defined($descr) && $descr =~ /Version : \((.+)\) .+:/ ) {
+        $os_ver = $1;
+    }
 
-  return $os_ver;
+    return $os_ver;
 }
 
 sub i_ignore {
-  my $l3      = shift;
-  my $partial = shift;
+    my $l3      = shift;
+    my $partial = shift;
 
-  my $interfaces = $l3->interfaces($partial) || {};
+    my $interfaces = $l3->interfaces($partial) || {};
 
-  my %i_ignore;
-  foreach my $if ( keys %$interfaces ) {
-    # lo0 etc
-    if ( $interfaces->{$if} =~ /\b(inloopback|console)\d*\b/i ) {
-      $i_ignore{$if}++;
+    my %i_ignore;
+    foreach my $if ( keys %$interfaces ) {
+
+        # lo0 etc
+        if ( $interfaces->{$if} =~ /\b(inloopback|console)\d*\b/i ) {
+            $i_ignore{$if}++;
+        }
     }
-  }
-  return \%i_ignore;
+    return \%i_ignore;
 }
 
 1;

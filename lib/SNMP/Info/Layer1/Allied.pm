@@ -31,6 +31,9 @@
 
 package SNMP::Info::Layer1::Allied;
 
+# Allied第一层设备模块 - 提供对Allied集线器的SNMP接口
+# 用于获取Allied设备的端口信息和状态
+
 use strict;
 use warnings;
 use Exporter;
@@ -39,27 +42,26 @@ use SNMP::Info::Layer1;
 @SNMP::Info::Layer1::Allied::ISA       = qw/SNMP::Info::Layer1 Exporter/;
 @SNMP::Info::Layer1::Allied::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
-# Set for No CDP
+# 全局变量定义 - Allied设备的全局SNMP对象
+# 设置为无CDP
 %GLOBALS = ( %SNMP::Info::Layer1::GLOBALS, 'root_ip' => 'actualIPAddr', );
 
+# 功能函数定义 - Allied设备相关的SNMP查询函数
 %FUNCS = (
-    %SNMP::Info::Layer1::FUNCS,
-    'ati_p_name' => 'portName',
-    'ati_up'     => 'linkTestLED',
+    %SNMP::Info::Layer1::FUNCS,       # 基础第一层功能函数
+    'ati_p_name' => 'portName',       # 端口名称
+    'ati_up'     => 'linkTestLED',    # 链路测试LED状态
 );
 
-%MIBS = (
-    %SNMP::Info::Layer1::MIBS,
-    'ATI-MIB' => 'atiPortGroupIndex',
-);
+# MIB模块定义 - Allied设备相关的MIB模块
+%MIBS = ( %SNMP::Info::Layer1::MIBS, 'ATI-MIB' => 'atiPortGroupIndex', );
 
-%MUNGE = (
-    %SNMP::Info::Layer1::MUNGE,
-);
+# 数据转换函数定义 - Allied设备的数据格式化函数
+%MUNGE = ( %SNMP::Info::Layer1::MUNGE, );
 
 sub vendor {
     return 'allied';
@@ -73,7 +75,7 @@ sub os_ver {
     my $allied = shift;
     my $descr  = $allied->description();
 
-    if ( defined ($descr) && $descr =~ m/version (\d+\.\d+)/ ) {
+    if ( defined($descr) && $descr =~ m/version (\d+\.\d+)/ ) {
         return $1;
     }
     return;
@@ -84,7 +86,7 @@ sub model {
 
     my $desc = $allied->description();
 
-    if ( defined ($desc) && $desc =~ /(AT-\d{4}\S{1})/ ) {
+    if ( defined($desc) && $desc =~ /(AT-\d{4}\S{1})/ ) {
         return $1;
     }
     return;
@@ -109,7 +111,7 @@ sub i_up {
     my $allied  = shift;
     my $partial = shift;
 
-    my $i_up = SNMP::Info::Layer1::i_up( $allied, $partial );
+    my $i_up   = SNMP::Info::Layer1::i_up( $allied, $partial );
     my $ati_up = $allied->ati_up($partial) || {};
 
     foreach my $port ( keys %$ati_up ) {

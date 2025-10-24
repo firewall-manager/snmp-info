@@ -26,7 +26,6 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
-
 package SNMP::Info::Layer3::Ciena;
 
 use strict;
@@ -37,7 +36,7 @@ use SNMP::Info::Layer3;
 @SNMP::Info::Layer3::Ciena::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Ciena::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -69,9 +68,7 @@ $VERSION = '3.974000';
     'fan_name'   => 'wwpLeosChassisFanModuleNum'
 );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE
-);
+%MUNGE = (%SNMP::Info::Layer3::MUNGE);
 
 sub vendor {
     return 'ciena';
@@ -82,7 +79,7 @@ sub os {
 }
 
 sub os_ver {
-    my $ciena = shift;
+    my $ciena   = shift;
     my $version = $ciena->wwpLeosBladeRunPackageVer || {};
     return values(%$version);
 }
@@ -94,10 +91,10 @@ sub serial {
 
 # Override lldp_if function to translate the port with bp_index
 sub lldp_if {
-    my $ciena = shift;
-    my $lldp = $ciena->SUPER::lldp_if;
+    my $ciena    = shift;
+    my $lldp     = $ciena->SUPER::lldp_if;
     my $bp_index = $ciena->bp_index;
-    foreach my $iface (keys %$lldp) {
+    foreach my $iface ( keys %$lldp ) {
         my $orig_iface = $lldp->{$iface};
         $lldp->{$iface} = $bp_index->{$orig_iface};
     }
@@ -105,40 +102,42 @@ sub lldp_if {
 }
 
 sub i_vlan {
-    my $ciena = shift;
+    my $ciena  = shift;
     my $i_vlan = {};
-    my $pvid = $ciena->wwpLeosEtherIngressPvid() || undef;
+    my $pvid   = $ciena->wwpLeosEtherIngressPvid() || undef;
 
     # bp_index needed to resolve correct port id
     my $bp_index = $ciena->bp_index;
-    if (defined $pvid) {
-        foreach my $i (keys %$pvid) {
-            $i_vlan->{$bp_index->{$i}} = $pvid->{$i};
+    if ( defined $pvid ) {
+        foreach my $i ( keys %$pvid ) {
+            $i_vlan->{ $bp_index->{$i} } = $pvid->{$i};
         }
     }
     return $i_vlan;
 }
 
 sub i_vlan_membership {
-    my $ciena = shift;
+    my $ciena             = shift;
     my $i_vlan_membership = {};
 
     my $vlans = $ciena->wwpLeosVlanMemberPortId();
+
     # bp_index needed to resolve correct port id
     my $bp_index = $ciena->bp_index;
-    foreach my $vlan (keys %$vlans) {
-        push @{$i_vlan_membership->{$bp_index->{$vlans->{$vlan}}}} , (split(/\./,$vlan))[0];
+    foreach my $vlan ( keys %$vlans ) {
+        push @{ $i_vlan_membership->{ $bp_index->{ $vlans->{$vlan} } } },
+            ( split( /\./, $vlan ) )[0];
     }
     return $i_vlan_membership;
 }
 
 sub qb_fw_vlan {
-    my $ciena = shift;
-    my $qb_fw_vlan = {};
+    my $ciena         = shift;
+    my $qb_fw_vlan    = {};
     my $learn_entries = $ciena->wwpLeosFlowLearnType();
-    foreach my $entry (keys %$learn_entries) {
-        my @params = (split(/\./, $entry));
-        $qb_fw_vlan->{join('.', @params[1..6])} = $params[8];
+    foreach my $entry ( keys %$learn_entries ) {
+        my @params = ( split( /\./, $entry ) );
+        $qb_fw_vlan->{ join( '.', @params[ 1 .. 6 ] ) } = $params[8];
     }
     return $qb_fw_vlan;
 }
@@ -147,38 +146,43 @@ sub fan {
     my $ciena = shift;
 
     my $fan_status = $ciena->fan_status || {};
-    my $fan_type = $ciena->fan_type;
-    my $fan_name = $ciena->fan_name;
+    my $fan_type   = $ciena->fan_type;
+    my $fan_name   = $ciena->fan_name;
     my @messages;
 
-    foreach my $fan (keys %$fan_status) {
-        if ($fan_status->{$fan} ne "ok") {
-            push @messages, sprintf("%s fan %s failed.", $fan_type->{$fan}, $fan_name->{$fan});
+    foreach my $fan ( keys %$fan_status ) {
+        if ( $fan_status->{$fan} ne "ok" ) {
+            push @messages,
+                sprintf( "%s fan %s failed.",
+                $fan_type->{$fan}, $fan_name->{$fan} );
         }
     }
-    return sprintf("%s fans OK", scalar keys %$fan_status) if scalar @messages  == 0;
+    return sprintf( "%s fans OK", scalar keys %$fan_status )
+        if scalar @messages == 0;
 
-    return join(", ", @messages);
+    return join( ", ", @messages );
 }
+
 sub ps1_type {
-    my $ciena = shift;
+    my $ciena   = shift;
     my $ps_type = $ciena->ps_type;
     return $ps_type->{'1'} if defined $ps_type->{'1'};
 }
 
 sub ps1_status {
-    my $ciena = shift;
+    my $ciena     = shift;
     my $ps_status = $ciena->ps_status;
     return $ps_status->{'1'} if defined $ps_status->{'1'};
 }
+
 sub ps2_type {
-    my $ciena = shift;
+    my $ciena   = shift;
     my $ps_type = $ciena->ps_type;
     return $ps_type->{'2'} if defined $ps_type->{'2'};
 }
 
 sub ps2_status {
-    my $ciena = shift;
+    my $ciena     = shift;
     my $ps_status = $ciena->ps_status;
     return $ps_status->{'2'} if defined $ps_status->{'2'};
 }

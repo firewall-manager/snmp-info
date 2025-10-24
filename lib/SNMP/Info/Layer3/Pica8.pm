@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Pica8
-#
+# SNMP::Info::Layer3::Pica8 - Pica8网络设备SNMP接口模块
+# 本模块提供对Pica8网络设备的SNMP信息获取功能
+# 支持Pica8交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2013 Jeroen van Ingen
 # All rights reserved.
 #
@@ -32,59 +35,73 @@ package SNMP::Info::Layer3::Pica8;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
+# 导入Pica8相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
 @SNMP::Info::Layer3::Pica8::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Pica8::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer3::MIBS,
-);
+# 定义所需的MIB信息，合并基础三层MIB
+%MIBS = ( %SNMP::Info::Layer3::MIBS, );
 
-%GLOBALS = (
-    %SNMP::Info::Layer3::GLOBALS,
-);
+# 定义全局变量，合并基础三层全局变量
+%GLOBALS = ( %SNMP::Info::Layer3::GLOBALS, );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+# 定义函数映射，合并基础三层函数
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+# 定义数据转换函数，合并基础三层转换函数
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
+# 获取Pica8设备的厂商信息
+# 返回固定的Pica8厂商标识
 sub vendor {
     return 'pica8';
 }
 
+# 获取Pica8设备的操作系统信息
+# 从系统描述中提取操作系统名称
 sub os {
     my $pica8 = shift;
-    my $descr   = $pica8->description();
 
+    # 获取系统描述信息
+    my $descr = $pica8->description();
+
+    # 从描述中提取平台软件名称
+    # 格式：软件名称 Platform Software
     return $1 if ( $descr =~ /(\S+)\s+Platform Software/i );
     return;
 }
 
+# 获取Pica8设备的操作系统版本
+# 从系统描述中提取版本信息
 sub os_ver {
     my $pica8 = shift;
-    my $descr   = $pica8->description();
 
-    if (defined ($descr)) {
-      return $1 if ($descr =~ /Software version ([\d\.]+)/i);
+    # 获取系统描述信息
+    my $descr = $pica8->description();
+
+    if ( defined($descr) ) {
+
+        # 从描述中提取软件版本号
+        # 格式：Software version 版本号
+        return $1 if ( $descr =~ /Software version ([\d\.]+)/i );
     }
     return;
 }
 
 sub model {
     my $pica8 = shift;
-    my $descr   = $pica8->description();
+    my $descr = $pica8->description();
 
-    if (defined $descr) {
-      return $1 if ($descr =~ /Hardware model (P-\d{4})/i);
+    if ( defined $descr ) {
+        return $1 if ( $descr =~ /Hardware model (P-\d{4})/i );
     }
     return;
 }

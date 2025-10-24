@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::C6500
-#
+# SNMP::Info::Layer3::C6500 - Cisco 6500系列交换机SNMP接口模块
+# 本模块提供对Cisco 6500系列交换机的SNMP信息获取功能
+# 支持Catalyst 6500系列交换机的网络管理和监控
+
+# 版权信息
 # Copyright (c) 2008-2009 Max Baker
 # All rights reserved.
 #
@@ -32,71 +35,84 @@ package SNMP::Info::Layer3::C6500;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::CiscoStack;
-use SNMP::Info::Layer3::CiscoSwitch;
-use SNMP::Info::MAU;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+# 导入C6500相关的功能模块
+use SNMP::Info::CiscoStack;             # Cisco堆栈功能
+use SNMP::Info::Layer3::CiscoSwitch;    # Cisco交换机三层功能
+use SNMP::Info::MAU;                    # MAU（介质连接单元）功能
 
-# NOTE : Top-most items gets precedence for @ISA
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
+
+# 注意：@ISA中排在最前面的项目具有优先级
+# 定义继承关系，继承Cisco堆栈、交换机和MAU功能
 @SNMP::Info::Layer3::C6500::ISA = qw/
     SNMP::Info::CiscoStack
     SNMP::Info::Layer3::CiscoSwitch
     SNMP::Info::MAU
     Exporter
-/;
+    /;
 
 @SNMP::Info::Layer3::C6500::EXPORT_OK = qw//;
 
 $VERSION = '3.974000';
 
-# NOTE: Order creates precedence
-#       Example: v_name exists in Bridge.pm and CiscoVTP.pm
-#       Bridge is called from Layer3 and CiscoStpExtensions
-#       So we want CiscoVTP to come last to get the right one.
-# The @ISA order should match these orders.
+# 注意：顺序创建优先级
+#       例如：v_name在Bridge.pm和CiscoVTP.pm中都存在
+#       Bridge从Layer3和CiscoStpExtensions调用
+#       所以我们希望CiscoVTP排在最后以获得正确的方法
+# @ISA的顺序应该与这些顺序匹配
 
+# 定义所需的MIB信息，合并MAU、Cisco交换机和堆栈MIB
 %MIBS = (
-    %SNMP::Info::MAU::MIBS,
-    %SNMP::Info::Layer3::CiscoSwitch::MIBS,
+    %SNMP::Info::MAU::MIBS, %SNMP::Info::Layer3::CiscoSwitch::MIBS,
     %SNMP::Info::CiscoStack::MIBS,
-    'CISCO-VIRTUAL-SWITCH-MIB' => 'cvsSwitchMode',
+    'CISCO-VIRTUAL-SWITCH-MIB' => 'cvsSwitchMode',    # Cisco虚拟交换机MIB
 );
 
+# 定义全局变量，合并MAU、Cisco交换机和堆栈全局变量
 %GLOBALS = (
     %SNMP::Info::MAU::GLOBALS,
     %SNMP::Info::Layer3::CiscoSwitch::GLOBALS,
     %SNMP::Info::CiscoStack::GLOBALS,
 );
 
+# 定义函数映射，合并MAU、Cisco交换机和堆栈函数
 %FUNCS = (
     %SNMP::Info::MAU::FUNCS,
     %SNMP::Info::Layer3::CiscoSwitch::FUNCS,
     %SNMP::Info::CiscoStack::FUNCS,
 );
 
+# 定义数据转换函数，合并MAU、Cisco交换机和堆栈转换函数
 %MUNGE = (
     %SNMP::Info::MAU::MUNGE,
     %SNMP::Info::Layer3::CiscoSwitch::MUNGE,
     %SNMP::Info::CiscoStack::MUNGE,
 );
 
+# 获取C6500设备的厂商信息
+# 返回固定的Cisco厂商标识
 sub vendor {
     return 'cisco';
 }
 
+# 获取C6500设备的序列号
+# 从多个来源尝试获取设备序列号
 sub serial {
     my $c6500 = shift;
 
+    # 首先尝试使用父类的序列号方法
     my $serial = $c6500->SUPER::serial();
     return $serial if defined $serial and $serial;
 
-    # now grab the table only if SUPER cannot find it
+    # 如果父类方法失败，从实体表中获取序列号
     my $e_serial = $c6500->e_serial();
 
-    # Find entity table entry for this unit
+    # 查找实体表中此单元的序列号
     foreach my $e ( sort keys %$e_serial ) {
-        if (defined $e_serial->{$e} and $e_serial->{$e} !~ /^\s*$/) {
+
+        # 如果找到有效的序列号，返回它
+        if ( defined $e_serial->{$e} and $e_serial->{$e} !~ /^\s*$/ ) {
             return $e_serial->{$e};
         }
     }
@@ -160,7 +176,7 @@ sub i_duplex_admin {
 }
 
 sub is_virtual_switch {
-    my $cvs = shift;
+    my $cvs    = shift;
     my $cvsSwM = $cvs->cvsSwitchMode() || '';
 
     if ( $cvsSwM eq 'multiNode' ) {
@@ -195,7 +211,7 @@ sub set_i_duplex_admin {
 
     # Auto duplex only supported on newer software
     if ( defined $el_duplex and scalar( keys %$el_duplex ) ) {
-        my $p_port = $c6500->p_port() || {};
+        my $p_port         = $c6500->p_port() || {};
         my %reverse_p_port = reverse %$p_port;
 
         $duplex = lc($duplex);
@@ -212,7 +228,7 @@ sub set_i_duplex_admin {
 }
 
 sub set_i_speed_admin {
-    my $c6500   = shift;
+    my $c6500 = shift;
     my ( $speed, $iid ) = @_;
 
     if ( $c6500->is_virtual_switch() ) {

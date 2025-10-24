@@ -40,7 +40,7 @@ use SNMP::Info::Layer2;
     = qw/SNMP::Info::SONMP SNMP::Info::NortelStack SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer1::Bayhub::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -226,8 +226,8 @@ sub i_speed {
         next if ( defined $partial and $index !~ /^$partial$/ );
         my $speed = $port_speed->{$iid} || '10 Mbps';
 
-        $speed = '10 Mbps'  if $speed =~ /bps10M/i;
-        $speed = '100 Mbps' if $speed =~ /bps100M/i;
+        $speed           = '10 Mbps'  if $speed =~ /bps10M/i;
+        $speed           = '100 Mbps' if $speed =~ /bps100M/i;
         $i_speed{$index} = $speed;
     }
     return \%i_speed;
@@ -284,7 +284,7 @@ sub set_i_up_admin {
     my $bayhub = shift;
     my ( $setting, $iid ) = @_;
 
-    my $i_index = $bayhub->i_index() || {};
+    my $i_index         = $bayhub->i_index() || {};
     my %reverse_i_index = reverse %$i_index;
 
     $setting = lc($setting);
@@ -335,8 +335,8 @@ sub bp_index {
 }
 
 sub fw_mac {
-    my $bayhub = shift;
-    my $partial   = shift;
+    my $bayhub  = shift;
+    my $partial = shift;
 
     return $bayhub->SUPER::fw_mac($partial);
 }

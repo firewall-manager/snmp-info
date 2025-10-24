@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Sun
-#
+# SNMP::Info::Layer3::Sun - Sun网络设备SNMP接口模块
+# 本模块提供对Sun网络设备的SNMP信息获取功能
+# 支持Sun交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2008 Eric Miller
 # All rights reserved.
 #
@@ -32,52 +35,71 @@ package SNMP::Info::Layer3::Sun;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
+# 导入Sun相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
 @SNMP::Info::Layer3::Sun::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Sun::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层MIB
 %MIBS = ( %SNMP::Info::Layer3::MIBS, );
 
+# 定义全局变量，合并基础三层全局变量和Sun专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
-    'sun_hostid' => '.1.3.6.1.4.1.42.3.1.2.0',
-    'motd'       => '.1.3.6.1.4.1.42.3.1.3.0',
+    'sun_hostid' => '.1.3.6.1.4.1.42.3.1.2.0',    # Sun主机ID
+    'motd'       => '.1.3.6.1.4.1.42.3.1.3.0',    # Sun MOTD（今日消息）
 );
 
+# 定义函数映射，合并基础三层函数
 %FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
+# 定义数据转换函数，合并基础三层转换函数
 %MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
+# 获取Sun设备的厂商信息
+# 返回固定的Sun厂商标识
 sub vendor {
     return 'sun';
 }
 
+# 获取Sun设备的操作系统信息
+# 返回固定的Sun操作系统标识
 sub os {
     return 'sun';
 }
 
+# 获取Sun设备的操作系统版本
+# 从MOTD中提取SunOS版本信息
 sub os_ver {
-    my $sun   = shift;
+    my $sun = shift;
+
+    # 获取MOTD（今日消息）信息
     my $descr = $sun->motd();
     return unless defined $descr;
 
+    # 从MOTD中提取SunOS版本号
+    # 格式：SunOS 版本号
     if ( $descr =~ m/SunOS (\S+)/ ) {
         return $1;
     }
     return;
 }
 
+# 获取Sun设备的型号信息
+# 返回固定的Solaris路由器型号
 sub model {
     return 'Solaris Router';
 }
 
 sub serial {
-    my $sun = shift;
+    my $sun    = shift;
     my $serial = unpack( "H*", $sun->sun_hostid() );
     return $serial;
 }

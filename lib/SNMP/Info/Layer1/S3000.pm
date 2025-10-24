@@ -37,7 +37,7 @@ use SNMP::Info::Layer2;
 @SNMP::Info::Layer1::S3000::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer1::S3000::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -289,7 +289,7 @@ sub set_i_up_admin {
     my $s3000 = shift;
     my ( $setting, $iid ) = @_;
 
-    my $i_index = $s3000->i_index() || {};
+    my $i_index         = $s3000->i_index() || {};
     my %reverse_i_index = reverse %$i_index;
 
     $setting = lc($setting);
@@ -325,8 +325,8 @@ sub bp_index {
 }
 
 sub fw_mac {
-    my $s3000 = shift;
-    my $partial   = shift;
+    my $s3000   = shift;
+    my $partial = shift;
 
     return $s3000->SUPER::fw_mac($partial);
 }

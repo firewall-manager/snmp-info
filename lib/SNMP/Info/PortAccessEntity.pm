@@ -29,6 +29,9 @@
 
 package SNMP::Info::PortAccessEntity;
 
+# 端口访问实体模块 - 提供对IEEE8021-PAE-MIB的SNMP接口
+# 用于获取IEEE 802.1X端口访问控制信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -38,24 +41,28 @@ use Regexp::Common qw /net/;
 @SNMP::Info::PortAccessEntity::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::PortAccessEntity::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
 %MIBS = ( 'IEEE8021-PAE-MIB' => 'dot1xPaeSystemAuthControl' );
 
 %GLOBALS = (
+
     # dot1xPaeSystem
-    'pae_control'  => 'dot1xPaeSystemAuthControl',
+    'pae_control' => 'dot1xPaeSystemAuthControl',
 );
 
 %FUNCS = (
+
     # dot1xAuthConfigEntry
-    'pae_authconfig_state'         => 'dot1xAuthPaeState', # disconnected|authenticated
-    'pae_authconfig_port_status'   => 'dot1xAuthAuthControlledPortStatus', #(un)authorized
+    'pae_authconfig_state' =>
+        'dot1xAuthPaeState',    # disconnected|authenticated
+    'pae_authconfig_port_status' =>
+        'dot1xAuthAuthControlledPortStatus',    #(un)authorized
 
     # dot1xAuthSessionStatsTable
-    'pae_authsess_user'  => 'dot1xAuthSessionUserName',
+    'pae_authsess_user' => 'dot1xAuthSessionUserName',
 );
 
 %MUNGE = ();
@@ -63,19 +70,18 @@ $VERSION = '3.974000';
 # try to figure out whether the method is mac address bypass (mab) or dot1x. At least on Cisco,
 # having a MAC address as the "UserName" seems to point at mab.
 sub pae_authsess_mab {
-    my $this    = shift;
+    my $this = shift;
 
     my $u = $this->pae_authsess_user();
 
     my $mab = {};
     foreach my $i ( keys %$u ) {
-	    if ($u->{$i} =~ /$RE{net}{MAC}{hex}{-sep=>'[-:]'}/ ) {
-	        $mab->{$i} = "mab" ;
-	    }
+        if ( $u->{$i} =~ /$RE{net}{MAC}{hex}{-sep=>'[-:]'}/ ) {
+            $mab->{$i} = "mab";
+        }
     }
     return $mab;
 }
-
 
 1;
 

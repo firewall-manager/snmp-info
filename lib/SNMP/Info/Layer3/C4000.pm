@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::C4000
-#
+# SNMP::Info::Layer3::C4000 - Cisco 4000系列交换机SNMP接口模块
+# 本模块提供对Cisco 4000系列交换机的SNMP信息获取功能
+# 支持Catalyst 4000系列交换机的网络管理和监控
+
+# 版权信息
 # Copyright (c) 2008 Bill Fenner
 # All rights reserved.
 #
@@ -32,46 +35,53 @@ package SNMP::Info::Layer3::C4000;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3::CiscoSwitch;
-use SNMP::Info::MAU;
 
+# 导入C4000相关的功能模块
+use SNMP::Info::Layer3::CiscoSwitch;    # Cisco交换机三层功能
+use SNMP::Info::MAU;                    # MAU（介质连接单元）功能
+
+# 定义继承关系，继承Cisco交换机和MAU功能
 @SNMP::Info::Layer3::C4000::ISA = qw/
     SNMP::Info::Layer3::CiscoSwitch
     SNMP::Info::MAU
     Exporter/;
 @SNMP::Info::Layer3::C4000::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并MAU、Cisco交换机和环境监控MIB
 %MIBS = (
     %SNMP::Info::MAU::MIBS,
     %SNMP::Info::Layer3::CiscoSwitch::MIBS,
-    'CISCO-ENVMON-MIB' => 'ciscoEnvMonMIB',
+    'CISCO-ENVMON-MIB' => 'ciscoEnvMonMIB',    # Cisco环境监控MIB
 );
 
+# 定义全局变量，合并MAU、Cisco交换机和环境监控全局变量
 %GLOBALS = (
     %SNMP::Info::MAU::GLOBALS,
     %SNMP::Info::Layer3::CiscoSwitch::GLOBALS,
-    'ps1_type'   => 'ciscoEnvMonSupplyStatusDescr.1',
-    'ps1_status' => 'ciscoEnvMonSupplyState.1',
-    'ps2_type'   => 'ciscoEnvMonSupplyStatusDescr.2',
-    'ps2_status' => 'ciscoEnvMonSupplyState.2',
+    'ps1_type'   => 'ciscoEnvMonSupplyStatusDescr.1',    # 电源1类型描述
+    'ps1_status' => 'ciscoEnvMonSupplyState.1',          # 电源1状态
+    'ps2_type'   => 'ciscoEnvMonSupplyStatusDescr.2',    # 电源2类型描述
+    'ps2_status' => 'ciscoEnvMonSupplyState.2',          # 电源2状态
 );
 
+# 定义函数映射，合并MAU、Cisco交换机和环境监控函数
 %FUNCS = (
     %SNMP::Info::MAU::FUNCS,
     %SNMP::Info::Layer3::CiscoSwitch::FUNCS,
-    'fan_state' => 'ciscoEnvMonFanState',
-    'fan_descr' => 'ciscoEnvMonFanStatusDescr',
+    'fan_state' => 'ciscoEnvMonFanState',                # 风扇状态
+    'fan_descr' => 'ciscoEnvMonFanStatusDescr',          # 风扇描述
 );
 
+# 定义数据转换函数，合并MAU和Cisco交换机的转换函数
 %MUNGE
     = ( %SNMP::Info::MAU::MUNGE, %SNMP::Info::Layer3::CiscoSwitch::MUNGE, );
 
-# Override Inheritance for these specific methods
-# use MAU-MIB for admin. duplex and admin. speed
+# 重写继承的特定方法
+# 使用MAU-MIB获取管理双工模式和管理速度
 *SNMP::Info::Layer3::C4000::i_duplex_admin
     = \&SNMP::Info::MAU::mau_i_duplex_admin;
 *SNMP::Info::Layer3::C4000::i_speed_admin
@@ -82,17 +92,32 @@ $VERSION = '3.974000';
 *SNMP::Info::Layer3::C4000::set_i_speed_admin
     = \&SNMP::Info::MAU::mau_set_i_speed_admin;
 
+# 获取C4000设备的风扇状态信息
+# 从Cisco环境监控MIB中获取风扇状态和描述
 sub fan {
-    my $c4000     = shift;
+    my $c4000 = shift;
+
+    # 获取风扇状态信息
     my $fan_state = $c4000->fan_state();
+
+    # 获取风扇描述信息
     my $fan_descr = $c4000->fan_descr();
-    my $ret       = "";
-    my $s         = "";
+
+    my $ret = "";
+    my $s   = "";
+
+    # 遍历所有风扇，按索引排序
     foreach my $i ( sort { $a <=> $b } keys %$fan_state ) {
+
+        # 构建风扇状态字符串：描述: 状态
         $ret .= $s . $fan_descr->{$i} . ": " . $fan_state->{$i};
         $s = ", ";
     }
+
+    # 如果没有风扇信息，返回空
     return if ( $s eq "" );
+
+    # 返回所有风扇状态信息
     return $ret;
 }
 

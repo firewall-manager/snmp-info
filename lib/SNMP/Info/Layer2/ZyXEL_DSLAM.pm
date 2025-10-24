@@ -37,12 +37,12 @@ use SNMP::Info::Layer2;
 @SNMP::Info::Layer2::ZyXEL_DSLAM::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::ZyXEL_DSLAM::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
 # Set for No CDP
-%GLOBALS = ( %SNMP::Info::Layer2::GLOBALS );
+%GLOBALS = (%SNMP::Info::Layer2::GLOBALS);
 
 %FUNCS = (
     %SNMP::Info::Layer2::FUNCS,
@@ -54,7 +54,7 @@ $VERSION = '3.974000';
 %MIBS
     = ( %SNMP::Info::Layer2::MIBS, 'ADSL-LINE-MIB' => 'adslLineConfProfile' );
 
-%MUNGE = ( %SNMP::Info::Layer2::MUNGE );
+%MUNGE = (%SNMP::Info::Layer2::MUNGE);
 
 sub layers {
     my $zyxel  = shift;
@@ -77,7 +77,7 @@ sub os_ver {
     my $zyxel = shift;
     my $descr = $zyxel->description();
 
-    if ( defined ($descr) && $descr =~ m/version (\S+) / ) {
+    if ( defined($descr) && $descr =~ m/version (\S+) / ) {
         return $1;
     }
     return;
@@ -88,13 +88,13 @@ sub model {
 
     my $desc = $zyxel->description();
 
-    if (defined $desc) {
-      if ($desc =~ /8-port ADSL Module\(Annex A\)/) {
-        return "AAM1008-61";
-      }
-      elsif ($desc =~ /8-port ADSL Module\(Annex B\)/) {
-        return "AAM1008-63";
-      }
+    if ( defined $desc ) {
+        if ( $desc =~ /8-port ADSL Module\(Annex A\)/ ) {
+            return "AAM1008-61";
+        }
+        elsif ( $desc =~ /8-port ADSL Module\(Annex B\)/ ) {
+            return "AAM1008-63";
+        }
     }
     return;
 }
@@ -104,8 +104,8 @@ sub ip {
     my $ip_hash = $zyxel->ip_addresses();
     my $found_ip;
 
-    # Since hashes are random add sort so we get the same address each time
-    # if there happens to be more than one. Will return highest numbered address
+  # Since hashes are random add sort so we get the same address each time
+  # if there happens to be more than one. Will return highest numbered address
     foreach my $ip ( sort keys %{$ip_hash} ) {
         $found_ip = $ip
             if ( defined $ip

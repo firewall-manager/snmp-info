@@ -37,11 +37,11 @@ use SNMP::Info::Layer2;
 @SNMP::Info::Layer2::Atmedia::ISA       = qw/SNMP::Info::Layer2/;
 @SNMP::Info::Layer2::Atmedia::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = ( %SNMP::Info::Layer2::MIBS );
+%MIBS = (%SNMP::Info::Layer2::MIBS);
 
 %GLOBALS = (
     %SNMP::Info::Layer2::GLOBALS,
@@ -69,10 +69,10 @@ sub model {
     my $atmedia = shift;
 
     my $atmedia_model = $atmedia->atm_model();
-    if (defined $atmedia_model) {
-      $atmedia_model =~ s/\<|\>//g;
-      $atmedia_model =~ s/\//_/g;
-      return $atmedia_model;
+    if ( defined $atmedia_model ) {
+        $atmedia_model =~ s/\<|\>//g;
+        $atmedia_model =~ s/\//_/g;
+        return $atmedia_model;
     }
     return;
 }

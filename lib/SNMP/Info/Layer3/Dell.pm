@@ -1,4 +1,7 @@
-# SNMP::Info::Layer3::Dell - SNMP Interface to Dell devices
+# SNMP::Info::Layer3::Dell - Dell网络设备SNMP接口模块
+#
+# 本模块提供对Dell PowerConnect网络设备的SNMP信息获取功能
+# 支持交换机、路由器和网络设备的网络管理
 #
 # Copyright (c) 2008 Eric Miller
 # All rights reserved.
@@ -37,7 +40,7 @@ use SNMP::Info::Layer3;
 @SNMP::Info::Layer3::Dell::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Dell::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -51,8 +54,8 @@ $VERSION = '3.974000';
     'DELL-REF-MIB'                   => 'dell6224Switch',
 
     # For DELL-OS10 devices
-    'DELLEMC-OS10-PRODUCTS-MIB'      => 'os10Products',
-    'DELLEMC-OS10-CHASSIS-MIB'       => 'os10SysObject',
+    'DELLEMC-OS10-PRODUCTS-MIB' => 'os10Products',
+    'DELLEMC-OS10-CHASSIS-MIB'  => 'os10SysObject',
 );
 
 %GLOBALS = (
@@ -113,7 +116,7 @@ $VERSION = '3.974000';
     # DELLEMC-OS10-CHASSIS-MIB:os10PowerSupplyTable
     'dell_os10_pwr_src'   => 'os10PowerSupplyType',
     'dell_os10_pwr_state' => 'os10PowerSupplyOperStatus',
-   
+
     # DELLEMC-OS10-CHASSIS-MIB:os10FanTable
     'dell_os10_fan_state' => 'os10FanOperStatus',
     'dell_os10_fan_ent'   => 'os10FanEntity',
@@ -124,28 +127,48 @@ $VERSION = '3.974000';
 
 # Method OverRides
 
+# 获取Dell设备的型号信息
+# 支持传统Dell设备和OS10设备的型号识别
 sub model {
     my $dell = shift;
 
-    my $name  = $dell->dell_id_name();
-    my $os10_name = $dell->dell_os10_id_name();
-    my $id    = $dell->id();
+    # 获取设备标识信息
+    # dell_id_name: 传统Dell设备的产品标识名称
+    my $name = $dell->dell_id_name();
 
+    # dell_os10_id_name: Dell OS10设备的机箱类型
+    my $os10_name = $dell->dell_os10_id_name();
+
+    # id: 系统对象ID
+    my $id = $dell->id();
+
+    # 优先尝试从传统Dell设备名称中提取数字型号
+    # 例如：PowerConnect 6224 -> 6224
     if ( defined $name and $name =~ m/(\d+)/ ) {
         return $1;
-    } elsif (defined $os10_name) {
-	return $os10_name;
     }
 
+    # 如果OS10设备名称存在，直接使用
+    elsif ( defined $os10_name ) {
+        return $os10_name;
+    }
+
+    # 如果以上方法都失败，回退到sysObjectID方法
     return unless defined $id;
 
+    # 使用SNMP对象ID翻译功能获取型号名称
     my $model = SNMP::translateObj($id);
 
-    if (defined $model) {
+    if ( defined $model ) {
+
+        # 清理型号名称，移除Dell前缀和Switch后缀
+        # 例如：dellPowerConnect6224Switch -> PowerConnect6224
         $model =~ s/^dell//;
         $model =~ s/Switch$//;
         return $model;
     }
+
+    # 如果翻译失败，返回原始ID
     return $id;
 }
 
@@ -161,64 +184,105 @@ sub os {
     return $dell->_vendor();
 }
 
+# 获取Dell设备的操作系统版本
+# 从多个来源尝试获取Dell设备的软件版本信息
 sub os_ver {
     my $dell = shift;
 
+    # 首先尝试从实体MIB获取操作系统版本
+    # entity_derived_os_ver: 从实体MIB派生的操作系统版本
     my $entity_os = $dell->entity_derived_os_ver();
-    if ( defined $entity_os and $entity_os !~ /^\s*$/ ){
+    if ( defined $entity_os and $entity_os !~ /^\s*$/ ) {
         return $entity_os;
     }
 
-    my $dell_os  = $dell->dell_os_ver();
+    # 如果实体MIB版本不可用，尝试Dell专用版本字段
+    # dell_os_ver: Dell设备的产品识别版本
+    my $dell_os = $dell->dell_os_ver();
     if ( defined $dell_os and $dell_os !~ /^\s*$/ ) {
         return $dell_os;
     }
+
+    # 如果所有方法都失败，返回undef
     return;
 }
 
-# check all fans, and report overall status
+# 检查所有风扇并报告整体状态
+# 支持传统Dell设备和OS10设备的风扇状态检查
 sub fan {
     my $dell = shift;
 
-    my $fan   = $dell->dell_fan_desc()  || {};
-    my $state = $dell->dell_fan_state() || {};
-    my $os10_fan_ent  = $dell->dell_os10_fan_ent() || {};
-    my $os10_fan_slot = $dell->dell_os10_fan_slot() || {}; 
-    my $os10_state    = $dell->dell_os10_fan_state() || {};
+    # 获取传统Dell设备的风扇信息
+    # dell_fan_desc: 风扇描述信息
+    my $fan = $dell->dell_fan_desc() || {};
 
-    if (scalar keys %$fan) {
+    # dell_fan_state: 风扇状态信息
+    my $state = $dell->dell_fan_state() || {};
+
+    # 获取OS10设备的风扇信息
+    # dell_os10_fan_ent: OS10风扇实体信息
+    my $os10_fan_ent = $dell->dell_os10_fan_ent() || {};
+
+    # dell_os10_fan_slot: OS10风扇插槽信息
+    my $os10_fan_slot = $dell->dell_os10_fan_slot() || {};
+
+    # dell_os10_fan_state: OS10风扇状态信息
+    my $os10_state = $dell->dell_os10_fan_state() || {};
+
+    # 处理传统Dell设备的风扇状态
+    if ( scalar keys %$fan ) {
         my @messages = ();
 
-        foreach my $k (keys %$fan) {
+        # 遍历所有风扇，检查状态
+        foreach my $k ( keys %$fan ) {
+
+            # 跳过状态为'normal'的正常风扇
             next if $state->{$k} and $state->{$k} eq 'normal';
+
+            # 收集异常状态的风扇信息
             push @messages, "$fan->{$k}: $state->{$k}";
         }
 
-        push @messages, ((scalar keys %$fan). " fans OK")
+        # 如果没有异常风扇，报告所有风扇正常
+        push @messages, ( ( scalar keys %$fan ) . " fans OK" )
             if scalar @messages == 0;
 
-        return (join ", ", @messages);
-    } elsif (scalar keys %$os10_fan_ent) {
+        # 返回状态消息，用逗号分隔
+        return ( join ", ", @messages );
+    }
+
+    # 处理OS10设备的风扇状态
+    elsif ( scalar keys %$os10_fan_ent ) {
         my @messages = ();
 
-        foreach my $k (keys %$os10_fan_ent) {
+        # 遍历所有OS10风扇，检查状态
+        foreach my $k ( keys %$os10_fan_ent ) {
+
+            # 跳过状态为'up'的正常风扇
             next if $os10_state->{$k} and $os10_state->{$k} eq 'up';
-            push @messages, "$os10_fan_ent->{$k}_$os10_fan_slot->{$k}: $os10_state->{$k}";
+
+            # 收集异常状态的风扇信息，包含实体和插槽信息
+            push @messages,
+                "$os10_fan_ent->{$k}_$os10_fan_slot->{$k}: $os10_state->{$k}";
         }
 
-        push @messages, ((scalar keys %$os10_fan_ent). " fans OK");
+        # 报告所有风扇正常
+        push @messages, ( ( scalar keys %$os10_fan_ent ) . " fans OK" );
 
-        return (join ", ", @messages);
+        # 返回状态消息，用逗号分隔
+        return ( join ", ", @messages );
     }
+
+    # 如果没有找到风扇信息，返回undef
     return;
 }
 
 sub ps1_type {
     my $dell = shift;
 
-    my $src  = $dell->dell_pwr_src() || $dell->dell_os10_pwr_src() || {};
+    my $src = $dell->dell_pwr_src() || $dell->dell_os10_pwr_src() || {};
 
-    foreach my $k (sort keys %$src) {
+    foreach my $k ( sort keys %$src ) {
         next unless $src->{$k};
         return $src->{$k};
     }
@@ -228,10 +292,10 @@ sub ps1_type {
 sub ps2_type {
     my $dell = shift;
 
-    my $src  = $dell->dell_pwr_src() || $dell->dell_os10_pwr_src() || {};
+    my $src = $dell->dell_pwr_src() || $dell->dell_os10_pwr_src() || {};
 
     my $i = 0;
-    foreach my $k (sort keys %$src) {
+    foreach my $k ( sort keys %$src ) {
         $i++;
         next unless $src->{$k} and $i == 2;
         return $src->{$k};
@@ -242,9 +306,10 @@ sub ps2_type {
 sub ps1_status {
     my $dell = shift;
 
-    my $status  = $dell->dell_pwr_state() || $dell->dell_os10_pwr_state() || {};
+    my $status
+        = $dell->dell_pwr_state() || $dell->dell_os10_pwr_state() || {};
 
-    foreach my $k (sort keys %$status) {
+    foreach my $k ( sort keys %$status ) {
         next unless $status->{$k};
         return $status->{$k};
     }
@@ -254,10 +319,11 @@ sub ps1_status {
 sub ps2_status {
     my $dell = shift;
 
-    my $status  = $dell->dell_pwr_state() || $dell->dell_os10_pwr_state() || {};
+    my $status
+        = $dell->dell_pwr_state() || $dell->dell_os10_pwr_state() || {};
 
     my $i = 0;
-    foreach my $k (sort keys %$status) {
+    foreach my $k ( sort keys %$status ) {
         $i++;
         next unless $status->{$k} and $i == 2;
         return $status->{$k};
@@ -325,7 +391,7 @@ sub i_duplex_admin {
 sub _vendor {
     my $dell = shift;
 
-    my $id = $dell->id() || 'undef';
+    my $id     = $dell->id() || 'undef';
     my %oidmap = (
         2    => 'ibm',
         674  => 'dell',

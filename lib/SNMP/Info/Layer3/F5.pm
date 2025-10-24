@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::F5
-#
+# SNMP::Info::Layer3::F5 - F5负载均衡器SNMP接口模块
+# 本模块提供对F5负载均衡器的SNMP信息获取功能
+# 支持F5 BIG-IP系列负载均衡器的网络管理
+
+# 版权信息
 # Copyright (c) 2012 Eric Miller
 # All Rights Reserved
 #
@@ -32,51 +35,57 @@ package SNMP::Info::Layer3::F5;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
+# 导入F5相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
 @SNMP::Info::Layer3::F5::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::F5::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层MIB和F5专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
-    'F5-BIGIP-SYSTEM-MIB' => 'sysAttrArpMaxEntries',
+    'F5-BIGIP-SYSTEM-MIB' => 'sysAttrArpMaxEntries',    # F5 BIG-IP系统MIB
 );
 
+# 定义全局变量，合并基础三层全局变量和F5专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
-    'os_ver'     => 'sysProductVersion',
-    'mkt_name'   => 'sysPlatformInfoMarketingName',
-    'ps1_status' => 'sysChassisPowerSupplyStatus.1',
-    'ps2_status' => 'sysChassisPowerSupplyStatus.2',
+    'os_ver'     => 'sysProductVersion',                # F5产品版本
+    'mkt_name'   => 'sysPlatformInfoMarketingName',     # F5营销名称
+    'ps1_status' => 'sysChassisPowerSupplyStatus.1',    # F5电源1状态
+    'ps2_status' => 'sysChassisPowerSupplyStatus.2',    # F5电源2状态
 
-    # Named serial1 to override serial1 in L3 serial method
-    'serial1'    => 'sysGeneralChassisSerialNum',
-    'qb_vlans'   => 'sysVlanNumber',
-    'ports'      => 'sysInterfaceNumber',
+    # 命名为serial1以覆盖L3序列号方法中的serial1
+    'serial1'  => 'sysGeneralChassisSerialNum',         # F5机箱序列号
+    'qb_vlans' => 'sysVlanNumber',                      # F5 VLAN数量
+    'ports'    => 'sysInterfaceNumber',                 # F5接口数量
 
 );
 
+# 定义函数映射，合并基础三层函数和F5专用函数
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS,
 
-    # sysInterfaceTable
-    'sys_i_description' => 'sysInterfaceName',
-    'sys_i_mtu'         => 'sysInterfaceMtu',
-    'sys_i_speed'       => 'sysInterfaceMediaActiveSpeed',
-    'sys_i_up_admin'    => 'sysInterfaceEnabled',
-    'sys_i_up'          => 'sysInterfaceStatus',
+    # sysInterfaceTable - F5系统接口表
+    'sys_i_description' => 'sysInterfaceName',                # F5接口名称
+    'sys_i_mtu'         => 'sysInterfaceMtu',                 # F5接口MTU
+    'sys_i_speed'       => 'sysInterfaceMediaActiveSpeed',    # F5接口速度
+    'sys_i_up_admin'    => 'sysInterfaceEnabled',             # F5接口管理状态
+    'sys_i_up'          => 'sysInterfaceStatus',              # F5接口运行状态
     'sys_i_duplex'      => 'sysInterfaceMediaActiveDuplex',
 
     # sysChassisFanTable
     'fan_state' => 'sysChassisFanStatus',
 
     # sysVlanTable
-    'sys_v_id' => 'sysVlanId',
-    'sys_v_name'   => 'sysVlanVname',
+    'sys_v_id'   => 'sysVlanId',
+    'sys_v_name' => 'sysVlanVname',
 
     # sysVlanMemberTable
     'sys_vm_tagged' => 'sysVlanMemberTagged',
@@ -87,35 +96,48 @@ $VERSION = '3.974000';
 %MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
 sub _convert_f5id_stdid {
-    my $f5      = shift;
-    my $partial = shift;
-    my $id = shift;
+    my $f5                = shift;
+    my $partial           = shift;
+    my $id                = shift;
     my $sys_i_description = $f5->sys_i_description($partial) || {};
-    my $i_name = $f5->i_name($partial) || {};
-   
-    if (exists($sys_i_description->{$id})) {
-        my @result = grep { $i_name->{$_} eq $sys_i_description->{$id} } keys %$i_name;
-        if (scalar @result eq 1) {
+    my $i_name            = $f5->i_name($partial)            || {};
+
+    if ( exists( $sys_i_description->{$id} ) ) {
+        my @result = grep { $i_name->{$_} eq $sys_i_description->{$id} }
+            keys %$i_name;
+        if ( scalar @result eq 1 ) {
             return $result[0];
         }
     }
     return $id;
-};
+}
 
+# 获取F5设备的厂商信息
+# 返回固定的F5厂商标识
 sub vendor {
     return 'f5';
 }
 
+# 获取F5设备的操作系统信息
+# 返回固定的F5操作系统标识
 sub os {
     return 'f5';
 }
 
+# 获取F5设备的风扇状态信息
+# 从F5系统机箱风扇表中获取风扇状态
 sub fan {
-    my $f5        = shift;
+    my $f5 = shift;
+
+    # 获取风扇状态信息
     my $fan_state = $f5->fan_state();
     my $ret       = "";
     my $s         = "";
+
+    # 遍历所有风扇，按索引排序
     foreach my $i ( sort { $a <=> $b } keys %$fan_state ) {
+
+        # 构建风扇状态字符串：索引: 状态
         $ret .= $s . $i . ': ' . $fan_state->{$i};
         $s = ', ';
     }
@@ -142,12 +164,12 @@ sub i_mtu {
     my $f5      = shift;
     my $partial = shift;
 
-    my $mtu = $f5->sys_i_mtu($partial) || {};
+    my $mtu   = $f5->sys_i_mtu($partial) || {};
     my $i_mtu = {};
-    while (my ($iid,$value) = each( %$mtu )) {
-        $i_mtu->{$f5->_convert_f5id_stdid($partial,$iid)} = $value;
+    while ( my ( $iid, $value ) = each(%$mtu) ) {
+        $i_mtu->{ $f5->_convert_f5id_stdid( $partial, $iid ) } = $value;
     }
-    
+
     return $i_mtu;
 }
 
@@ -159,11 +181,11 @@ sub i_duplex {
     my $duplexes = $f5->sys_i_duplex() || {};
 
     my $i_duplex = {};
-    while (my ($iid,$duplex) = each( %$duplexes )) {
+    while ( my ( $iid, $duplex ) = each(%$duplexes) ) {
         next unless defined $duplex;
         next if ( $duplex eq 'none' );
 
-        $i_duplex->{$f5->_convert_f5id_stdid($partial,$iid)} = $duplex;
+        $i_duplex->{ $f5->_convert_f5id_stdid( $partial, $iid ) } = $duplex;
     }
     return $i_duplex;
 }
@@ -173,10 +195,10 @@ sub v_index {
     my $f5      = shift;
     my $partial = shift;
 
-    my $v_idx = $f5->sys_v_id($partial);
+    my $v_idx   = $f5->sys_v_id($partial);
     my $v_index = {};
-    while (my ($vid,$value) = each( %$v_idx )) {
-        $v_index->{$vid =~ s/\.//gr} = $value;
+    while ( my ( $vid, $value ) = each(%$v_idx) ) {
+        $v_index->{ $vid =~ s/\.//gr } = $value;
     }
 
     return $v_index;
@@ -188,9 +210,9 @@ sub v_name {
     my $partial = shift;
 
     my $vlan_names = $f5->sys_v_name($partial) || {};
-    my $v_name = {};
-    while (my ($vid,$value) = each( %$vlan_names )) {
-        $v_name->{$vid =~ s/\.//gr} = $value;
+    my $v_name     = {};
+    while ( my ( $vid, $value ) = each(%$vlan_names) ) {
+        $v_name->{ $vid =~ s/\.//gr } = $value;
     }
 
     return $v_name;
@@ -201,8 +223,8 @@ sub i_vlan {
     my $partial = shift;
 
     my $index  = $f5->interfaces($partial) || {};
-    my $tagged = $f5->sys_vm_tagged()   || {};
-    my $vlans  = $f5->v_index()         || {};
+    my $tagged = $f5->sys_vm_tagged()      || {};
+    my $vlans  = $f5->v_index()            || {};
 
     my $i_vlan = {};
     foreach my $iid ( keys %$tagged ) {
@@ -211,10 +233,11 @@ sub i_vlan {
 
         # IID is length.vlan name index.length.interface index
         # Split out and use as the IID to get the VLAN ID and ifIndex
-        my @iid_array = split(/\./, $iid);
+        my @iid_array = split( /\./, $iid );
         my $len       = $iid_array[0];
-        my $v_idx     = join('', ( splice @iid_array, 0, $len + 1 ));
-        my $idx       = $f5->_convert_f5id_stdid($partial,join('.', @iid_array));
+        my $v_idx     = join( '', ( splice @iid_array, 0, $len + 1 ) );
+        my $idx
+            = $f5->_convert_f5id_stdid( $partial, join( '.', @iid_array ) );
 
         # Check to make sure we can map to a port
         my $p_idx = $index->{$idx};
@@ -233,18 +256,19 @@ sub i_vlan_membership {
     my $partial = shift;
 
     my $index  = $f5->interfaces($partial) || {};
-    my $tagged = $f5->sys_vm_tagged()   || {};
-    my $vlans  = $f5->v_index()         || {};
+    my $tagged = $f5->sys_vm_tagged()      || {};
+    my $vlans  = $f5->v_index()            || {};
 
     my $i_vlan_membership = {};
     foreach my $iid ( keys %$tagged ) {
 
         # IID is length.vlan name index.length.interface index
         # Split out and use as the IID to get the VLAN ID and ifIndex
-        my @iid_array = split (/\./, $iid);
+        my @iid_array = split( /\./, $iid );
         my $len       = $iid_array[0];
-        my $v_idx     = join ('.', ( splice @iid_array, 0, $len + 1 ));
-        my $idx       = $f5->_convert_f5id_stdid($partial,join ('.', @iid_array));
+        my $v_idx     = join( '.', ( splice @iid_array, 0, $len + 1 ) );
+        my $idx
+            = $f5->_convert_f5id_stdid( $partial, join( '.', @iid_array ) );
 
         # Check to make sure we can map to a port
         my $p_idx = $index->{$idx};
@@ -263,19 +287,21 @@ sub i_vlan_membership_untagged {
     my $partial = shift;
 
     my $index  = $f5->interfaces($partial) || {};
-    my $tagged = $f5->sys_vm_tagged()   || {};
-    my $vlans  = $f5->v_index()         || {};
+    my $tagged = $f5->sys_vm_tagged()      || {};
+    my $vlans  = $f5->v_index()            || {};
 
     my $i_vlan_membership = {};
     foreach my $iid ( keys %$tagged ) {
 
         next unless $tagged->{$iid} eq 'false';
+
         # IID is length.vlan name index.length.interface index
         # Split out and use as the IID to get the VLAN ID and ifIndex
-        my @iid_array = split (/\./, $iid);
+        my @iid_array = split( /\./, $iid );
         my $len       = $iid_array[0];
-        my $v_idx     = join ('.', ( splice @iid_array, 0, $len + 1 ));
-        my $idx       = $f5->_convert_f5id_stdid($partial,join ('.', @iid_array));
+        my $v_idx     = join( '.', ( splice @iid_array, 0, $len + 1 ) );
+        my $idx
+            = $f5->_convert_f5id_stdid( $partial, join( '.', @iid_array ) );
 
         # Check to make sure we can map to a port
         my $p_idx = $index->{$idx};

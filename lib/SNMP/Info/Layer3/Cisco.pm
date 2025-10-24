@@ -1,4 +1,7 @@
-# SNMP::Info::Layer3::Cisco
+# SNMP::Info::Layer3::Cisco - Cisco三层设备SNMP接口模块
+#
+# 本模块提供对Cisco IOS路由器和交换机的SNMP信息获取功能
+# 支持L3和L2+L3混合设备的网络管理
 #
 # Copyright (c) 2008 Max Baker
 # All rights reserved.
@@ -32,17 +35,20 @@ package SNMP::Info::Layer3::Cisco;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::CiscoBGP;
-use SNMP::Info::CiscoVTP;
-use SNMP::Info::CDP;
-use SNMP::Info::CiscoStats;
-use SNMP::Info::CiscoRTT;
-use SNMP::Info::CiscoQOS;
-use SNMP::Info::CiscoConfig;
-use SNMP::Info::CiscoPower;
-use SNMP::Info::CiscoStpExtensions;
-use SNMP::Info::Layer3;
 
+# 导入Cisco相关的功能模块
+use SNMP::Info::CiscoBGP;              # BGP协议支持
+use SNMP::Info::CiscoVTP;              # VTP协议支持
+use SNMP::Info::CDP;                   # CDP发现协议支持
+use SNMP::Info::CiscoStats;            # Cisco统计信息
+use SNMP::Info::CiscoRTT;              # 往返时间统计
+use SNMP::Info::CiscoQOS;              # 服务质量支持
+use SNMP::Info::CiscoConfig;           # 配置管理
+use SNMP::Info::CiscoPower;            # 电源管理
+use SNMP::Info::CiscoStpExtensions;    # STP扩展功能
+use SNMP::Info::Layer3;                # 基础三层功能
+
+# 定义继承关系，继承多个Cisco功能模块
 @SNMP::Info::Layer3::Cisco::ISA = qw/
     SNMP::Info::CiscoBGP
     SNMP::Info::CiscoVTP
@@ -54,24 +60,21 @@ use SNMP::Info::Layer3;
     Exporter/;
 @SNMP::Info::Layer3::Cisco::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并所有继承模块的MIB
 %MIBS = (
-    %SNMP::Info::Layer3::MIBS,
-    %SNMP::Info::CiscoBGP::MIBS,
-    %SNMP::Info::CiscoStpExtensions::MIBS,
-    %SNMP::Info::CiscoPower::MIBS,
-    %SNMP::Info::CiscoConfig::MIBS,
-    %SNMP::Info::CiscoQOS::MIBS,
-    %SNMP::Info::CiscoRTT::MIBS,
-    %SNMP::Info::CiscoStats::MIBS,
-    %SNMP::Info::CDP::MIBS,
-    %SNMP::Info::CiscoVTP::MIBS,
-    'CISCO-EIGRP-MIB' => 'cEigrpAsRouterId',
+    %SNMP::Info::Layer3::MIBS,             %SNMP::Info::CiscoBGP::MIBS,
+    %SNMP::Info::CiscoStpExtensions::MIBS, %SNMP::Info::CiscoPower::MIBS,
+    %SNMP::Info::CiscoConfig::MIBS,        %SNMP::Info::CiscoQOS::MIBS,
+    %SNMP::Info::CiscoRTT::MIBS,           %SNMP::Info::CiscoStats::MIBS,
+    %SNMP::Info::CDP::MIBS,                %SNMP::Info::CiscoVTP::MIBS,
+    'CISCO-EIGRP-MIB' => 'cEigrpAsRouterId',    # EIGRP路由协议MIB
 );
 
+# 定义全局变量映射，合并所有继承模块的全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
     %SNMP::Info::CiscoBGP::GLOBALS,
@@ -83,9 +86,10 @@ $VERSION = '3.974000';
     %SNMP::Info::CiscoStats::GLOBALS,
     %SNMP::Info::CDP::GLOBALS,
     %SNMP::Info::CiscoVTP::GLOBALS,
-    'eigrp_id' => 'cEigrpAsRouterId',
+    'eigrp_id' => 'cEigrpAsRouterId',    # EIGRP自治系统路由器ID
 );
 
+# 定义函数映射，合并所有继承模块的函数
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS,
     %SNMP::Info::CiscoBGP::FUNCS,
@@ -98,85 +102,130 @@ $VERSION = '3.974000';
     %SNMP::Info::CDP::FUNCS,
     %SNMP::Info::CiscoVTP::FUNCS,
 
-    # CISCO-EIGRP-MIB::cEigrpPeerTable
-    'c_eigrp_peer_types' => 'cEigrpPeerAddrType',
-    'c_eigrp_peers'      => 'cEigrpPeerAddr',
+    # CISCO-EIGRP-MIB::cEigrpPeerTable - EIGRP对等体表
+    'c_eigrp_peer_types' => 'cEigrpPeerAddrType',    # EIGRP对等体地址类型
+    'c_eigrp_peers'      => 'cEigrpPeerAddr',        # EIGRP对等体地址
 );
 
+# 定义数据转换函数映射，合并所有继承模块的转换函数
 %MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-    %SNMP::Info::CiscoBGP::MUNGE,
-    %SNMP::Info::CiscoStpExtensions::MUNGE,
-    %SNMP::Info::CiscoPower::MUNGE,
-    %SNMP::Info::CiscoConfig::MUNGE,
-    %SNMP::Info::CiscoQOS::MUNGE,
-    %SNMP::Info::CiscoRTT::MUNGE,
-    %SNMP::Info::CiscoStats::MUNGE,
-    %SNMP::Info::CDP::MUNGE,
-    %SNMP::Info::CiscoVTP::MUNGE,
+    %SNMP::Info::Layer3::MUNGE,             %SNMP::Info::CiscoBGP::MUNGE,
+    %SNMP::Info::CiscoStpExtensions::MUNGE, %SNMP::Info::CiscoPower::MUNGE,
+    %SNMP::Info::CiscoConfig::MUNGE,        %SNMP::Info::CiscoQOS::MUNGE,
+    %SNMP::Info::CiscoRTT::MUNGE,           %SNMP::Info::CiscoStats::MUNGE,
+    %SNMP::Info::CDP::MUNGE,                %SNMP::Info::CiscoVTP::MUNGE,
 );
 
-
-# the i_vlan in SUPER is just fine; this exists to catch any dotted vlan
-# subinterfaces not caught by CiscoVTP
+# 获取接口VLAN信息
+# 父类的i_vlan方法已经足够好，这里是为了捕获CiscoVTP未捕获的点分VLAN子接口
+# 处理Cisco设备上的VLAN子接口，如Ethernet0.101这样的接口
 sub i_vlan {
     my $cisco   = shift;
     my $partial = shift;
 
+    # 获取接口相关信息
+    # i_type: 接口类型（l2vlan, 135等）
+    # i_descr: 接口描述信息
+    # i_vlan: 从父类获取的VLAN信息
     my $i_type  = $cisco->i_type($partial);
     my $i_descr = $cisco->i_description($partial);
     my $i_vlan  = $cisco->SUPER::i_vlan($partial);
 
+    # 遍历所有接口描述，查找VLAN子接口
     foreach my $idx ( keys %$i_descr ) {
-        next unless $i_type->{$idx};
-        next unless (($i_type->{$idx} eq 'l2vlan' or $i_type->{$idx} eq '135')
-                      and !defined $i_vlan->{$idx});
 
-        # Not sure where this regex came from, anchored at end?
+        # 跳过没有类型信息的接口
+        next unless $i_type->{$idx};
+
+        # 只处理特定的接口类型：
+        # - l2vlan: 二层VLAN接口
+        # - 135: Cisco特定的VLAN接口类型
+        # 且该接口的VLAN信息尚未定义
+        next
+            unless (
+            ( $i_type->{$idx} eq 'l2vlan' or $i_type->{$idx} eq '135' )
+            and !defined $i_vlan->{$idx} );
+
+        # 匹配接口描述中的VLAN ID
+        # 格式1: "Ethernet0.101" -> 提取VLAN ID 101
         if ( $i_descr->{$idx} =~ /\.(\d+)$/ ) {
             $i_vlan->{$idx} = $1;
         }
 
-        # This matches 101 in 'Ethernet0.101-802.1Q vLAN subif'
+        # 格式2: "Ethernet0.101-802.1Q vLAN subif" -> 提取VLAN ID 101
+        # 这种格式通常出现在802.1Q VLAN子接口中
         elsif ( $i_descr->{$idx} =~ /\.(\d+)-/ ) {
             $i_vlan->{$idx} = $1;
         }
     }
+
+    # 返回更新后的VLAN信息哈希表
+    # 键：接口索引，值：VLAN ID
     return $i_vlan;
 }
 
+# 检查Cisco设备是否需要基于社区的索引
+# 某些Cisco设备在VTP环境中需要使用基于社区的索引来正确访问SNMP数据
 sub cisco_comm_indexing {
     my $cisco = shift;
 
-    # If we get a VTP version, it's *extremely* likely that the device needs
-    # community based indexing
+    # 获取VTP版本信息
+    # VTP (VLAN Trunking Protocol) 是Cisco的VLAN管理协议
+    # 如果设备支持VTP，通常需要特殊的索引方式
     my $vtp = $cisco->vtp_version() || '0';
+
+    # 如果VTP版本存在且不为0，说明设备需要基于社区的索引
+    # 返回1表示需要，返回0表示不需要
     return $vtp ? 1 : 0;
 }
 
+# 获取EIGRP对等体信息
+# 返回EIGRP邻居路由器的IP地址信息
 sub eigrp_peers {
     my $cisco = shift;
 
+    # 获取EIGRP对等体地址和类型信息
+    # c_eigrp_peers: 对等体地址表
+    # c_eigrp_peer_types: 对等体地址类型表
     my $peers = $cisco->c_eigrp_peers()      || {};
     my $types = $cisco->c_eigrp_peer_types() || {};
 
     my %eigrp_peers;
-    foreach my $idx ( keys %$peers ) {
-        my $type = $types->{$idx};
-        next unless $type;
-        my $peer = $peers->{$idx};
-        next unless $peer;
 
+    # 遍历所有EIGRP对等体条目
+    foreach my $idx ( keys %$peers ) {
+
+        # 获取对等体地址类型（IPv4/IPv6等）
+        my $type = $types->{$idx};
+        next unless $type;    # 跳过没有类型信息的条目
+
+        # 获取对等体IP地址
+        my $peer = $peers->{$idx};
+        next unless $peer;    # 跳过没有地址信息的条目
+
+        # 尝试使用NetAddr::IP::Lite创建IP地址对象
+        # 这样可以验证IP地址格式的正确性
         my $ip = NetAddr::IP::Lite->new($peer);
 
         if ($ip) {
+
+            # 如果成功创建IP对象，说明地址格式正确
+            # 使用IP对象的标准化地址格式
             $eigrp_peers{$idx} = $ip->addr;
         }
         elsif ( $type eq 'ipv4' ) {
+
+            # 如果是IPv4类型但无法创建IP对象
+            # 使用munge_ip函数进行地址格式转换和验证
             $eigrp_peers{$idx} = SNMP::Info::munge_ip($peer);
         }
+
+        # 其他类型的地址暂时跳过
         next;
     }
+
+    # 返回EIGRP对等体地址哈希表
+    # 键：对等体索引，值：对等体IP地址
     return \%eigrp_peers;
 }
 

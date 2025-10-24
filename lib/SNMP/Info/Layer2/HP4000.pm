@@ -38,12 +38,11 @@ use SNMP::Info::Layer3;
 use SNMP::Info::MAU;
 use SNMP::Info::CDP;
 
-@SNMP::Info::Layer2::HP4000::ISA
-    = qw/SNMP::Info::Layer3 SNMP::Info::MAU
+@SNMP::Info::Layer2::HP4000::ISA = qw/SNMP::Info::Layer3 SNMP::Info::MAU
     SNMP::Info::CDP Exporter/;
 @SNMP::Info::Layer2::HP4000::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %PORTSTAT, %MODEL_MAP, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %PORTSTAT, %MODEL_MAP, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -178,7 +177,7 @@ sub interfaces {
         $if{$iid} = $descr if ( defined $descr and length $descr );
     }
 
-    return \%if
+    return \%if;
 }
 
 sub i_name {
@@ -222,9 +221,9 @@ sub i_duplex_admin {
             my $duplex = $hp_duplex->{$if};
             next unless defined $duplex;
 
-            $duplex = 'half' if $duplex =~ /half/i;
-            $duplex = 'full' if $duplex =~ /full/i;
-            $duplex = 'auto' if $duplex =~ /auto/i;
+            $duplex        = 'half' if $duplex =~ /half/i;
+            $duplex        = 'full' if $duplex =~ /full/i;
+            $duplex        = 'auto' if $duplex =~ /auto/i;
             $i_duplex{$if} = $duplex;
         }
         return \%i_duplex;
@@ -377,12 +376,12 @@ sub i_vlan_membership {
 }
 
 sub i_vlan_membership_untagged {
-    my $hp  = shift;
+    my $hp      = shift;
     my $partial = shift;
 
-    my $vlans = $hp->i_vlan($partial);
+    my $vlans             = $hp->i_vlan($partial);
     my $i_vlan_membership = {};
-    foreach my $port (keys %$vlans) {
+    foreach my $port ( keys %$vlans ) {
         my $vlan = $vlans->{$port};
         push( @{ $i_vlan_membership->{$port} }, $vlan );
     }
@@ -396,74 +395,93 @@ sub set_i_vlan {
 
     my $hp_v_index  = $hp->hp_v_index();
     my $hp_v_if_tag = $hp->hp_v_if_tag();
-    if (defined $hp_v_index and scalar(keys %$hp_v_index)){
+    if ( defined $hp_v_index and scalar( keys %$hp_v_index ) ) {
         my $vlan = shift;
-        my $iid = shift;
+        my $iid  = shift;
         my $old_untagged;
+
         # Hash to lookup VLAN index of the VID (dot1q tag)
         my %vl_trans = reverse %$hp_v_index;
 
-        # Translate the VLAN identifier (tag) value to the index used by the HP-VLAN MIB
+# Translate the VLAN identifier (tag) value to the index used by the HP-VLAN MIB
         my $vlan_index = $vl_trans{$vlan};
-        if (defined $vlan_index) {
+        if ( defined $vlan_index ) {
 
-            # First, loop through table to determine current untagged vlan for the port we're about to change
-            foreach my $row (keys %$hp_v_if_tag){
-                my ($index,$if) = split(/\./,$row);
-                if ($if == $iid and $hp_v_if_tag->{$row} =~ /untagged/) {
-                    # Store the row information of the current untagged VLAN and temporarily set it to tagged
+# First, loop through table to determine current untagged vlan for the port we're about to change
+            foreach my $row ( keys %$hp_v_if_tag ) {
+                my ( $index, $if ) = split( /\./, $row );
+                if ( $if == $iid and $hp_v_if_tag->{$row} =~ /untagged/ ) {
+
+# Store the row information of the current untagged VLAN and temporarily set it to tagged
                     $old_untagged = $row;
-                    $rv = $hp->set_hp_v_if_tag(1, $row);
+                    $rv           = $hp->set_hp_v_if_tag( 1, $row );
                     last;
                 }
             }
 
             # Then set our port untagged in the desired VLAN
-            my $rv = $hp->set_hp_v_if_tag(2, "$vlan_index.$iid");
-            if (defined $rv) {
-                # If vlan change is successful, remove VLAN that used to be untagged from the port
-                if (defined $old_untagged) {
-                    $rv = $hp->set_hp_v_if_tag(3, $old_untagged);
-                    $hp->error_throw("Error removing previous untagged vlan from port, should never happen...\n") unless defined $rv;
+            my $rv = $hp->set_hp_v_if_tag( 2, "$vlan_index.$iid" );
+            if ( defined $rv ) {
+
+# If vlan change is successful, remove VLAN that used to be untagged from the port
+                if ( defined $old_untagged ) {
+                    $rv = $hp->set_hp_v_if_tag( 3, $old_untagged );
+                    $hp->error_throw(
+                        "Error removing previous untagged vlan from port, should never happen...\n"
+                    ) unless defined $rv;
                 }
-            } else {
-                # If vlan change was not successful, try to revert to the old situation.
-                if (defined $old_untagged) {
-                    $rv = $hp->set_hp_v_if_tag(2, $old_untagged) if defined $old_untagged;
-                    if (defined $rv) {
-                        $hp->error_throw("VLAN change failed, restored port to previous configuration.\n");
-                    } else {
-                        $hp->error_throw("VLAN change failed, unable to restore old configuration. Check device.\n");
+            }
+            else {
+      # If vlan change was not successful, try to revert to the old situation.
+                if ( defined $old_untagged ) {
+                    $rv = $hp->set_hp_v_if_tag( 2, $old_untagged )
+                        if defined $old_untagged;
+                    if ( defined $rv ) {
+                        $hp->error_throw(
+                            "VLAN change failed, restored port to previous configuration.\n"
+                        );
+                    }
+                    else {
+                        $hp->error_throw(
+                            "VLAN change failed, unable to restore old configuration. Check device.\n"
+                        );
                     }
                 }
             }
-        } else {
-            $hp->error_throw("Requested VLAN (VLAN ID: $vlan) not available on device.\n");
         }
-    } else {
+        else {
+            $hp->error_throw(
+                "Requested VLAN (VLAN ID: $vlan) not available on device.\n");
+        }
+    }
+    else {
         $hp->error_throw("Error retrieving VLAN information from device.\n");
     }
     return $rv;
 }
 
 sub set_i_vlan_tagged {
-    my $hp = shift;
+    my $hp   = shift;
     my $vlan = shift;
-    my $iid = shift;
+    my $iid  = shift;
     my $rv;
 
-    my $hp_v_index  = $hp->hp_v_index();
-    if (defined $hp_v_index and scalar(keys %$hp_v_index)){
+    my $hp_v_index = $hp->hp_v_index();
+    if ( defined $hp_v_index and scalar( keys %$hp_v_index ) ) {
+
         # Hash to lookup VLAN index of the VID (dot1q tag)
         my %vl_trans = reverse %$hp_v_index;
 
-        # Translate the VLAN identifier (tag) value to the index used by the HP-VLAN MIB
+# Translate the VLAN identifier (tag) value to the index used by the HP-VLAN MIB
         my $vlan_index = $vl_trans{$vlan};
-        if (defined $vlan_index) {
+        if ( defined $vlan_index ) {
+
             # Set our port tagged in the desired VLAN
-            $rv = $hp->set_hp_v_if_tag(1, "$vlan_index.$iid");
-        } else {
-            $hp->error_throw("Requested VLAN (VLAN ID: $vlan) not available on device.\n");
+            $rv = $hp->set_hp_v_if_tag( 1, "$vlan_index.$iid" );
+        }
+        else {
+            $hp->error_throw(
+                "Requested VLAN (VLAN ID: $vlan) not available on device.\n");
         }
     }
     return $rv;

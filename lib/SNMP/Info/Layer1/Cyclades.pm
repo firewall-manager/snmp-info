@@ -37,7 +37,7 @@ use SNMP::Info::Layer1;
 @SNMP::Info::Layer1::Cyclades::ISA       = qw/SNMP::Info::Layer1 Exporter/;
 @SNMP::Info::Layer1::Cyclades::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $AUTOLOAD);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $AUTOLOAD );
 
 $VERSION = '3.974000';
 
@@ -75,7 +75,7 @@ $VERSION = '3.974000';
     'cy5k_ps2_status' => 'cyACS5KPw2',
 
     # CYCLADES-ACS5K-CONF-MIB
-    'cy5k_root_ip'   => 'CYCLADES_ACS5K_CONF_MIB__cyEthIPaddr',
+    'cy5k_root_ip' => 'CYCLADES_ACS5K_CONF_MIB__cyEthIPaddr',
 
     # ACS-MIB
     'acs_os_ver'     => 'ACS_MIB__acsFirmwareVersion',
@@ -311,7 +311,7 @@ sub i_speed {
     my $cyclades = shift;
     my $partial  = shift;
 
-    my $i_speed    = $cyclades->orig_i_speed($partial) || {};
+    my $i_speed = $cyclades->orig_i_speed($partial) || {};
     my $cy_index
         = $cyclades->acs_port_socket()
         || $cyclades->acs8k_port_socket()
@@ -350,7 +350,7 @@ sub i_up {
     my $cyclades = shift;
     my $partial  = shift;
 
-    my $i_up     = $cyclades->orig_i_up($partial) || {};
+    my $i_up = $cyclades->orig_i_up($partial) || {};
     my $cy_index
         = $cyclades->acs_port_socket()
         || $cyclades->acs8k_port_socket()
@@ -389,7 +389,7 @@ sub i_description {
     my $cyclades = shift;
     my $partial  = shift;
 
-    my $i_desc    = $cyclades->orig_i_description($partial) || {};
+    my $i_desc = $cyclades->orig_i_description($partial) || {};
     my $cy_index
         = $cyclades->acs_port_socket()
         || $cyclades->acs8k_port_socket()
@@ -428,7 +428,7 @@ sub i_name {
     my $cyclades = shift;
     my $partial  = shift;
 
-    my $i_name    = $cyclades->orig_i_name($partial) || {};
+    my $i_name = $cyclades->orig_i_name($partial) || {};
     my $cy_index
         = $cyclades->acs_port_socket()
         || $cyclades->acs8k_port_socket()

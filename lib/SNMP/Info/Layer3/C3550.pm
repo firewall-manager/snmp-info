@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::C3550
-#
+# SNMP::Info::Layer3::C3550 - Cisco 3550交换机SNMP接口模块
+# 本模块提供对Cisco 3550系列交换机的SNMP信息获取功能
+# 支持Catalyst 3550系列交换机的网络管理和监控
+
+# 版权信息
 # Copyright (c) 2008-2009 Max Baker changes from version 0.8 and beyond.
 # Copyright (c) 2004 Regents of the University of California
 # All rights reserved.
@@ -33,12 +36,15 @@ package SNMP::Info::Layer3::C3550;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::CiscoStack;
-use SNMP::Info::Layer3::CiscoSwitch;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+# 导入C3550相关的功能模块
+use SNMP::Info::CiscoStack;             # Cisco堆栈功能
+use SNMP::Info::Layer3::CiscoSwitch;    # Cisco交换机三层功能
 
-# NOTE : Top-most items gets precedence for @ISA
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
+
+# 注意：@ISA中排在最前面的项目具有优先级
+# 定义继承关系，继承Cisco堆栈和交换机功能
 @SNMP::Info::Layer3::C3550::ISA = qw/
     SNMP::Info::CiscoStack
     SNMP::Info::Layer3::CiscoSwitch
@@ -48,86 +54,122 @@ our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
 
 $VERSION = '3.974000';
 
-# NOTE: Order creates precedence
-#       Example: v_name exists in Bridge.pm and CiscoVTP.pm
-#       Bridge is called from Layer3 and CiscoStpExtensions
-#       So we want CiscoVTP to come last to get the right one.
-# The @ISA order should match these orders.
+# 注意：顺序创建优先级
+#       例如：v_name在Bridge.pm和CiscoVTP.pm中都存在
+#       Bridge从Layer3和CiscoStpExtensions调用
+#       所以我们希望CiscoVTP排在最后以获得正确的方法
+# @ISA的顺序应该与这些顺序匹配
 
-%MIBS
-    = ( %SNMP::Info::Layer3::CiscoSwitch::MIBS, %SNMP::Info::CiscoStack::MIBS,
-    );
+# 定义所需的MIB信息，合并Cisco交换机和堆栈的MIB
+%MIBS = (
+    %SNMP::Info::Layer3::CiscoSwitch::MIBS,
+    %SNMP::Info::CiscoStack::MIBS,
+);
 
+# 定义全局变量，合并Cisco交换机和堆栈的全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::CiscoSwitch::GLOBALS,
     %SNMP::Info::CiscoStack::GLOBALS,
 );
 
+# 定义函数映射，合并Cisco交换机和堆栈的函数
 %FUNCS = (
     %SNMP::Info::Layer3::CiscoSwitch::FUNCS,
     %SNMP::Info::CiscoStack::FUNCS,
 );
 
+# 定义数据转换函数，合并Cisco交换机和堆栈的转换函数
 %MUNGE = (
     %SNMP::Info::Layer3::CiscoSwitch::MUNGE,
     %SNMP::Info::CiscoStack::MUNGE,
 );
 
+# 获取C3550设备的厂商信息
+# 返回固定的Cisco厂商标识
 sub vendor {
     return 'cisco';
 }
 
+# 获取C3550设备的型号信息
+# 从系统对象ID中提取并格式化型号名称
 sub model {
     my $c3550 = shift;
-    my $id    = $c3550->id();
+
+    # 获取系统对象ID
+    my $id = $c3550->id();
+
+    # 使用SNMP对象ID翻译功能获取型号名称
     my $model = &SNMP::translateObj($id) || $id;
+
+    # 清理型号名称，移除catalyst前缀
     $model =~ s/^catalyst//;
 
-    # turn 355048 into 3550-48
+    # 将型号格式化为标准格式
+    # 例如：355048 -> 3550-48
     if ( $model =~ /^(35\d\d)(\d\d(T|G)?)$/ ) {
         $model = "$1-$2";
     }
+
+    # 返回格式化后的型号名称
     return $model;
 }
 
-# Ports is encoded into the model number
+# 获取C3550设备的端口数量
+# 端口数量编码在型号中
 sub ports {
     my $c3550 = shift;
 
-    my $id    = $c3550->id();
+    # 获取系统对象ID
+    my $id = $c3550->id();
+
+    # 使用SNMP对象ID翻译功能获取型号名称
     my $model = SNMP::translateObj($id);
-    if ( defined $model && $model =~ /(12|24|48)(C|T|TS|G|TS-E|TS-S|T-E)?$/ ) {
+
+    # 从型号名称中提取端口数量
+    # 匹配格式：12、24、48端口，可能带有后缀（C、T、TS、G、TS-E、TS-S、T-E）
+    if ( defined $model && $model =~ /(12|24|48)(C|T|TS|G|TS-E|TS-S|T-E)?$/ )
+    {
         return $1;
     }
 
+    # 如果无法从型号中提取，使用原始端口方法
     my $ports = $c3550->orig_ports();
     return $ports;
 }
 
-#  Versions prior to 12.1(22)EA1a use the older CiscoStack method
-#  Newer versions use the ETHERLIKE-MIB to report operational duplex.
-#  See http://www.ciscosystems.com/en/US/products/hw/switches/ps646/prod_release_note09186a00802a08ee.html
+#  版本12.1(22)EA1a之前使用较旧的CiscoStack方法
+#  较新版本使用ETHERLIKE-MIB报告操作双工模式
+#  参见：http://www.ciscosystems.com/en/US/products/hw/switches/ps646/prod_release_note09186a00802a08ee.html
 
+# 获取接口双工模式信息
+# 支持新旧版本的双工模式获取方法
 sub i_duplex {
     my $c3550   = shift;
     my $partial = shift;
 
+    # 尝试使用ETHERLIKE-MIB获取双工模式
     my $el_duplex = $c3550->el_duplex($partial);
 
-    # Newer software
+    # 较新软件版本
     if ( defined $el_duplex and scalar( keys %$el_duplex ) ) {
         my %i_duplex;
+
+        # 遍历所有以太网端口
         foreach my $el_port ( keys %$el_duplex ) {
             my $duplex = $el_duplex->{$el_port};
             next unless defined $duplex;
 
+            # 根据双工模式设置接口双工状态
+            # 半双工模式
             $i_duplex{$el_port} = 'half' if $duplex =~ /half/i;
+
+            # 全双工模式
             $i_duplex{$el_port} = 'full' if $duplex =~ /full/i;
         }
         return \%i_duplex;
     }
 
-    # Fall back to CiscoStack method
+    # 回退到CiscoStack方法
     else {
         return $c3550->SUPER::i_duplex($partial);
     }
@@ -175,7 +217,7 @@ sub set_i_duplex_admin {
 
     # Auto duplex only supported on newer software
     if ( defined $el_duplex and scalar( keys %$el_duplex ) ) {
-        my $p_port = $c3550->p_port() || {};
+        my $p_port         = $c3550->p_port() || {};
         my %reverse_p_port = reverse %$p_port;
 
         $duplex = lc($duplex);

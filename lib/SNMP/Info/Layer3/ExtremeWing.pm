@@ -36,10 +36,10 @@ use SNMP::Info::Layer3;
 @SNMP::Info::Layer3::ExtremeWing::ISA = qw/
     SNMP::Info::Layer3
     Exporter
-/;
+    /;
 @SNMP::Info::Layer3::ExtremeWing::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -53,7 +53,7 @@ $VERSION = '3.974000';
     %SNMP::Info::Layer3::GLOBALS,
 
 # WiNG APs have a full entity mib, on all the models we tested in 2024 there is a single chassis entry at index 4000.
-# The entPhysicalModelName seems to be a better representation of the model than the systemOID (e.g.wingSysoidAP310), 
+# The entPhysicalModelName seems to be a better representation of the model than the systemOID (e.g.wingSysoidAP310),
 # so we use the former if available.
 # Sample data:
 #  .1.3.6.1.2.1.47.1.1.1.1.2.4000 = STRING: "Extreme Networks, Inc. AP7532"
@@ -68,17 +68,13 @@ $VERSION = '3.974000';
 #  .1.3.6.1.2.1.47.1.1.1.1.13.4000 = STRING: "AP-7532-67030-WR"
 
     'wing_os_ver' => 'entPhysicalSoftwareRev.4000',
-    'wing_mfg' => 'entPhysicalMfgName.4000',
-    'wing_model' => 'entPhysicalModelName.4000'
+    'wing_mfg'    => 'entPhysicalMfgName.4000',
+    'wing_model'  => 'entPhysicalModelName.4000'
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
 sub vendor {
     my $self = shift;
@@ -96,13 +92,12 @@ sub os {
 
 sub model {
     my $self = shift;
+
     # the super model is the resolved systemOid, use as fallback
     my $pm = $self->SUPER::model();
-    my $wm =  $self->wing_model();
-    return $wm ? $wm : $pm; 
+    my $wm = $self->wing_model();
+    return $wm ? $wm : $pm;
 }
-
-
 
 1;
 

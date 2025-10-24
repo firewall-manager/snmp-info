@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Aruba
-#
+# SNMP::Info::Layer3::Aruba - Aruba网络设备SNMP接口模块
+# 本模块提供对Aruba网络设备的SNMP信息获取功能
+# 支持Aruba交换机和无线控制器的网络管理
+
+# 版权信息
 # Copyright (c) 2013 Eric Miller
 # All rights reserved.
 #
@@ -32,34 +35,39 @@ package SNMP::Info::Layer3::Aruba;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
+# 导入Aruba相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
 @SNMP::Info::Layer3::Aruba::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Aruba::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层MIB和Aruba专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
-    'WLSR-AP-MIB'        => 'wlsrHideSSID',
-    'WLSX-IFEXT-MIB'     => 'ifExtVlanName',
-    'WLSX-POE-MIB'       => 'wlsxPseSlotPowerAvailable',
-    'WLSX-SWITCH-MIB'    => 'wlsxHostname',
-    'WLSX-SYSTEMEXT-MIB' => 'wlsxSysExtSwitchBaseMacaddress',
-    'WLSX-USER-MIB'      => 'nUserCurrentVlan',
-    'WLSX-WLAN-MIB'      => 'wlanAPFQLN',
+    'WLSR-AP-MIB'        => 'wlsrHideSSID',                   # Aruba AP MIB
+    'WLSX-IFEXT-MIB'     => 'ifExtVlanName',                  # Aruba接口扩展MIB
+    'WLSX-POE-MIB'       => 'wlsxPseSlotPowerAvailable',      # Aruba PoE MIB
+    'WLSX-SWITCH-MIB'    => 'wlsxHostname',                   # Aruba交换机MIB
+    'WLSX-SYSTEMEXT-MIB' => 'wlsxSysExtSwitchBaseMacaddress', # Aruba系统扩展MIB
+    'WLSX-USER-MIB'      => 'nUserCurrentVlan',               # Aruba用户MIB
+    'WLSX-WLAN-MIB'      => 'wlanAPFQLN',                     # Aruba WLAN MIB
 
     #'ALCATEL-IND1-TP-DEVICES' => 'familyOmniAccessWireless',
 );
 
+# 定义全局变量，合并基础三层全局变量和Aruba专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
-    'aruba_serial_old' => 'wlsxSwitchLicenseSerialNumber',
-    'aruba_serial_new' => 'wlsxSysExtLicenseSerialNumber',
-    'aruba_model'      => 'wlsxModelName',
-    'mac'              => 'wlsxSysExtSwitchBaseMacaddress',
+    'aruba_serial_old' => 'wlsxSwitchLicenseSerialNumber',     # Aruba旧版序列号
+    'aruba_serial_new' => 'wlsxSysExtLicenseSerialNumber',     # Aruba新版序列号
+    'aruba_model'      => 'wlsxModelName',                     # Aruba型号名称
+    'mac'              => 'wlsxSysExtSwitchBaseMacaddress',    # Aruba基础MAC地址
 );
 
 %FUNCS = (
@@ -165,9 +173,10 @@ sub vendor {
     $id = $1 if ( defined($id) && $id =~ /^\.1\.3\.6\.1\.4\.1\.(\d+)/ );
 
     if ( defined($id) and exists( $oidmap{$id} ) ) {
-      return $oidmap{$id};
-    } else {
-      return 'aruba';
+        return $oidmap{$id};
+    }
+    else {
+        return 'aruba';
     }
 }
 
@@ -177,7 +186,7 @@ sub os_ver {
     return unless defined $descr;
 
     if ( $descr =~ m/Version\s+(\d+\.\d+\.\d+\.\d+)/ ) {
-      return $1;
+        return $1;
     }
 
     return;
@@ -193,40 +202,53 @@ sub model {
     return $model;
 }
 
+# 获取Aruba设备的序列号
+# 尝试从新旧两个序列号字段中获取序列号
 sub serial {
     my $aruba = shift;
 
+    # 优先尝试旧版序列号，如果失败则尝试新版序列号
     return $aruba->aruba_serial_old() || $aruba->aruba_serial_new();
 }
 
-# Thin APs do not support ifMIB requirement
+# 瘦AP不支持ifMIB要求
 
+# 获取接口索引信息
+# 支持传统接口和Aruba AP接口的索引获取
 sub i_index {
     my $aruba   = shift;
     my $partial = shift;
 
-    my $i_index  = $aruba->orig_i_index($partial)      || {};
+    # 获取原始接口索引
+    my $i_index = $aruba->orig_i_index($partial) || {};
+
+    # 获取Aruba AP接口通道号
     my $ap_index = $aruba->aruba_apif_ch_num($partial) || {};
 
     my %if_index;
-    foreach my $iid ( keys %$i_index ) {
-	my $index = $i_index->{$iid};
-	next unless defined $index;
 
-	$if_index{$iid} = $index;
+    # 处理传统接口索引
+    foreach my $iid ( keys %$i_index ) {
+        my $index = $i_index->{$iid};
+        next unless defined $index;
+
+        $if_index{$iid} = $index;
     }
 
-    # Get Attached APs as Interfaces
+    # 获取连接的AP作为接口
     foreach my $ap_id ( keys %$ap_index ) {
 
-	if ( $ap_id =~ /(\d+\.\d+\.\d+\.\d+\.\d+\.\d+)\.(\d+)/ ) {
-	    my $mac = join( ':',
-		map { sprintf( "%02x", $_ ) } split( /\./, $1 ) );
-	    my $radio = $2;
-	    next unless ( ( defined $mac ) and ( defined $radio ) );
+        # 解析AP ID格式：MAC地址.无线电编号
+        if ( $ap_id =~ /(\d+\.\d+\.\d+\.\d+\.\d+\.\d+)\.(\d+)/ ) {
 
-	    $if_index{$ap_id} = "$mac.$radio";
-	}
+            # 将MAC地址从点分格式转换为冒号格式
+            my $mac = join( ':',
+                map { sprintf( "%02x", $_ ) } split( /\./, $1 ) );
+            my $radio = $2;
+            next unless ( ( defined $mac ) and ( defined $radio ) );
+
+            $if_index{$ap_id} = "$mac.$radio";
+        }
     }
 
     return \%if_index;
@@ -241,20 +263,20 @@ sub interfaces {
 
     my %if;
     foreach my $iid ( keys %$i_index ) {
-	my $index = $i_index->{$iid};
-	next unless defined $index;
+        my $index = $i_index->{$iid};
+        next unless defined $index;
 
-	if ( $index =~ /^\d+$/ ) {
+        if ( $index =~ /^\d+$/ ) {
 
-	    # Replace the Index with the ifName field.
-	    my $port = $i_name->{$iid};
-	    next unless defined $port;
-	    $if{$iid} = $port;
-	}
+            # Replace the Index with the ifName field.
+            my $port = $i_name->{$iid};
+            next unless defined $port;
+            $if{$iid} = $port;
+        }
 
-	else {
-	    $if{$iid} = $index;
-	}
+        else {
+            $if{$iid} = $index;
+        }
     }
     return \%if;
 }
@@ -269,24 +291,24 @@ sub i_name {
 
     my %i_name;
     foreach my $iid ( keys %$i_index ) {
-	my $index = $i_index->{$iid};
-	next unless defined $index;
+        my $index = $i_index->{$iid};
+        next unless defined $index;
 
-	if ( $index =~ /^\d+$/ ) {
-	    my $name = $i_name->{$iid};
-	    next unless defined $name;
-	    $i_name{$iid} = $name;
-	}
+        if ( $index =~ /^\d+$/ ) {
+            my $name = $i_name->{$iid};
+            next unless defined $name;
+            $i_name{$iid} = $name;
+        }
 
-	elsif ( $index =~ /(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/ ) {
-	    my $name = $ap_name->{$iid};
-	    next unless defined $name;
-	    $i_name{$iid} = $name;
-	}
+        elsif ( $index =~ /(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/ ) {
+            my $name = $ap_name->{$iid};
+            next unless defined $name;
+            $i_name{$iid} = $name;
+        }
 
-	else {
-	    $i_name{$iid} = $index;
-	}
+        else {
+            $i_name{$iid} = $index;
+        }
     }
     return \%i_name;
 }
@@ -301,18 +323,18 @@ sub i_description {
 
     my %descr;
     foreach my $iid ( keys %$i_descr ) {
-	my $descr = $i_descr->{$iid};
-	next unless defined $descr;
-	$descr{$iid} = $descr;
+        my $descr = $i_descr->{$iid};
+        next unless defined $descr;
+        $descr{$iid} = $descr;
     }
 
     foreach my $iid ( keys %$ap_index ) {
-	my @parts = split( /\./, $iid );
-	my $idx = join( ".", @parts[ 0 .. 5 ] );
-	my $loc = $ap_loc->{$idx};
-	next unless defined $loc;
+        my @parts = split( /\./, $iid );
+        my $idx   = join( ".", @parts[ 0 .. 5 ] );
+        my $loc   = $ap_loc->{$idx};
+        next unless defined $loc;
 
-	$descr{$iid} = $loc;
+        $descr{$iid} = $loc;
     }
 
     return \%descr;
@@ -327,16 +349,16 @@ sub i_type {
 
     my %i_type;
     foreach my $iid ( keys %$i_type ) {
-	my $type = $i_type->{$iid};
-	next unless defined $type;
-	$i_type{$iid} = $type;
+        my $type = $i_type->{$iid};
+        next unless defined $type;
+        $i_type{$iid} = $type;
     }
 
     foreach my $iid ( keys %$apif_type ) {
-	my $type = $apif_type->{$iid};
-	next unless defined $type;
+        my $type = $apif_type->{$iid};
+        next unless defined $type;
 
-	$i_type{$iid} = $type;
+        $i_type{$iid} = $type;
     }
 
     return \%i_type;
@@ -352,18 +374,18 @@ sub i_up {
 
     my %i_up;
     foreach my $iid ( keys %$i_up ) {
-	my $status = $i_up->{$iid};
-	next unless defined $status;
-	$i_up{$iid} = $status;
+        my $status = $i_up->{$iid};
+        next unless defined $status;
+        $i_up{$iid} = $status;
     }
 
     foreach my $iid ( keys %$ap_index ) {
-	my @parts = split( /\./, $iid );
-	my $idx = join( ".", @parts[ 0 .. 5 ] );
-	my $status = $ap_up->{$idx};
-	next unless defined $status;
+        my @parts  = split( /\./, $iid );
+        my $idx    = join( ".", @parts[ 0 .. 5 ] );
+        my $status = $ap_up->{$idx};
+        next unless defined $status;
 
-	$i_up{$iid} = $status;
+        $i_up{$iid} = $status;
     }
 
     return \%i_up;
@@ -380,18 +402,18 @@ sub i_up_admin {
 
     my %i_up;
     foreach my $iid ( keys %$i_up ) {
-	my $status = $i_up->{$iid};
-	next unless defined $status;
-	$i_up{$iid} = $status;
+        my $status = $i_up->{$iid};
+        next unless defined $status;
+        $i_up{$iid} = $status;
     }
 
     foreach my $iid ( keys %$ap_index ) {
-	my @parts = split( /\./, $iid );
-	my $idx = join( ".", @parts[ 0 .. 5 ] );
-	my $status = $ap_up->{$idx};
-	next unless defined $status;
+        my @parts  = split( /\./, $iid );
+        my $idx    = join( ".", @parts[ 0 .. 5 ] );
+        my $status = $ap_up->{$idx};
+        next unless defined $status;
 
-	$i_up{$iid} = $status;
+        $i_up{$iid} = $status;
     }
 
     return \%i_up;
@@ -406,19 +428,19 @@ sub i_mac {
 
     my %i_mac;
     foreach my $iid ( keys %$i_index ) {
-	my $index = $i_index->{$iid};
-	next unless defined $index;
+        my $index = $i_index->{$iid};
+        next unless defined $index;
 
-	if ( $index =~ /^\d+$/ ) {
-	    my $mac = $i_mac->{$iid};
-	    next unless defined $mac;
-	    $i_mac{$iid} = $mac;
-	}
-	elsif ( $index =~ /(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/ ) {
-	    $index =~ s/\.\d+$//;
-	    next unless defined $index;
-	    $i_mac{$iid} = $index;
-	}
+        if ( $index =~ /^\d+$/ ) {
+            my $mac = $i_mac->{$iid};
+            next unless defined $mac;
+            $i_mac{$iid} = $mac;
+        }
+        elsif ( $index =~ /(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/ ) {
+            $index =~ s/\.\d+$//;
+            next unless defined $index;
+            $i_mac{$iid} = $index;
+        }
     }
     return \%i_mac;
 }
@@ -430,148 +452,148 @@ sub i_duplex {
     my $index = $aruba->aruba_if_idx();
 
     if ($partial) {
-	my %r_index = reverse %$index;
-	$partial = $r_index{$partial};
+        my %r_index = reverse %$index;
+        $partial = $r_index{$partial};
     }
 
     my $ap_duplex = $aruba->aruba_if_duplex($partial) || {};
     my %i_duplex;
 
     foreach my $if ( keys %$ap_duplex ) {
-	my $duplex = $ap_duplex->{$if};
-	next unless defined $duplex;
-	my $ifindex = $index->{$if};
-	next unless defined $ifindex;
+        my $duplex = $ap_duplex->{$if};
+        next unless defined $duplex;
+        my $ifindex = $index->{$if};
+        next unless defined $ifindex;
 
-	$duplex = 'half' if $duplex =~ /half/i;
-	$duplex = 'full' if $duplex =~ /full/i;
-	$duplex = 'auto' if $duplex =~ /auto/i;
-	$i_duplex{$ifindex} = $duplex;
+        $duplex             = 'half' if $duplex =~ /half/i;
+        $duplex             = 'full' if $duplex =~ /full/i;
+        $duplex             = 'auto' if $duplex =~ /auto/i;
+        $i_duplex{$ifindex} = $duplex;
     }
     return \%i_duplex;
 }
 
 sub v_index {
-	my $aruba   = shift;
-	my $partial = shift;
+    my $aruba   = shift;
+    my $partial = shift;
 
-	return $aruba->SUPER::v_index($partial)
-		if keys %{ $aruba->SUPER::v_index($partial) };
+    return $aruba->SUPER::v_index($partial)
+        if keys %{ $aruba->SUPER::v_index($partial) };
 
-	my $v_name = $aruba->v_name($partial);
-	my %v_index;
-	foreach my $idx ( keys %$v_name ) {
-		$v_index{$idx} = $idx;
-	}
-	return \%v_index;
+    my $v_name = $aruba->v_name($partial);
+    my %v_index;
+    foreach my $idx ( keys %$v_name ) {
+        $v_index{$idx} = $idx;
+    }
+    return \%v_index;
 }
 
 sub v_name {
-	my $aruba   = shift;
-	my $partial = shift;
+    my $aruba   = shift;
+    my $partial = shift;
 
-	return $aruba->SUPER::v_name() || $aruba->aruba_v_name();
+    return $aruba->SUPER::v_name() || $aruba->aruba_v_name();
 }
 
 sub i_vlan {
-	my $aruba   = shift;
-	my $partial = shift;
+    my $aruba   = shift;
+    my $partial = shift;
 
-	return $aruba->SUPER::i_vlan($partial)
-		if keys %{ $aruba->SUPER::i_vlan($partial) };
+    return $aruba->SUPER::i_vlan($partial)
+        if keys %{ $aruba->SUPER::i_vlan($partial) };
 
-	# If we don't have Q-BRIDGE-MIB, we're a wireless controller
-	my $index = $aruba->aruba_if_idx();
+    # If we don't have Q-BRIDGE-MIB, we're a wireless controller
+    my $index = $aruba->aruba_if_idx();
 
-	if ($partial) {
-		my %r_index = reverse %$index;
-		$partial = $r_index{$partial};
-	}
+    if ($partial) {
+        my %r_index = reverse %$index;
+        $partial = $r_index{$partial};
+    }
 
-	my $i_pvid = $aruba->aruba_if_pvid($partial) || {};
-	my %i_vlan;
+    my $i_pvid = $aruba->aruba_if_pvid($partial) || {};
+    my %i_vlan;
 
-	foreach my $port ( keys %$i_pvid ) {
-		my $vlan    = $i_pvid->{$port};
-		my $ifindex = $index->{$port};
-		next unless defined $ifindex;
+    foreach my $port ( keys %$i_pvid ) {
+        my $vlan    = $i_pvid->{$port};
+        my $ifindex = $index->{$port};
+        next unless defined $ifindex;
 
-		$i_vlan{$ifindex} = $vlan;
-	}
+        $i_vlan{$ifindex} = $vlan;
+    }
 
-	return \%i_vlan;
+    return \%i_vlan;
 }
 
 sub i_vlan_membership {
-	my $aruba   = shift;
-	my $partial = shift;
+    my $aruba   = shift;
+    my $partial = shift;
 
-	return $aruba->SUPER::i_vlan_membership($partial)
-		if keys %{ $aruba->SUPER::i_vlan_membership($partial) };
+    return $aruba->SUPER::i_vlan_membership($partial)
+        if keys %{ $aruba->SUPER::i_vlan_membership($partial) };
 
-	# If we don't have Q-BRIDGE-MIB, we're a wireless controller
-	my $essid_ssid = $aruba->aruba_ap_bssid_ssid();
-	my $ssid_vlans = $aruba->aruba_ssid_vlan();
-	my $if_vlans   = $aruba->aruba_if_vlan_member();
+    # If we don't have Q-BRIDGE-MIB, we're a wireless controller
+    my $essid_ssid = $aruba->aruba_ap_bssid_ssid();
+    my $ssid_vlans = $aruba->aruba_ssid_vlan();
+    my $if_vlans   = $aruba->aruba_if_vlan_member();
 
-	my %vlan_essid;
+    my %vlan_essid;
 
-	# Create a hash of vlan and textual ssid
-	# Possible to have more than one vlan per ssid
-	foreach my $oid ( keys %$ssid_vlans ) {
-		my @parts   = split( /\./, $oid );
-		my $ssidlen = shift(@parts);
-		my $ssid    = pack( "C*", splice( @parts, 0, $ssidlen ) );
+    # Create a hash of vlan and textual ssid
+    # Possible to have more than one vlan per ssid
+    foreach my $oid ( keys %$ssid_vlans ) {
+        my @parts   = split( /\./, $oid );
+        my $ssidlen = shift(@parts);
+        my $ssid    = pack( "C*", splice( @parts, 0, $ssidlen ) );
 
-		# Remove any control chars
-		$ssid =~ s/[[:cntrl:]]//g;
-		my $vlan = shift(@parts);
+        # Remove any control chars
+        $ssid =~ s/[[:cntrl:]]//g;
+        my $vlan = shift(@parts);
 
-		$vlan_essid{$vlan} = $ssid;
-	}
+        $vlan_essid{$vlan} = $ssid;
+    }
 
-	my $i_vlan_membership = {};
+    my $i_vlan_membership = {};
 
-	# Handle physical ports first
-	foreach my $oid ( keys %$if_vlans ) {
-		my @parts   = split( /\./, $oid );
-		my $vlan    = shift(@parts);
-		my $ifindex = shift(@parts);
-		push( @{ $i_vlan_membership->{$ifindex} }, $vlan );
-	}
+    # Handle physical ports first
+    foreach my $oid ( keys %$if_vlans ) {
+        my @parts   = split( /\./, $oid );
+        my $vlan    = shift(@parts);
+        my $ifindex = shift(@parts);
+        push( @{ $i_vlan_membership->{$ifindex} }, $vlan );
+    }
 
-	foreach my $oid ( keys %$essid_ssid ) {
-		my $ssid  = $essid_ssid->{$oid};
-		my @parts = split( /\./, $oid );
-		my $idx   = join( ".", @parts[ 0 .. 6 ] );
+    foreach my $oid ( keys %$essid_ssid ) {
+        my $ssid  = $essid_ssid->{$oid};
+        my @parts = split( /\./, $oid );
+        my $idx   = join( ".", @parts[ 0 .. 6 ] );
 
-		my @vlans = grep { $vlan_essid{$_} eq $ssid } keys %vlan_essid;
-		foreach my $vlan (@vlans) {
-			push( @{ $i_vlan_membership->{$idx} }, $vlan );
-		}
-	}
-	return $i_vlan_membership;
+        my @vlans = grep { $vlan_essid{$_} eq $ssid } keys %vlan_essid;
+        foreach my $vlan (@vlans) {
+            push( @{ $i_vlan_membership->{$idx} }, $vlan );
+        }
+    }
+    return $i_vlan_membership;
 }
 
 sub i_vlan_membership_untagged {
-	my $aruba   = shift;
-	my $partial = shift;
+    my $aruba   = shift;
+    my $partial = shift;
 
-	return $aruba->SUPER::i_vlan_membership_untagged($partial)
-		if keys %{ $aruba->SUPER::i_vlan_membership_untagged($partial) };
+    return $aruba->SUPER::i_vlan_membership_untagged($partial)
+        if keys %{ $aruba->SUPER::i_vlan_membership_untagged($partial) };
 
-	# If we don't have Q-BRIDGE-MIB, we're a wireless controller
-	# It is unclear if native VLAN is transmitted untagged
-	# This assumes Cisco-like behavior on trunks that native VLAN is
-	# transmitted untagged, if this needs to be changed we will need to
-	# consider ifExtMode rather than just using i_vlan
-	my $if_membership = $aruba->i_vlan_membership();
-	my $if_ = $aruba->i_vlan();
-	my $if_mode   = $aruba->aruba_if_mode();
+    # If we don't have Q-BRIDGE-MIB, we're a wireless controller
+    # It is unclear if native VLAN is transmitted untagged
+    # This assumes Cisco-like behavior on trunks that native VLAN is
+    # transmitted untagged, if this needs to be changed we will need to
+    # consider ifExtMode rather than just using i_vlan
+    my $if_membership = $aruba->i_vlan_membership();
+    my $if_           = $aruba->i_vlan();
+    my $if_mode       = $aruba->aruba_if_mode();
 
-    my $vlans = $aruba->i_vlan($partial);
+    my $vlans             = $aruba->i_vlan($partial);
     my $i_vlan_membership = {};
-    foreach my $port (keys %$vlans) {
+    foreach my $port ( keys %$vlans ) {
         my $vlan = $vlans->{$port};
         push( @{ $i_vlan_membership->{$port} }, $vlan );
     }
@@ -602,16 +624,16 @@ sub i_ssidlist {
     my %i_ssidlist;
 
     foreach my $oid ( keys %$essid_ssid ) {
-	my $ssid = $essid_ssid->{$oid};
-	my @parts = split( /\./, $oid );
+        my $ssid  = $essid_ssid->{$oid};
+        my @parts = split( /\./, $oid );
 
-	# Give the SSID a numeric value based upon tail of BSSID
-	my $id = pop(@parts);
+        # Give the SSID a numeric value based upon tail of BSSID
+        my $id = pop(@parts);
 
-	# Get i_index
-	my $iid = join( ".", @parts[ 0 .. 6 ] );
+        # Get i_index
+        my $iid = join( ".", @parts[ 0 .. 6 ] );
 
-	$i_ssidlist{"$iid.$id"} = $ssid;
+        $i_ssidlist{"$iid.$id"} = $ssid;
     }
 
     return \%i_ssidlist;
@@ -626,17 +648,17 @@ sub i_ssidbcast {
 
     my %i_bc;
     foreach my $oid ( keys %$essid_ssid ) {
-	my @parts = split( /\./, $oid );
+        my @parts = split( /\./, $oid );
 
-	# Give the SSID a numeric value based upon tail of BSSID
-	my $id    = $parts[-1];
-	my $iid   = join( ".", splice( @parts, 0, 7 ) );
-	my $bssid = join( ':', @parts );
+        # Give the SSID a numeric value based upon tail of BSSID
+        my $id    = $parts[-1];
+        my $iid   = join( ".", splice( @parts, 0, 7 ) );
+        my $bssid = join( ':', @parts );
 
-	my $bc = $ap_bc->{$bssid};
-	next unless defined $bc;
-	$bc = ( $bc ? 0 : 1 );
-	$i_bc{"$iid.$id"} = $bc;
+        my $bc = $ap_bc->{$bssid};
+        next unless defined $bc;
+        $bc = ( $bc ? 0 : 1 );
+        $i_bc{"$iid.$id"} = $bc;
     }
 
     return \%i_bc;
@@ -651,14 +673,14 @@ sub i_ssidmac {
     my %i_ssidmac;
 
     foreach my $oid ( keys %$essid_ssid ) {
-	my @parts = split( /\./, $oid );
+        my @parts = split( /\./, $oid );
 
-	# Give the SSID a numeric value based upon tail of BSSID
-	my $id    = $parts[-1];
-	my $iid   = join( ".", splice( @parts, 0, 7 ) );
-	my $bssid = join( ':', map { sprintf( "%02x", $_ ) } @parts );
+        # Give the SSID a numeric value based upon tail of BSSID
+        my $id    = $parts[-1];
+        my $iid   = join( ".", splice( @parts, 0, 7 ) );
+        my $bssid = join( ':', map { sprintf( "%02x", $_ ) } @parts );
 
-	$i_ssidmac{"$iid.$id"} = $bssid;
+        $i_ssidmac{"$iid.$id"} = $bssid;
     }
 
     return \%i_ssidmac;
@@ -668,49 +690,49 @@ sub i_ssidmac {
 # Wired switches currently (AOS 7.2.0.0) do, but it seems only for
 # dot1q ports or access ports that are 'untrusted' ?
 sub bp_index {
-	my $aruba   = shift;
-	my $partial = shift;
+    my $aruba   = shift;
+    my $partial = shift;
 
-	my $i_index    = $aruba->ifExtPortIfIndex($partial)    || {};
-	my $essid_ssid = $aruba->aruba_ap_bssid_ssid($partial) || {};
+    my $i_index    = $aruba->ifExtPortIfIndex($partial)    || {};
+    my $essid_ssid = $aruba->aruba_ap_bssid_ssid($partial) || {};
 
-	# Collect standard bp_index first
-	my $wired_bp_index = $aruba->SUPER::bp_index($partial) || {};
-	my %bp_index;
-	my %offset;
+    # Collect standard bp_index first
+    my $wired_bp_index = $aruba->SUPER::bp_index($partial) || {};
+    my %bp_index;
+    my %offset;
 
-	foreach my $iid ( keys %$wired_bp_index ) {
-		my $index = $wired_bp_index->{$iid};
-		my $delta = $iid - $index;
+    foreach my $iid ( keys %$wired_bp_index ) {
+        my $index = $wired_bp_index->{$iid};
+        my $delta = $iid - $index;
 
-		$offset{$delta}++;
-		$bp_index{$iid} = $index;
-	}
+        $offset{$delta}++;
+        $bp_index{$iid} = $index;
+    }
 
-	# If the offset between dot1dBasePortIfIndex and ifIndex is consistent
-	# add potentially missing mappings
-	if ( keys %offset == 1 ) {
-		foreach my $iid ( keys %$i_index ) {
-			my $index = $i_index->{$iid};
-			next unless defined $index;
+    # If the offset between dot1dBasePortIfIndex and ifIndex is consistent
+    # add potentially missing mappings
+    if ( keys %offset == 1 ) {
+        foreach my $iid ( keys %$i_index ) {
+            my $index = $i_index->{$iid};
+            next unless defined $index;
 
-			# Only augment bp_index, don't overwrite any existing mappings
-			my $iid = (keys %offset)[0] + $index;
-			next if exists $bp_index{$iid};
+            # Only augment bp_index, don't overwrite any existing mappings
+            my $iid = ( keys %offset )[0] + $index;
+            next if exists $bp_index{$iid};
 
-			$bp_index{$iid} = $index;
-		}
-	}
+            $bp_index{$iid} = $index;
+        }
+    }
 
-	# Get Attached APs as Interfaces
-	foreach my $oid ( keys %$essid_ssid ) {
-		my @parts = split( /\./, $oid );
-		my $iid = join( ".", splice( @parts, 0, 7 ) );
-		my $bssid = join( '.', @parts );
+    # Get Attached APs as Interfaces
+    foreach my $oid ( keys %$essid_ssid ) {
+        my @parts = split( /\./, $oid );
+        my $iid   = join( ".", splice( @parts, 0, 7 ) );
+        my $bssid = join( '.', @parts );
 
-		$bp_index{$bssid} = $iid;
-	}
-	return \%bp_index;
+        $bp_index{$bssid} = $iid;
+    }
+    return \%bp_index;
 }
 
 sub fw_port {
@@ -720,14 +742,14 @@ sub fw_port {
     my $fw_idx = $aruba->aruba_user_bssid($partial) || {};
 
     my $wired_fw_port = $aruba->SUPER::qb_fw_port($partial) || {};
-    my %fw_port = %$wired_fw_port;
+    my %fw_port       = %$wired_fw_port;
 
     foreach my $idx ( keys %$fw_idx ) {
-	my $port = $fw_idx->{$idx};
-	next unless $port;
-	my $iid = join( '.', map { hex($_) } split( ':', $port ) );
+        my $port = $fw_idx->{$idx};
+        next unless $port;
+        my $iid = join( '.', map { hex($_) } split( ':', $port ) );
 
-	$fw_port{$idx} = $iid;
+        $fw_port{$idx} = $iid;
     }
 
     return \%fw_port;
@@ -740,13 +762,13 @@ sub fw_mac {
     my $fw_idx = $aruba->aruba_user_bssid($partial) || {};
 
     my $wired_fw_mac = $aruba->SUPER::qb_fw_mac($partial) || {};
-    my %fw_mac = %$wired_fw_mac;
+    my %fw_mac       = %$wired_fw_mac;
 
     foreach my $idx ( keys %$fw_idx ) {
-	my @parts = split( /\./, $idx );
-	my $mac = join( ':', map { sprintf( "%02x", $_ ) } @parts[ 0 .. 5 ] );
+        my @parts = split( /\./, $idx );
+        my $mac = join( ':', map { sprintf( "%02x", $_ ) } @parts[ 0 .. 5 ] );
 
-	$fw_mac{$idx} = $mac;
+        $fw_mac{$idx} = $mac;
     }
     return \%fw_mac;
 }
@@ -758,13 +780,13 @@ sub qb_fw_vlan {
     my $vlans = $aruba->aruba_user_vlan($partial) || {};
 
     my $wired_fw_vlan = $aruba->SUPER::qb_fw_vlan($partial) || {};
-    my %fw_vlan = %$wired_fw_vlan;
+    my %fw_vlan       = %$wired_fw_vlan;
 
     foreach my $idx ( keys %$vlans ) {
-	my $vlan = $vlans->{$idx};
-	next unless $vlan;
+        my $vlan = $vlans->{$idx};
+        next unless $vlan;
 
-	$fw_vlan{$idx} = $vlan;
+        $fw_vlan{$idx} = $vlan;
     }
     return \%fw_vlan;
 }
@@ -775,8 +797,8 @@ sub cd11_mac {
 
     my $ret = {};
     foreach my $idx ( keys %$cd11_sigstrength ) {
-	my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
-	$ret->{$idx} = $mac;
+        my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
+        $ret->{$idx} = $mac;
     }
     return $ret;
 }
@@ -787,10 +809,10 @@ sub cd11_sigqual {
 
     my $ret = {};
     foreach my $idx ( keys %$cd11_sigqual ) {
-	my $value = $cd11_sigqual->{$idx};
-	$idx =~ s/(.\d+){6}$//;
+        my $value = $cd11_sigqual->{$idx};
+        $idx =~ s/(.\d+){6}$//;
 
-	$ret->{$idx} = $value;
+        $ret->{$idx} = $value;
     }
     return $ret;
 }
@@ -801,14 +823,14 @@ sub cd11_txrate {
 
     my $ret = {};
     foreach my $idx ( keys %$cd11_txrate ) {
-	my $value = $cd11_txrate->{$idx};
-	my @rates;
-	if ( $value =~ /(\d+)Mbps/ ) {
-	    push @rates, $1;
-	}
-	$idx =~ s/(.\d+){6}$//;
+        my $value = $cd11_txrate->{$idx};
+        my @rates;
+        if ( $value =~ /(\d+)Mbps/ ) {
+            push @rates, $1;
+        }
+        $idx =~ s/(.\d+){6}$//;
 
-	$ret->{$idx} = \@rates;
+        $ret->{$idx} = \@rates;
     }
     return $ret;
 }
@@ -819,10 +841,10 @@ sub cd11_rxbyte {
 
     my $ret = {};
     foreach my $idx ( keys %$cd11_rxbyte ) {
-	my $value = $cd11_rxbyte->{$idx};
-	$idx =~ s/(.\d+){6}$//;
+        my $value = $cd11_rxbyte->{$idx};
+        $idx =~ s/(.\d+){6}$//;
 
-	$ret->{$idx} = $value;
+        $ret->{$idx} = $value;
     }
     return $ret;
 }
@@ -833,10 +855,10 @@ sub cd11_txbyte {
 
     my $ret = {};
     foreach my $idx ( keys %$cd11_txbyte ) {
-	my $value = $cd11_txbyte->{$idx};
-	$idx =~ s/(.\d+){6}$//;
+        my $value = $cd11_txbyte->{$idx};
+        $idx =~ s/(.\d+){6}$//;
 
-	$ret->{$idx} = $value;
+        $ret->{$idx} = $value;
     }
     return $ret;
 }
@@ -847,10 +869,10 @@ sub cd11_rxpkt {
 
     my $ret = {};
     foreach my $idx ( keys %$cd11_rxpkt ) {
-	my $value = $cd11_rxpkt->{$idx};
-	$idx =~ s/(.\d+){6}$//;
+        my $value = $cd11_rxpkt->{$idx};
+        $idx =~ s/(.\d+){6}$//;
 
-	$ret->{$idx} = $value;
+        $ret->{$idx} = $value;
     }
     return $ret;
 }
@@ -861,10 +883,10 @@ sub cd11_txpkt {
 
     my $ret = {};
     foreach my $idx ( keys %$cd11_txpkt ) {
-	my $value = $cd11_txpkt->{$idx};
-	$idx =~ s/(.\d+){6}$//;
+        my $value = $cd11_txpkt->{$idx};
+        $idx =~ s/(.\d+){6}$//;
 
-	$ret->{$idx} = $value;
+        $ret->{$idx} = $value;
     }
     return $ret;
 }
@@ -883,7 +905,7 @@ sub e_index {
 
     # Cards
     foreach my $idx ( keys %$ap_cards ) {
-	$e_index{$idx} = $idx + 1;
+        $e_index{$idx} = $idx + 1;
     }
 
     # We're going to hack an index to capture APs
@@ -893,11 +915,11 @@ sub e_index {
        # Hopefully, this will be unique since the manufacturer should be
        # limited to Aruba.  We can't use the entire MAC since
        # we would exceed the integer size limit.
-	if ( $idx =~ /(\d+\.\d+\.\d+)$/ ) {
-	    my $index = int(
-		join( '', map { sprintf "%03d", $_ } split /\./, $1 ) );
-	    $e_index{$idx} = $index;
-	}
+        if ( $idx =~ /(\d+\.\d+\.\d+)$/ ) {
+            my $index = int(
+                join( '', map { sprintf "%03d", $_ } split /\./, $1 ) );
+            $e_index{$idx} = $index;
+        }
     }
     return \%e_index;
 }
@@ -909,17 +931,17 @@ sub e_class {
 
     my %e_class;
     foreach my $iid ( keys %$e_idx ) {
-	if ( $iid eq 0 ) {
-	    $e_class{$iid} = 'chassis';
-	}
-	elsif ( $iid =~ /\d+/ ) {
-	    $e_class{$iid} = 'module';
-	}
+        if ( $iid eq 0 ) {
+            $e_class{$iid} = 'chassis';
+        }
+        elsif ( $iid =~ /\d+/ ) {
+            $e_class{$iid} = 'module';
+        }
 
-	# This isn't a valid PhysicalClass, but we're hacking this anyway
-	else {
-	    $e_class{$iid} = 'ap';
-	}
+        # This isn't a valid PhysicalClass, but we're hacking this anyway
+        else {
+            $e_class{$iid} = 'ap';
+        }
     }
     return \%e_class;
 }
@@ -931,17 +953,17 @@ sub e_name {
 
     my %e_name;
     foreach my $iid ( keys %$e_idx ) {
-	if ( $iid eq 0 ) {
-	    $e_name{$iid} = 'WLAN Controller';
-	}
-	elsif ( $iid =~ /^\d+$/ ) {
-	    $e_name{$iid} = "Card $iid";
-	}
-	else {
+        if ( $iid eq 0 ) {
+            $e_name{$iid} = 'WLAN Controller';
+        }
+        elsif ( $iid =~ /^\d+$/ ) {
+            $e_name{$iid} = "Card $iid";
+        }
+        else {
 
-	    # APs
-	    $e_name{$iid} = 'AP';
-	}
+            # APs
+            $e_name{$iid} = 'AP';
+        }
     }
     return \%e_name;
 }
@@ -962,21 +984,21 @@ sub e_descr {
 
     #Cards
     foreach my $iid ( keys %$card_type ) {
-	my $card = $card_type->{$iid};
-	next unless defined $card;
-	my $assy = $card_assy->{$iid} || 'unknown';
+        my $card = $card_type->{$iid};
+        next unless defined $card;
+        my $assy = $card_assy->{$iid} || 'unknown';
 
-	$e_descr{$iid} = "$card Assembly: $assy";
+        $e_descr{$iid} = "$card Assembly: $assy";
     }
 
     # APs
     foreach my $iid ( keys %$ap_name ) {
-	my $name = $ap_name->{$iid};
-	next unless defined $name;
-	my $model = $ap_model->{$iid} || 'AP';
-	my $loc   = $ap_loc->{$iid}   || 'unknown';
+        my $name = $ap_name->{$iid};
+        next unless defined $name;
+        my $model = $ap_model->{$iid} || 'AP';
+        my $loc   = $ap_loc->{$iid}   || 'unknown';
 
-	$e_descr{$iid} = "$model: $name ($loc)";
+        $e_descr{$iid} = "$model: $name ($loc)";
     }
     return \%e_descr;
 }
@@ -994,18 +1016,18 @@ sub e_model {
 
     #Cards
     foreach my $iid ( keys %$card_model ) {
-	my $card = $card_model->{$iid};
-	next unless defined $card;
+        my $card = $card_model->{$iid};
+        next unless defined $card;
 
-	$e_model{$iid} = $card;
+        $e_model{$iid} = $card;
     }
 
     # APs
     foreach my $iid ( keys %$ap_model ) {
-	my $model = $ap_model->{$iid};
-	next unless defined $model;
+        my $model = $ap_model->{$iid};
+        next unless defined $model;
 
-	$e_model{$iid} = $model;
+        $e_model{$iid} = $model;
     }
     return \%e_model;
 }
@@ -1027,19 +1049,19 @@ sub e_hwver {
 
     # Cards
     foreach my $iid ( keys %$ap_hw ) {
-	my $hw = $ap_hw->{$iid};
-	next unless defined $hw;
-	my $fpga = $ap_fpga->{$iid} || 'unknown';
+        my $hw = $ap_hw->{$iid};
+        next unless defined $hw;
+        my $fpga = $ap_fpga->{$iid} || 'unknown';
 
-	$e_hwver{$iid} = "$hw $fpga";
+        $e_hwver{$iid} = "$hw $fpga";
     }
 
     # APs
     foreach my $idx ( keys %$ap_hw_ver ) {
-	my $hw_ver = $ap_hw_ver->{$idx};
-	next unless defined $hw_ver;
+        my $hw_ver = $ap_hw_ver->{$idx};
+        next unless defined $hw_ver;
 
-	$e_hwver{$idx} = "$hw_ver";
+        $e_hwver{$idx} = "$hw_ver";
     }
 
     return \%e_hwver;
@@ -1054,10 +1076,10 @@ sub e_swver {
 
     # APs
     foreach my $idx ( keys %$ap_sw_ver ) {
-	my $sw_ver = $ap_sw_ver->{$idx};
-	next unless defined $sw_ver;
+        my $sw_ver = $ap_sw_ver->{$idx};
+        next unless defined $sw_ver;
 
-	$e_swver{$idx} = "$sw_ver";
+        $e_swver{$idx} = "$sw_ver";
     }
 
     return \%e_swver;
@@ -1070,7 +1092,7 @@ sub e_vendor {
 
     my %e_vendor;
     foreach my $iid ( keys %$e_idx ) {
-	$e_vendor{$iid} = 'aruba';
+        $e_vendor{$iid} = 'aruba';
     }
     return \%e_vendor;
 }
@@ -1088,18 +1110,18 @@ sub e_serial {
 
     # Cards
     foreach my $iid ( keys %$card_serial ) {
-	my $serial = $card_serial->{$iid};
-	next unless defined $serial;
+        my $serial = $card_serial->{$iid};
+        next unless defined $serial;
 
-	$e_serial{$iid} = $serial;
+        $e_serial{$iid} = $serial;
     }
 
     # APs
     foreach my $iid ( keys %$ap_serial ) {
-	my $serial = $ap_serial->{$iid};
-	next unless defined $serial;
+        my $serial = $ap_serial->{$iid};
+        next unless defined $serial;
 
-	$e_serial{$iid} = $serial;
+        $e_serial{$iid} = $serial;
     }
     return \%e_serial;
 }
@@ -1114,18 +1136,18 @@ sub e_pos {
     # $pos is for AP's, set it high enough that cards come first
     my $pos = 100;
     foreach my $iid ( sort keys %$e_idx ) {
-	if ( $iid eq 0 ) {
-	    $e_pos{$iid} = -1;
-	    next;
-	}
-	elsif ( $iid =~ /^\d+$/ ) {
-	    $e_pos{$iid} = $iid;
-	    next;
-	}
-	else {
-	    $pos++;
-	    $e_pos{$iid} = $pos;
-	}
+        if ( $iid eq 0 ) {
+            $e_pos{$iid} = -1;
+            next;
+        }
+        elsif ( $iid =~ /^\d+$/ ) {
+            $e_pos{$iid} = $iid;
+            next;
+        }
+        else {
+            $pos++;
+            $e_pos{$iid} = $pos;
+        }
     }
     return \%e_pos;
 }
@@ -1137,13 +1159,13 @@ sub e_parent {
 
     my %e_parent;
     foreach my $iid ( sort keys %$e_idx ) {
-	if ( $iid eq 0 ) {
-	    $e_parent{$iid} = 0;
-	    next;
-	}
-	else {
-	    $e_parent{$iid} = 1;
-	}
+        if ( $iid eq 0 ) {
+            $e_parent{$iid} = 0;
+            next;
+        }
+        else {
+            $e_parent{$iid} = 1;
+        }
     }
     return \%e_parent;
 }
@@ -1161,20 +1183,20 @@ sub at_paddr {
     my $aruba    = shift;
     my $user_mac = $aruba->aruba_user_bssid();
 
-    my $ap_ip      = $aruba->aruba_ap_ip();
+    my $ap_ip = $aruba->aruba_ap_ip();
 
     my %at_paddr;
     foreach my $idx ( keys %$user_mac ) {
-	$idx =~ s/(.\d+){4}$//;
-	my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
-	next unless $mac;
-	$at_paddr{$idx} = $mac;
+        $idx =~ s/(.\d+){4}$//;
+        my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
+        next unless $mac;
+        $at_paddr{$idx} = $mac;
     }
 
     foreach my $idx ( keys %$ap_ip ) {
         next if ( $ap_ip->{$idx} eq '0.0.0.0' );
-	my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
-	$at_paddr{$idx} = $mac;
+        my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
+        $at_paddr{$idx} = $mac;
     }
     return \%at_paddr;
 }
@@ -1183,21 +1205,21 @@ sub at_netaddr {
     my $aruba    = shift;
     my $user_mac = $aruba->aruba_user_bssid();
 
-    my $ap_ip      = $aruba->aruba_ap_ip();
+    my $ap_ip = $aruba->aruba_ap_ip();
 
     my %at_netaddr;
 
     foreach my $idx ( keys %$ap_ip ) {
-	next if ( $ap_ip->{$idx} eq '0.0.0.0' );
-	$at_netaddr{$idx} = $ap_ip->{$idx};
+        next if ( $ap_ip->{$idx} eq '0.0.0.0' );
+        $at_netaddr{$idx} = $ap_ip->{$idx};
     }
     foreach my $idx ( keys %$user_mac ) {
-	my @parts = split( /\./, $idx );
-	my $iid = join( ".", splice( @parts, 0, 6 ) );
-	my $ip = join( ".", @parts );
-	next unless ( $ip =~ /^(\d+\.){3}(\d+)$/ );
-	next if ( $idx eq '0.0.0.0' );
-	$at_netaddr{$iid} = $ip;
+        my @parts = split( /\./, $idx );
+        my $iid   = join( ".", splice( @parts, 0, 6 ) );
+        my $ip    = join( ".", @parts );
+        next unless ( $ip =~ /^(\d+\.){3}(\d+)$/ );
+        next if ( $idx eq '0.0.0.0' );
+        $at_netaddr{$iid} = $ip;
     }
     return \%at_netaddr;
 }
@@ -1237,7 +1259,7 @@ sub peth_port_ifindex {
 sub peth_port_admin {
     my $aruba = shift;
 
-    my $p_index      = $aruba->peth_port_ifindex()     || {};
+    my $p_index      = $aruba->peth_port_ifindex()      || {};
     my $admin_states = $aruba->wlsxPsePortAdminStatus() || {};
 
     my $peth_port_admin = {};
@@ -1333,11 +1355,11 @@ sub peth_power_status {
 
     my $watts = $aruba->wlsxPseSlotPowerAvailable($partial) || {};
 
-	my $offset = (exists $watts->{0}) ? 1 : 0;
+    my $offset = ( exists $watts->{0} ) ? 1 : 0;
 
     my $peth_power_status = {};
     foreach my $i ( keys %$watts ) {
-        $peth_power_status->{$i + $offset} = 'on';
+        $peth_power_status->{ $i + $offset } = 'on';
     }
     return $peth_power_status;
 }
@@ -1348,31 +1370,31 @@ sub peth_power_watts {
 
     my $watts_total = $aruba->wlsxPseSlotPowerAvailable($partial) || {};
 
-    my $offset = (exists $watts_total->{0}) ? 1 : 0;
+    my $offset = ( exists $watts_total->{0} ) ? 1 : 0;
 
     my $peth_power_watts = {};
     foreach my $i ( keys %$watts_total ) {
         my $total = $watts_total->{$i};
         next unless $total;
 
-        $peth_power_watts->{$i + $offset} = $total;
+        $peth_power_watts->{ $i + $offset } = $total;
     }
     return $peth_power_watts;
 }
 
 sub peth_power_consumption {
-    my $aruba   = shift;
+    my $aruba = shift;
 
     my $watts = $aruba->wlsxPseSlotPowerConsumption() || {};
 
-    my $offset = (exists $watts->{0}) ? 1 : 0;
+    my $offset = ( exists $watts->{0} ) ? 1 : 0;
 
     my $peth_power_consumed = {};
     foreach my $i ( keys %$watts ) {
         my $total = $watts->{$i};
         next unless $total;
 
-        $peth_power_consumed->{$i + $offset} = $total;
+        $peth_power_consumed->{ $i + $offset } = $total;
     }
     return $peth_power_consumed;
 }

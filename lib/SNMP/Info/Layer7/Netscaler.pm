@@ -37,14 +37,11 @@ use SNMP::Info::Layer7;
 @SNMP::Info::Layer7::Netscaler::ISA       = qw/SNMP::Info::Layer7 Exporter/;
 @SNMP::Info::Layer7::Netscaler::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer7::MIBS,
-    'NS-ROOT-MIB' => 'sysBuildVersion',
-);
+%MIBS = ( %SNMP::Info::Layer7::MIBS, 'NS-ROOT-MIB' => 'sysBuildVersion', );
 
 %GLOBALS = (
     %SNMP::Info::Layer7::GLOBALS,
@@ -56,14 +53,16 @@ $VERSION = '3.974000';
 
 %FUNCS = (
     %SNMP::Info::Layer7::FUNCS,
+
     # IP Address Table - NS-ROOT-MIB::nsIpAddrTable
-    'ns_ip_index'    => 'ipAddr',
-    'ns_ip_netmask'  => 'ipNetmask',
+    'ns_ip_index'   => 'ipAddr',
+    'ns_ip_netmask' => 'ipNetmask',
+
     # TODO VLAN - NS-ROOT-MIB::vlanTable
-    'ns_vid'      =>'vlanId',
+    'ns_vid'      => 'vlanId',
     'ns_vlan_mem' => 'vlanMemberInterfaces',
     'ns_vtag_int' => 'vlanTaggedInterfaces',
-    );
+);
 
 %MUNGE = ( %SNMP::Info::Layer7::MUNGE, );
 
@@ -76,13 +75,13 @@ sub os {
 }
 
 sub serial {
-    my $ns    = shift;
+    my $ns = shift;
     return $ns->sys_hw_sn() || '';
 }
 
 sub model {
-    my $ns    = shift;
-    my $desc  = $ns->sys_hw_desc() || '';
+    my $ns   = shift;
+    my $desc = $ns->sys_hw_desc() || '';
 
     $desc =~ s/^.+\bNS//i;
 
@@ -90,23 +89,23 @@ sub model {
 }
 
 sub os_ver {
-    my $ns    = shift;
-    my $ver  = $ns->build_ver() || '';
+    my $ns  = shift;
+    my $ver = $ns->build_ver() || '';
 
-    if ($ver =~ /^.+\bNS(\d+\.\d+)/) {
+    if ( $ver =~ /^.+\bNS(\d+\.\d+)/ ) {
         $ver = $1;
     }
     return $ver;
 }
 
 sub ip_index {
-    my $ns    = shift;
+    my $ns = shift;
 
     return $ns->ns_ip_index();
 }
 
 sub ip_netmask {
-    my $ns    = shift;
+    my $ns = shift;
 
     return $ns->ns_ip_netmask();
 }

@@ -1,4 +1,7 @@
-# SNMP::Info::Layer3::PaloAlto
+# SNMP::Info::Layer3::PaloAlto - Palo Alto防火墙设备SNMP接口模块
+#
+# 本模块提供对Palo Alto防火墙设备的SNMP信息获取功能
+# 支持PA系列下一代防火墙和网络安全设备的网络管理
 #
 # Copyright (c) 2014-2016 Max Kosmach
 # All rights reserved.
@@ -32,64 +35,89 @@ package SNMP::Info::Layer3::PaloAlto;
 use strict;
 use warnings;
 use Exporter;
+
+# 导入基础三层功能模块
 use SNMP::Info::Layer3;
 
+# 定义继承关系，继承基础三层功能和导出器
 @SNMP::Info::Layer3::PaloAlto::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::PaloAlto::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并二层、三层和Palo Alto专用MIB
 %MIBS = (
-    %SNMP::Info::Layer2::MIBS,
-    %SNMP::Info::Layer3::MIBS,
-    'PAN-COMMON-MIB'   => 'panSysSwVersion',
-    'PAN-PRODUCTS-MIB' => 'panProductsMibsModule',
+    %SNMP::Info::Layer2::MIBS,                        # 基础二层MIB
+    %SNMP::Info::Layer3::MIBS,                        # 基础三层MIB
+    'PAN-COMMON-MIB'   => 'panSysSwVersion',          # Palo Alto通用MIB
+    'PAN-PRODUCTS-MIB' => 'panProductsMibsModule',    # Palo Alto产品MIB
 );
 
+# 定义全局变量映射，合并二层、三层和Palo Alto专用变量
 %GLOBALS = (
-    %SNMP::Info::Layer2::GLOBALS,
-    %SNMP::Info::Layer3::GLOBALS,
-    'mac'        => 'ifPhysAddress.1',
-    # Oids from PAN-COMMON-MIB.
-    'os_ver'     => 'panSysSwVersion',
-    'serial1'    => 'panSysSerialNumber',
-    'pa_model'   => 'panChassisType',
+    %SNMP::Info::Layer2::GLOBALS,                     # 基础二层全局变量
+    %SNMP::Info::Layer3::GLOBALS,                     # 基础三层全局变量
+    'mac' => 'ifPhysAddress.1',                       # 接口1的物理地址作为设备MAC
+
+    # 来自PAN-COMMON-MIB的OID
+    'os_ver'   => 'panSysSwVersion',                  # Palo Alto软件版本
+    'serial1'  => 'panSysSerialNumber',               # 设备序列号
+    'pa_model' => 'panChassisType',                   # Palo Alto机箱类型
 );
 
+# 定义函数映射，合并二层和三层函数
 %FUNCS = (
-    %SNMP::Info::Layer2::FUNCS,
-    %SNMP::Info::Layer3::FUNCS,
+    %SNMP::Info::Layer2::FUNCS,                       # 基础二层函数
+    %SNMP::Info::Layer3::FUNCS,                       # 基础三层函数
 );
 
+# 定义数据转换函数映射，合并二层和三层转换函数
 %MUNGE = (
-    %SNMP::Info::Layer2::MUNGE,
-    %SNMP::Info::Layer3::MUNGE,
+    %SNMP::Info::Layer2::MUNGE,                       # 基础二层数据转换
+    %SNMP::Info::Layer3::MUNGE,                       # 基础三层数据转换
 );
 
+# 获取Palo Alto设备的厂商信息
+# 返回固定的Palo Alto Networks厂商标识
 sub vendor {
     return 'palo alto networks';
 }
 
+# 获取Palo Alto设备的型号信息
+# 从机箱类型中提取并清理型号名称
 sub model {
     my $pa = shift;
+
+    # 获取机箱类型信息
+    # pa_model: Palo Alto机箱类型标识
     my $model = $pa->pa_model;
+
+    # 清理型号名称，移除PAN前缀
+    # 例如：panPA-500 -> PA-500
     $model =~ s/^pan//;
+
+    # 返回清理后的型号名称
     return $model;
 }
 
+# 获取Palo Alto设备的操作系统信息
+# 返回固定的PAN-OS操作系统标识
 sub os {
     return 'PAN-OS';
 }
 
+# 获取设备支持的网络层信息
+# 返回Palo Alto设备支持的网络层标识
+# 01001100表示支持L1(物理层)、L3(网络层)、L4(传输层)、L7(应用层)
 sub layers {
     return '01001100';
 }
 
-# TODO:
-# support fan and temp sensors from ENTITY-SENSOR-MIB
-# test with other Palo Alto devices
+# 待办事项：
+# 支持来自ENTITY-SENSOR-MIB的风扇和温度传感器
+# 测试其他Palo Alto设备
 
 1;
 __END__

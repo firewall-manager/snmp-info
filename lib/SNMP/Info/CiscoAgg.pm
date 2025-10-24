@@ -29,6 +29,9 @@
 
 package SNMP::Info::CiscoAgg;
 
+# Cisco聚合链路模块 - 提供对Cisco设备聚合链路的SNMP接口
+# 用于获取Cisco设备的链路聚合、LAG、PAGP等信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -36,40 +39,40 @@ use SNMP::Info::IEEE802dot3ad;
 use SNMP::Info::Aggregate 'agg_ports_ifstack';
 
 @SNMP::Info::CiscoAgg::ISA = qw/
-  SNMP::Info::IEEE802dot3ad
-  Exporter
-/;
+    SNMP::Info::IEEE802dot3ad
+    Exporter
+    /;
 
 @SNMP::Info::CiscoAgg::EXPORT_OK = qw/
-  agg_ports
-  agg_ports_cisco
-  agg_ports_lag
-  agg_ports_pagp
-/;
+    agg_ports
+    agg_ports_cisco
+    agg_ports_lag
+    agg_ports_pagp
+    /;
 
-our ($DEBUG, $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $DEBUG, $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
 %MIBS = (
-  %SNMP::Info::IEEE802dot3ad::MIBS,
-  'CISCO-PAGP-MIB'         => 'pagpGroupIfIndex',
-  'CISCO-LAG-MIB'          => 'clagAggPortListPorts',
-  'CISCO-IF-EXTENSION-MIB' => 'cieIfLastInTime',
+    %SNMP::Info::IEEE802dot3ad::MIBS,
+    'CISCO-PAGP-MIB'         => 'pagpGroupIfIndex',
+    'CISCO-LAG-MIB'          => 'clagAggPortListPorts',
+    'CISCO-IF-EXTENSION-MIB' => 'cieIfLastInTime',
 );
 
 %GLOBALS = ();
 
 %FUNCS = (
-  %SNMP::Info::IEEE802dot3ad::FUNCS,
-  'lag_ports'         => 'clagAggPortListPorts',
-  'lag_members'       => 'clagAggPortListInterfaceIndexList',
+    %SNMP::Info::IEEE802dot3ad::FUNCS,
+    'lag_ports'   => 'clagAggPortListPorts',
+    'lag_members' => 'clagAggPortListInterfaceIndexList',
 );
 
 %MUNGE = (
-  %SNMP::Info::IEEE802dot3ad::MUNGE,
-  'lag_ports'     => \&SNMP::Info::munge_port_list,
-  'lag_members'   => \&munge_port_ifindex,
+    %SNMP::Info::IEEE802dot3ad::MUNGE,
+    'lag_ports'   => \&SNMP::Info::munge_port_list,
+    'lag_members' => \&munge_port_ifindex,
 );
 
 sub munge_port_ifindex {
@@ -77,62 +80,67 @@ sub munge_port_ifindex {
     return unless defined $plist;
     return unless length $plist;
 
-    my $list = [ map {sprintf "%d", hex($_)} unpack( "(A8)*", join( '' ,  map { sprintf "%02x", $_} unpack( "(C4)*", $plist ) ))  ];
+    my $list = [
+        map { sprintf "%d", hex($_) } unpack(
+            "(A8)*",
+            join( '', map { sprintf "%02x", $_ } unpack( "(C4)*", $plist ) )
+        )
+    ];
 
     return $list;
 }
 
 sub agg_ports_cisco {
-  my $dev = shift;
-  my $group = $dev->lag_members;
+    my $dev   = shift;
+    my $group = $dev->lag_members;
 
-  my $mapping = {};
-  for my $master (keys %$group) {
-    my $slaves = $group->{$master};
-    for my $slave (@$slaves) {
-      $mapping->{$slave} = $master;
+    my $mapping = {};
+    for my $master ( keys %$group ) {
+        my $slaves = $group->{$master};
+        for my $slave (@$slaves) {
+            $mapping->{$slave} = $master;
+        }
     }
-  }
 
-  return $mapping;
+    return $mapping;
 }
 
 sub agg_ports_pagp {
-  my $dev = shift;
+    my $dev = shift;
 
-  # Note that this mapping will miss any interfaces that are down during
-  # polling. If one of the members is up, we could use
-  # pagpAdminGroupCapability to figure things out, but if they're all
-  # down, we're hosed. Since we could be hosed anyway, we skip the fancy
-  # stuff.
-  my $mapping = {};
-  my $group = $dev->pagpGroupIfIndex;
-  for my $slave (keys %$group) {
-    my $master = $group->{$slave};
-    next if($master == 0 || $slave == $master);
+    # Note that this mapping will miss any interfaces that are down during
+    # polling. If one of the members is up, we could use
+    # pagpAdminGroupCapability to figure things out, but if they're all
+    # down, we're hosed. Since we could be hosed anyway, we skip the fancy
+    # stuff.
+    my $mapping = {};
+    my $group   = $dev->pagpGroupIfIndex;
+    for my $slave ( keys %$group ) {
+        my $master = $group->{$slave};
+        next if ( $master == 0 || $slave == $master );
 
-    $mapping->{$slave} = $master;
-  }
+        $mapping->{$slave} = $master;
+    }
 
-  return $mapping;
+    return $mapping;
 }
 
 sub agg_ports_lag {
-  my $dev = shift;
+    my $dev = shift;
 
-  # same note as for agg_ports_pagp, it will miss mappings if interfaces
-  # are down or lacp is not synced.
+    # same note as for agg_ports_pagp, it will miss mappings if interfaces
+    # are down or lacp is not synced.
 
-  my $mapping = {};
-  my $group = $dev->dot3adAggPortSelectedAggID;
-  for my $slave (keys %$group) {
-    my $master = $group->{$slave};
-    next if($master == 0 || $slave == $master);
+    my $mapping = {};
+    my $group   = $dev->dot3adAggPortSelectedAggID;
+    for my $slave ( keys %$group ) {
+        my $master = $group->{$slave};
+        next if ( $master == 0 || $slave == $master );
 
-    $mapping->{$slave} = $master;
-  }
+        $mapping->{$slave} = $master;
+    }
 
-  return $mapping;
+    return $mapping;
 }
 
 # version of SNMP::Info::Aggregate which uses propVirtual
@@ -140,46 +148,47 @@ sub agg_ports_lag {
 # but we need to filter out the VLANs and stuff so check against
 # CISCO-PAGP-MIB::pagpEthcOperationMode
 sub agg_ports_propvirtual {
-  my $dev = shift;
-  my $partial = shift;
+    my $dev     = shift;
+    my $partial = shift;
 
-  my $ifStack = $dev->ifStackStatus();
-  my $pagpOperMode = $dev->pagpEthcOperationMode() || {};
-  # TODO: if we want to do partial, we need to use inverse status
-  my $ifType = $dev->ifType();
+    my $ifStack      = $dev->ifStackStatus();
+    my $pagpOperMode = $dev->pagpEthcOperationMode() || {};
 
-  my $ret = {};
+    # TODO: if we want to do partial, we need to use inverse status
+    my $ifType = $dev->ifType();
 
-  foreach my $idx ( keys %$ifStack ) {
-      my ( $higher, $lower ) = split /\./, $idx;
-      next if ( $higher == 0 or $lower == 0 );
-      next unless exists $ifType->{ $higher } and defined $ifType->{ $higher };
+    my $ret = {};
 
-      if ( $ifType->{ $higher } eq 'propVirtual' ) {
+    foreach my $idx ( keys %$ifStack ) {
+        my ( $higher, $lower ) = split /\./, $idx;
+        next if ( $higher == 0 or $lower == 0 );
+        next unless exists $ifType->{$higher} and defined $ifType->{$higher};
 
-          # lower needs also to be configured in pagpEthcOperationMode
-          next unless exists $pagpOperMode->{$lower}
-            and defined $pagpOperMode->{$lower}
-            and $pagpOperMode->{$lower} =~ m/^(?:manual|pagpOn)$/;
+        if ( $ifType->{$higher} eq 'propVirtual' ) {
 
-          $ret->{ $lower } = $higher;
-      }
-  }
+            # lower needs also to be configured in pagpEthcOperationMode
+            next
+                unless exists $pagpOperMode->{$lower}
+                and defined $pagpOperMode->{$lower}
+                and $pagpOperMode->{$lower} =~ m/^(?:manual|pagpOn)$/;
 
-  return $ret;
+            $ret->{$lower} = $higher;
+        }
+    }
+
+    return $ret;
 }
-
 
 # combine PAgP, LAG & Cisco proprietary data
 sub agg_ports {
-  my $ret = {
-      %{agg_ports_propvirtual(@_)},
-      %{agg_ports_ifstack(@_)},
-      %{agg_ports_pagp(@_)},
-      %{agg_ports_lag(@_)},
-      %{agg_ports_cisco(@_)},
-  };
-  return $ret;
+    my $ret = {
+        %{ agg_ports_propvirtual(@_) },
+        %{ agg_ports_ifstack(@_) },
+        %{ agg_ports_pagp(@_) },
+        %{ agg_ports_lag(@_) },
+        %{ agg_ports_cisco(@_) },
+    };
+    return $ret;
 }
 
 1;

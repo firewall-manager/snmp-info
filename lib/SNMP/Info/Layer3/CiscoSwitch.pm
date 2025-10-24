@@ -1,4 +1,7 @@
-# SNMP::Info::Layer3::CiscoSwitch
+# SNMP::Info::Layer3::CiscoSwitch - Cisco交换机SNMP接口模块
+#
+# 本模块提供对Cisco交换机的SNMP信息获取功能
+# 支持Catalyst系列交换机的网络管理和监控
 #
 # Copyright (c) 2014 Eric Miller
 # All rights reserved.
@@ -32,12 +35,14 @@ package SNMP::Info::Layer3::CiscoSwitch;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::CiscoAgg;
-use SNMP::Info::CiscoPortSecurity;
-use SNMP::Info::Layer3::Cisco;
-use SNMP::Info::PortAccessEntity;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+# 导入Cisco交换机相关的功能模块
+use SNMP::Info::CiscoAgg;             # Cisco聚合功能
+use SNMP::Info::CiscoPortSecurity;    # Cisco端口安全功能
+use SNMP::Info::Layer3::Cisco;        # 基础Cisco三层功能
+use SNMP::Info::PortAccessEntity;     # 端口访问实体功能
+
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 @SNMP::Info::Layer3::CiscoSwitch::ISA = qw/
     SNMP::Info::CiscoAgg
@@ -45,17 +50,15 @@ our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
     SNMP::Info::Layer3::Cisco
     SNMP::Info::PortAccessEntity
     Exporter
-/;
+    /;
 
 @SNMP::Info::Layer3::CiscoSwitch::EXPORT_OK = qw//;
 
 $VERSION = '3.974000';
 
 %MIBS = (
-    %SNMP::Info::Layer3::Cisco::MIBS,
-    %SNMP::Info::CiscoPortSecurity::MIBS,
-    %SNMP::Info::CiscoAgg::MIBS,
-    %SNMP::Info::PortAccessEntity::MIBS,
+    %SNMP::Info::Layer3::Cisco::MIBS, %SNMP::Info::CiscoPortSecurity::MIBS,
+    %SNMP::Info::CiscoAgg::MIBS,      %SNMP::Info::PortAccessEntity::MIBS,
 );
 
 %GLOBALS = (

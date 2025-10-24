@@ -35,12 +35,12 @@ use Exporter;
 use SNMP::Info::Layer3;
 
 @SNMP::Info::Layer3::OneAccess::ISA = qw/
-  SNMP::Info::Layer3
-  Exporter
-/;
+    SNMP::Info::Layer3
+    Exporter
+    /;
 @SNMP::Info::Layer3::OneAccess::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -52,18 +52,15 @@ $VERSION = '3.974000';
 
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
+
     # model can be based on oacOneOsDevices, but the mib isn't up to date,
     # so use the first product name instead
     'oa_model' => 'oacExpIMSysHwcProductName.0',
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
 # notes:
 # duplex: oneos v5 has dot3StatsDuplexStatus but it always seems to
@@ -79,36 +76,36 @@ sub vendor {
 }
 
 sub model {
-  my $oneos = shift;
+    my $oneos = shift;
 
-  # prefer oneaccess mib, but can fall back to entity mib
+    # prefer oneaccess mib, but can fall back to entity mib
 
-  return $oneos->oa_model()
-    || $oneos->e_model();
+    return $oneos->oa_model()
+        || $oneos->e_model();
 }
 
 sub os {
-  return 'oneos';
+    return 'oneos';
 }
 
 sub os_ver {
-  my $oneos = shift;
-  my $descr = $oneos->description();
+    my $oneos = shift;
+    my $descr = $oneos->description();
 
-  # there is no easy way to get the os version, and the syntax also
-  # changed between major versions. for now we'll use everything after
-  # the last dash as version string
-  # SNMPv2-MIB::sysDescr.0 = STRING: OneOS-pCPE-ARM_pi1-6.1.rc1patch06
-  # SNMPv2-MIB::sysDescr.0 = STRING: OneOS-pCPE-ARM_pi1-6.1.3
-  # SNMPv2-MIB::sysDescr.0 = STRING: ONEOS16-ADVIP_11N-V5.2R1C12
-  # and this one comes from the snmp::info test modules: ONEOS5-VOIP_H323-V4.3R4E18
+# there is no easy way to get the os version, and the syntax also
+# changed between major versions. for now we'll use everything after
+# the last dash as version string
+# SNMPv2-MIB::sysDescr.0 = STRING: OneOS-pCPE-ARM_pi1-6.1.rc1patch06
+# SNMPv2-MIB::sysDescr.0 = STRING: OneOS-pCPE-ARM_pi1-6.1.3
+# SNMPv2-MIB::sysDescr.0 = STRING: ONEOS16-ADVIP_11N-V5.2R1C12
+# and this one comes from the snmp::info test modules: ONEOS5-VOIP_H323-V4.3R4E18
 
-  if (defined $descr) {
-    if ( $descr =~ /^.*-(.*$)/ ) {
-      return $1;
+    if ( defined $descr ) {
+        if ( $descr =~ /^.*-(.*$)/ ) {
+            return $1;
+        }
     }
-  }
-  return;
+    return;
 }
 
 1;

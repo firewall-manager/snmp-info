@@ -31,6 +31,9 @@
 
 package SNMP::Info::Entity;
 
+# 实体管理模块 - 提供对ENTITY-MIB的SNMP接口
+# 用于获取网络设备的物理实体信息，如模块、端口、机箱等
+
 use strict;
 use warnings;
 use Exporter;
@@ -39,49 +42,56 @@ use SNMP::Info;
 @SNMP::Info::Entity::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::Entity::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# MIB文件定义 - 使用ENTITY-MIB获取物理实体序列号
 %MIBS = ( 'ENTITY-MIB' => 'entPhysicalSerialNum' );
 
+# 全局变量映射 - 实体模块没有全局变量
 %GLOBALS = ();
 
+# 函数映射表 - 定义实体表方法到SNMP MIB对象的映射
 %FUNCS = (
-    'e_alias'  => 'entPhysicalAlias',
-    'e_class'  => 'entPhysicalClass',
-    'e_descr'  => 'entPhysicalDescr',
-    'e_fwver'  => 'entPhysicalFirmwareRev',
-    'e_fru'    => 'entPhysicalIsFRU',
-    'e_hwver'  => 'entPhysicalHardwareRev',
-    'e_id'     => 'entPhysicalAssetID',
-    'e_map'    => 'entAliasMappingIdentifier',
-    'e_model'  => 'entPhysicalModelName',
-    'e_name'   => 'entPhysicalName',
-    'e_parent' => 'entPhysicalContainedIn',
-    'e_pos'    => 'entPhysicalParentRelPos',
-    'e_serial' => 'entPhysicalSerialNum',
-    'e_swver'  => 'entPhysicalSoftwareRev',
-    'e_type'   => 'entPhysicalVendorType',
-    'e_vendor' => 'entPhysicalMfgName',
+    'e_alias'  => 'entPhysicalAlias',             # 实体别名
+    'e_class'  => 'entPhysicalClass',             # 实体类别
+    'e_descr'  => 'entPhysicalDescr',             # 实体描述
+    'e_fwver'  => 'entPhysicalFirmwareRev',       # 固件版本
+    'e_fru'    => 'entPhysicalIsFRU',             # 是否为现场可更换单元
+    'e_hwver'  => 'entPhysicalHardwareRev',       # 硬件版本
+    'e_id'     => 'entPhysicalAssetID',           # 资产ID
+    'e_map'    => 'entAliasMappingIdentifier',    # 别名映射标识符
+    'e_model'  => 'entPhysicalModelName',         # 实体型号
+    'e_name'   => 'entPhysicalName',              # 实体名称
+    'e_parent' => 'entPhysicalContainedIn',       # 父实体
+    'e_pos'    => 'entPhysicalParentRelPos',      # 相对位置
+    'e_serial' => 'entPhysicalSerialNum',         # 序列号
+    'e_swver'  => 'entPhysicalSoftwareRev',       # 软件版本
+    'e_type'   => 'entPhysicalVendorType',        # 厂商类型
+    'e_vendor' => 'entPhysicalMfgName',           # 制造商名称
 );
 
+# 数据格式化映射 - 实体类型OID转换为对象名称
 %MUNGE = ( 'e_type' => \&SNMP::Info::munge_e_type, );
 
-# entPhysicalIndex is not-accessible.  Create to facilitate emulation methods
-# in other classes
+# entPhysicalIndex不可访问，创建此方法以方便其他类中的模拟方法
 
 sub e_index {
+
+    # 实体索引方法 - 返回实体表的索引映射
+    # 由于entPhysicalIndex不可直接访问，通过entPhysicalDescr来获取索引
     my $entity  = shift;
     my $partial = shift;
 
-    # Force use of MIB leaf to avoid inheritance issues in pseudo classes
+    # 强制使用MIB叶子节点以避免伪类中的继承问题
     my $e_descr = $entity->entPhysicalDescr($partial);
 
     return unless ($e_descr);
 
     my %e_index;
 
+    # 遍历描述信息，创建索引映射
     foreach my $iid ( keys %$e_descr ) {
         $e_index{$iid} = $iid;
     }
@@ -89,19 +99,24 @@ sub e_index {
 }
 
 sub e_port {
+
+    # 实体端口映射方法 - 将实体表条目映射到接口表
+    # 使用e_map()方法建立实体到接口的映射关系
     my $entity  = shift;
     my $partial = shift;
 
+    # 获取实体别名映射标识符
     my $e_map = $entity->e_map($partial);
 
     my %e_port;
 
+    # 遍历映射表，建立实体ID到接口ID的映射
     foreach my $e_id ( keys %$e_map ) {
         my $id = $e_id;
-        $id =~ s/\.0$//;
+        $id =~ s/\.0$//;    # 移除末尾的.0
 
         my $iid = $e_map->{$e_id};
-        $iid =~ s/.*\.//;
+        $iid =~ s/.*\.//;    # 提取接口ID
 
         $e_port{$id} = $iid;
     }
@@ -110,23 +125,30 @@ sub e_port {
 }
 
 sub entity_derived_serial {
-    my $entity  = shift;
 
+    # 实体派生序列号方法 - 从ENTITY-MIB中尝试确定设备序列号
+    # 只考虑没有父实体的条目，或者类型为"chassis"的条目
+    my $entity = shift;
+
+    # 获取父实体和实体类别信息
     my $e_parent = $entity->e_parent() || {};
-    my $e_class  = $entity->e_class() || {};
+    my $e_class  = $entity->e_class()  || {};
 
-    # Sort keys to return a consistent result between runs
+    # 排序键以确保运行间结果一致
     foreach my $iid ( sort keys %$e_parent ) {
         my $parent = $e_parent->{$iid};
-        my $class = $e_class->{$iid} || '';
-        # Only consider serial numbers for entries without a parent, or
-        # if they are of type "chassis"
-        if ( $parent eq '0' or $class eq 'chassis') {
+        my $class  = $e_class->{$iid} || '';
+
+        # 只考虑没有父实体的条目，或者类型为"chassis"的条目的序列号
+        if ( $parent eq '0' or $class eq 'chassis' ) {
+
+            # 首先尝试从entPhysicalSerialNum获取序列号
             my $serial = $entity->e_serial($iid);
             if ( $serial && $serial->{$iid} ) {
                 return $serial->{$iid};
             }
             else {
+                # 如果序列号字段为空，尝试从描述中提取
                 my $descr = $entity->e_descr($iid);
                 if ( $descr and $descr->{$iid} =~ /serial#?:\s*([a-z0-9]+)/i )
                 {
@@ -139,18 +161,24 @@ sub entity_derived_serial {
 }
 
 sub entity_derived_os_ver {
-    my $entity  = shift;
 
+    # 实体派生操作系统版本方法 - 从ENTITY-MIB中尝试确定设备OS版本
+    # 只考虑没有父实体的条目，或者类型为"chassis"的条目
+    my $entity = shift;
+
+    # 获取父实体和实体类别信息
     my $e_parent = $entity->e_parent() || {};
-    my $e_class  = $entity->e_class() || {};
+    my $e_class  = $entity->e_class()  || {};
 
-    # Sort keys to return a consistent result between runs
+    # 排序键以确保运行间结果一致
     foreach my $iid ( sort keys %$e_parent ) {
         my $parent = $e_parent->{$iid};
-        my $class = $e_class->{$iid} || '';
-        # Only consider serial numbers for entries without a parent, or
-        # if they are of type "chassis"
-        if ( $parent eq '0' or $class eq 'chassis') {
+        my $class  = $e_class->{$iid} || '';
+
+        # 只考虑没有父实体的条目，或者类型为"chassis"的条目的软件版本
+        if ( $parent eq '0' or $class eq 'chassis' ) {
+
+            # 从entPhysicalSoftwareRev获取软件版本
             my $os_ver = $entity->e_swver($iid);
             if ( $os_ver && $os_ver->{$iid} ) {
                 return $os_ver->{$iid};

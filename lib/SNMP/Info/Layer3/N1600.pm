@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::N1600 - SNMP Interface to Nortel N16XX devices
-#
+# SNMP::Info::Layer3::N1600 - Nortel N16XX网络设备SNMP接口模块
+# 本模块提供对Nortel N16XX网络设备的SNMP信息获取功能
+# 支持Nortel N16XX交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2008 Eric Miller
 # All rights reserved.
 #
@@ -32,46 +35,54 @@ package SNMP::Info::Layer3::N1600;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
-use SNMP::Info::SONMP;
 
+# 导入N1600相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+use SNMP::Info::SONMP
+    ;    # SONMP（Synchronous Optical Network Management Protocol）功能
+
+# 定义继承关系，继承基础三层和SONMP功能
 @SNMP::Info::Layer3::N1600::ISA
     = qw/SNMP::Info::Layer3 SNMP::Info::SONMP Exporter/;
 @SNMP::Info::Layer3::N1600::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层、SONMP和N1600专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
     %SNMP::Info::SONMP::MIBS,
-    'SWL2MGMT-MIB' => 'swL2MgmtMIB',
-    'RAPID-CITY'   => 'rapidCity',
+    'SWL2MGMT-MIB' => 'swL2MgmtMIB',    # Nortel二层管理MIB
+    'RAPID-CITY'   => 'rapidCity',      # Rapid City MIB
 );
 
+# 定义全局变量，合并基础三层和SONMP全局变量
 %GLOBALS = ( %SNMP::Info::Layer3::GLOBALS, %SNMP::Info::SONMP::GLOBALS, );
 
+# 定义函数映射，合并基础三层、SONMP和N1600专用函数
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS,
     %SNMP::Info::SONMP::FUNCS,
 
     # SWL2MGMT-MIB
-    # swL2PortInfoTable
-    'n1600_nway_status' => 'swL2PortInfoNwayStatus',
+    # swL2PortInfoTable - Nortel二层端口信息表
+    'n1600_nway_status' => 'swL2PortInfoNwayStatus',    # N1600 Nway状态
 
-    # swL2PortCtrlTable
-    'n1600_nway_state' => 'swL2PortCtrlNwayState',
+    # swL2PortCtrlTable - Nortel二层端口控制表
+    'n1600_nway_state' => 'swL2PortCtrlNwayState',      # N1600 Nway状态
 );
 
+# 定义数据转换函数，合并基础三层和SONMP转换函数
 %MUNGE = (
 
-    # Inherit all the built in munging
+    # 继承所有内置的数据转换
     %SNMP::Info::Layer3::MUNGE,
     %SNMP::Info::SONMP::MUNGE,
 );
 
-# Method OverRides
+# 方法重写
 
 sub model {
     my $n1600 = shift;

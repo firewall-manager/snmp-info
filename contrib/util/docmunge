@@ -6,30 +6,60 @@
 # all of the existing files. It has only one false positive: HP.pm's
 # mention of an SNMP::Info version number.
 #
-$section = undef;
-$waiting = 0;
+
+# ============================================================================
+# POD文档交叉链接生成工具
+# ============================================================================
+# 用途：为SNMP::Info模块的POD文档自动生成交叉链接
+# 功能：在Required MIBs、GLOBALS和TABLE METHODS章节之间创建链接
+# 原理：使用启发式算法识别SNMP::Info类名并自动添加链接标记
+# 注意：这是一个基于经验的工具，虽然能处理所有现有文件，但HP.pm中
+#       的SNMP::Info版本号会被误识别为链接目标
+# ============================================================================
+# 初始化状态变量
+$section = undef;  # 当前处理的POD章节
+$waiting = 0;      # 等待状态标志，用于处理imported关键字
+
+# 逐行处理输入文件
 while (<>) {
+	# 文件结束时重置状态
 	if (eof) {
 		$section = undef;
 		$waiting = 0;
 	}
+	
+	# 检测POD标题行（=head1, =head2等）
 	if (/^=head(\d)/) {
-		$sl = $1;
+		$sl = $1;  # 获取标题级别
+		
+		# 如果遇到同级或更高级别的标题，结束当前章节
 		if ($sl <= $level) {
 			$section = undef;
 		}
+		
+		# 检查是否是目标章节（TABLE METHODS、GLOBALS、Required MIBs）
 		if (/(TABLE METHODS|GLOBALS|Required MIBs)/) {
-			$section = $1;
-			$level = $sl;
+			$section = $1;  # 设置当前章节
+			$level = $sl;    # 记录标题级别
+			
+			# 对于TABLE METHODS和GLOBALS章节，需要等待"imported"关键字
 			if ($section eq 'TABLE METHODS' || $section eq 'GLOBALS') {
 				$waiting = 1;
 			}
 		}
+		
+		# 如果正在等待且遇到"imported"关键字，停止等待
 		if ($waiting && /imported/i) {
 			$waiting = 0;
 		}
-	} elsif (defined($section) && !$waiting && /^[^=]/ && /SNMP::Info/) {
+	} 
+	# 处理非标题行中的SNMP::Info类名
+	elsif (defined($section) && !$waiting && /^[^=]/ && /SNMP::Info/) {
+		# 使用正则表达式替换SNMP::Info类名为POD链接格式
+		# 将 "SNMP::Info::ClassName" 替换为 "L<SNMP::Info::ClassName/"$section">"
 		s,(?:L<)?(SNMP::Info[a-zA-Z0-9:]*)(?:/[^>]+)?(?:>)?,L<$1/"$section">,g;
 	}
+	
+	# 输出处理后的行
 	print;
 }

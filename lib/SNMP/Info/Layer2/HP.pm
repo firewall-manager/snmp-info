@@ -45,10 +45,10 @@ use SNMP::Info::Aggregate 'agg_ports_ifstack';
     SNMP::Info::MAU
     SNMP::Info::CDP
     Exporter
-/;
+    /;
 @SNMP::Info::Layer2::HP::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %PORTSTAT, %MODEL_MAP, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %PORTSTAT, %MODEL_MAP, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -93,7 +93,7 @@ $VERSION = '3.974000';
     %SNMP::Info::MAU::FUNCS,
     %SNMP::Info::CDP::FUNCS,
     %SNMP::Info::Aggregate::FUNCS,
-    'i_type2'   => 'ifType',
+    'i_type2' => 'ifType',
 
     # RFC1271
     'l_descr' => 'logDescription',
@@ -109,18 +109,18 @@ $VERSION = '3.974000';
     'hp_s_status' => 'hpicfSensorStatus',
 
     # HP-ICF-POE-MIB
-    'peth_port_power'   => 'hpicfPoePethPsePortPower',
+    'peth_port_power' => 'hpicfPoePethPsePortPower',
 );
 
 %MUNGE = (
+
     # Inherit all the built in munging
     %SNMP::Info::Layer3::MUNGE,
     %SNMP::Info::MAU::MUNGE,
     %SNMP::Info::CDP::MUNGE,
     %SNMP::Info::Aggregate::MUNGE,
-    'c_id'   => \&munge_hp_c_id,
+    'c_id' => \&munge_hp_c_id,
 );
-
 
 # Model map, reverse sorted by common model name (sort -k2 -r)
 # Potential sources for model information: http://www.hp.com/rnd/software/switches.htm or HP-ICF-OID MIB
@@ -320,7 +320,7 @@ sub os_ver {
 sub serial {
     my $hp = shift;
 
-    my $serial = $hp->serial1() || $hp->serial2() || undef;;
+    my $serial = $hp->serial1() || $hp->serial2() || undef;
 
     return $serial;
 }
@@ -350,7 +350,7 @@ sub interfaces {
         $if{$iid} = $descr if ( defined $descr and length $descr );
     }
 
-    return \%if
+    return \%if;
 
 }
 
@@ -395,9 +395,9 @@ sub i_duplex_admin {
             my $duplex = $hp_duplex->{$if};
             next unless defined $duplex;
 
-            $duplex = 'half' if $duplex =~ /half/i;
-            $duplex = 'full' if $duplex =~ /full/i;
-            $duplex = 'auto' if $duplex =~ /auto/i;
+            $duplex        = 'half' if $duplex =~ /half/i;
+            $duplex        = 'full' if $duplex =~ /full/i;
+            $duplex        = 'auto' if $duplex =~ /auto/i;
             $i_duplex{$if} = $duplex;
         }
         return \%i_duplex;
@@ -479,14 +479,18 @@ sub _sensor {
 
 sub munge_hp_c_id {
     my ($v) = @_;
-    if ( length(unpack('H*', $v)) == 12 ){
-	return join(':',map { sprintf "%02x", $_ } unpack('C*', $v));
-    }if ( length(unpack('H*', $v)) == 10 ){
-	# IP address (first octet is sign, I guess)
-	my @octets = (map { sprintf "%02x",$_ } unpack('C*', $v))[1..4];
-	return join '.', map { hex($_) } @octets;
-    }else{
-	return $v;
+    if ( length( unpack( 'H*', $v ) ) == 12 ) {
+        return join( ':', map { sprintf "%02x", $_ } unpack( 'C*', $v ) );
+    }
+    if ( length( unpack( 'H*', $v ) ) == 10 ) {
+
+        # IP address (first octet is sign, I guess)
+        my @octets
+            = ( map { sprintf "%02x", $_ } unpack( 'C*', $v ) )[ 1 .. 4 ];
+        return join '.', map { hex($_) } @octets;
+    }
+    else {
+        return $v;
     }
 }
 
@@ -515,37 +519,48 @@ sub set_i_vlan {
     my $rv;
 
     my $qb_i_vlan = $hp->qb_i_vlan_t();
-    if (defined $qb_i_vlan and scalar(keys %$qb_i_vlan)){
+    if ( defined $qb_i_vlan and scalar( keys %$qb_i_vlan ) ) {
         my $vlan = shift;
-        my $iid = shift;
+        my $iid  = shift;
 
         my $qb_v_egress = $hp->qb_v_egress();
-        if (defined $qb_v_egress and scalar($qb_v_egress->{$vlan})) {
-            # store current untagged VLAN to remove it from the port list later
+        if ( defined $qb_v_egress and scalar( $qb_v_egress->{$vlan} ) ) {
+
+           # store current untagged VLAN to remove it from the port list later
             my $old_untagged = $qb_i_vlan->{$iid};
 
             # set new untagged / native VLAN
-            $rv = $hp->set_qb_i_vlan($vlan, $iid);
+            $rv = $hp->set_qb_i_vlan( $vlan, $iid );
 
-            # If change is successful, the old native VLAN will now be a tagged VLAN on the port. This is generally not what we want.
-            # We'll have to remove this VLAN from the "egress list" on the port.
-            if (defined $rv and $old_untagged != $vlan) {
-                if (defined $old_untagged and defined $qb_v_egress and scalar($qb_v_egress->{$vlan})){
+# If change is successful, the old native VLAN will now be a tagged VLAN on the port. This is generally not what we want.
+# We'll have to remove this VLAN from the "egress list" on the port.
+            if ( defined $rv and $old_untagged != $vlan ) {
+                if (    defined $old_untagged
+                    and defined $qb_v_egress
+                    and scalar( $qb_v_egress->{$vlan} ) )
+                {
 
-                    # First, get the egress list of the old native VLAN (arrayref structure)
+      # First, get the egress list of the old native VLAN (arrayref structure)
                     my $egressports = $qb_v_egress->{$old_untagged};
 
-                    # Since arrays are zero-based, we have to change the element at Index - 1
-                    $egressports->[$iid-1] = "0";
+     # Since arrays are zero-based, we have to change the element at Index - 1
+                    $egressports->[ $iid - 1 ] = "0";
 
-                    # After changing, pack the array into a binary structure (expected by set_qb_v_egress) and set the new value on the device.
-                    my $new_egresslist = pack("B*", join('', @$egressports));
+# After changing, pack the array into a binary structure (expected by set_qb_v_egress) and set the new value on the device.
+                    my $new_egresslist
+                        = pack( "B*", join( '', @$egressports ) );
 
-                    $rv = $hp->set_qb_v_egress($new_egresslist, $old_untagged);
+                    $rv = $hp->set_qb_v_egress( $new_egresslist,
+                        $old_untagged );
                 }
             }
-        } else {
-            $hp->error_throw(sprintf("Requested VLAN %s doesn't seem to exist on device...", $vlan));
+        }
+        else {
+            $hp->error_throw(
+                sprintf(
+                    "Requested VLAN %s doesn't seem to exist on device...",
+                    $vlan )
+            );
         }
     }
     return $rv;
@@ -556,25 +571,30 @@ sub set_i_vlan_tagged {
     my $rv;
 
     my $qb_i_vlan = $hp->qb_i_vlan_t();
-    if (defined $qb_i_vlan and scalar(keys %$qb_i_vlan)){
+    if ( defined $qb_i_vlan and scalar( keys %$qb_i_vlan ) ) {
         my $vlan = shift;
-        my $iid = shift;
+        my $iid  = shift;
 
         my $qb_v_egress = $hp->qb_v_egress();
-        if (defined $qb_v_egress and scalar($qb_v_egress->{$vlan})) {
+        if ( defined $qb_v_egress and scalar( $qb_v_egress->{$vlan} ) ) {
 
-            # First, get the egress list of the VLAN we want to add to the port.
+          # First, get the egress list of the VLAN we want to add to the port.
             my $egressports = $qb_v_egress->{$vlan};
 
-            # Since arrays are zero-based, we have to change the element at Index - 1
-            $egressports->[$iid-1] = "1";
+     # Since arrays are zero-based, we have to change the element at Index - 1
+            $egressports->[ $iid - 1 ] = "1";
 
-            # After changing, pack the array into a binary structure (expected by set_qb_v_egress) and set the new value on the device.
-            my $new_egresslist = pack("B*", join('', @$egressports));
-            $rv = $hp->set_qb_v_egress($new_egresslist, $vlan);
+# After changing, pack the array into a binary structure (expected by set_qb_v_egress) and set the new value on the device.
+            my $new_egresslist = pack( "B*", join( '', @$egressports ) );
+            $rv = $hp->set_qb_v_egress( $new_egresslist, $vlan );
             return $rv;
-        } else {
-            $hp->error_throw(sprintf("Requested VLAN %s doesn't seem to exist on device...", $vlan));
+        }
+        else {
+            $hp->error_throw(
+                sprintf(
+                    "Requested VLAN %s doesn't seem to exist on device...",
+                    $vlan )
+            );
         }
     }
     return;

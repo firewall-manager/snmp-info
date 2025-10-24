@@ -43,26 +43,27 @@ use SNMP::Info::Layer3;
     SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer2::Baystack::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
-    %SNMP::Info::RapidCity::MIBS, %SNMP::Info::NortelStack::MIBS,
+    %SNMP::Info::RapidCity::MIBS,
+    %SNMP::Info::NortelStack::MIBS,
     %SNMP::Info::SONMP::MIBS,
     'BAY-STACK-PETH-EXT-MIB' => 'bspePethPsePortExtMeasuredPower',
 );
 
 %GLOBALS = (
-    %SNMP::Info::Layer3::GLOBALS,
-    %SNMP::Info::RapidCity::GLOBALS, %SNMP::Info::NortelStack::GLOBALS,
-    %SNMP::Info::SONMP::GLOBALS,
+    %SNMP::Info::Layer3::GLOBALS,      %SNMP::Info::RapidCity::GLOBALS,
+    %SNMP::Info::NortelStack::GLOBALS, %SNMP::Info::SONMP::GLOBALS,
 );
 
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS,
-    %SNMP::Info::RapidCity::FUNCS, %SNMP::Info::NortelStack::FUNCS,
+    %SNMP::Info::RapidCity::FUNCS,
+    %SNMP::Info::NortelStack::FUNCS,
     %SNMP::Info::SONMP::FUNCS,
     'peth_port_power' => 'bspePethPsePortExtMeasuredPower',
 );
@@ -73,15 +74,14 @@ $SNMP::Info::SPEED_MAP{200_000_000}   = '100 Mbps';
 $SNMP::Info::SPEED_MAP{2_000_000_000} = '1.0 Gbps';
 
 %MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-    %SNMP::Info::RapidCity::MUNGE, %SNMP::Info::NortelStack::MUNGE,
-    %SNMP::Info::SONMP::MUNGE,
+    %SNMP::Info::Layer3::MUNGE,      %SNMP::Info::RapidCity::MUNGE,
+    %SNMP::Info::NortelStack::MUNGE, %SNMP::Info::SONMP::MUNGE,
 );
 
 sub os {
     my $baystack = shift;
     my $descr    = $baystack->description() || "";
-    my $model    = $baystack->model() || "";
+    my $model    = $baystack->model()       || "";
 
     if ( $descr =~ /Business Ethernet Switch.*SW:v/i ) {
         return 'bes';
@@ -138,6 +138,7 @@ sub model {
 
     # Pull sreg- from all
     $model =~ s/^sreg-//;
+
     # Strip ES/ERS/BayStack etc. from those families
     $model =~ s/^(E(R)?S|BayStack|Ethernet(Routing)?Switch)-?//;
     $model =~ s/-ethSwitchNMM//;
@@ -219,7 +220,8 @@ sub index_factor {
     $op_mode = 'pure' unless defined $op_mode;
     if ( $os_ver =~ m/^(\d+)\./ ) {
         $os_ver = $1;
-    } else {
+    }
+    else {
         $os_ver = 1;
     }
 
@@ -228,13 +230,11 @@ sub index_factor {
         if ( ( $model =~ /(470)/ )
         or ( $os =~ m/(boss|bes)/ ) and ( $op_mode eq 'pure' ) );
     $index_factor = 128
-        if ( ( $model =~ /(5[56]\d\d)|VSP|4950|59100/ )
+        if (( $model =~ /(5[56]\d\d)|VSP|4950|59100/ )
         and ( $os_ver >= 6 ) );
 
     return $index_factor;
 }
-
-
 
 # Newer devices support ENTITY-MIB, use if available otherwise use proprietary
 # methods.
@@ -326,16 +326,16 @@ sub e_vendor {
 # fix for stack of switches without POE on module 1
 # https://sourceforge.net/tracker/?func=detail&aid=3317739&group_id=70362&atid=527529
 sub peth_port_ifindex {
-    my $stack = shift;
+    my $stack   = shift;
     my $partial = shift;
 
     my %peth_port_ifindex = ();
-    my $poe_port_st = $stack->peth_port_status($partial);
-    my $if_index = $stack->interfaces($partial);
+    my $poe_port_st       = $stack->peth_port_status($partial);
+    my $if_index          = $stack->interfaces($partial);
 
-    foreach my $i (keys %$if_index) {
-        next unless defined $poe_port_st->{$if_index->{$i}};
-        $peth_port_ifindex{$if_index->{$i}} = $i;
+    foreach my $i ( keys %$if_index ) {
+        next unless defined $poe_port_st->{ $if_index->{$i} };
+        $peth_port_ifindex{ $if_index->{$i} } = $i;
     }
     return \%peth_port_ifindex;
 }
@@ -349,8 +349,8 @@ sub peth_port_ifindex {
 sub fw_mac {
     my $rapidcity = shift;
 
-    my $qb = $rapidcity->SUPER::fw_mac() || {};
-    my $spbm = $rapidcity->rc_spbm_fw_mac() || {};
+    my $qb     = $rapidcity->SUPER::fw_mac()  || {};
+    my $spbm   = $rapidcity->rc_spbm_fw_mac() || {};
     my $fw_mac = { %$qb, %$spbm };
 
     return $fw_mac;
@@ -359,8 +359,8 @@ sub fw_mac {
 sub fw_port {
     my $rapidcity = shift;
 
-    my $qb = $rapidcity->SUPER::fw_port() || {};
-    my $spbm = $rapidcity->rc_spbm_fw_port() || {};
+    my $qb      = $rapidcity->SUPER::fw_port()  || {};
+    my $spbm    = $rapidcity->rc_spbm_fw_port() || {};
     my $fw_port = { %$qb, %$spbm };
 
     return $fw_port;
@@ -369,8 +369,8 @@ sub fw_port {
 sub fw_status {
     my $rapidcity = shift;
 
-    my $qb = $rapidcity->SUPER::fw_status() || {};
-    my $spbm = $rapidcity->rc_spbm_fw_status() || {};
+    my $qb        = $rapidcity->SUPER::fw_status()  || {};
+    my $spbm      = $rapidcity->rc_spbm_fw_status() || {};
     my $fw_status = { %$qb, %$spbm };
 
     return $fw_status;
@@ -379,8 +379,8 @@ sub fw_status {
 sub qb_fw_vlan {
     my $rapidcity = shift;
 
-    my $qb = $rapidcity->SUPER::qb_fw_vlan() || {};
-    my $spbm = $rapidcity->rc_spbm_fw_vlan() || {};
+    my $qb         = $rapidcity->SUPER::qb_fw_vlan() || {};
+    my $spbm       = $rapidcity->rc_spbm_fw_vlan()   || {};
     my $qb_fw_vlan = { %$qb, %$spbm };
 
     return $qb_fw_vlan;
@@ -391,7 +391,7 @@ sub stp_ver {
     my $rapidcity = shift;
 
     return $rapidcity->s5AgSysSpanningTreeOperMode()
-      || $rapidcity->SUPER::stp_ver();
+        || $rapidcity->SUPER::stp_ver();
 }
 
 1;

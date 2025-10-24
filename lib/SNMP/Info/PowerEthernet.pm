@@ -29,6 +29,9 @@
 
 package SNMP::Info::PowerEthernet;
 
+# 以太网供电模块 - 提供对POWER-ETHERNET-MIB的SNMP接口
+# 用于获取PoE（IEEE 802.3af）设备的供电信息和状态
+
 use strict;
 use warnings;
 use Exporter;
@@ -37,51 +40,56 @@ use SNMP::Info;
 @SNMP::Info::PowerEthernet::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::PowerEthernet::EXPORT_OK = qw//;
 
-our ($VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE);
+our ( $VERSION, %MIBS, %FUNCS, %GLOBALS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# MIB文件定义 - 使用POWER-ETHERNET-MIB获取PoE端口检测状态
 %MIBS = ( 'POWER-ETHERNET-MIB' => 'pethPsePortDetectionStatus' );
 
+# 全局变量映射 - PoE模块没有全局变量
 %GLOBALS = ();
 
+# 函数映射表 - 定义PoE相关方法到SNMP MIB对象的映射
 %FUNCS = (
 
-    # parts of pethPsePortTable
-    'peth_port_admin'  => 'pethPsePortAdminEnable',
-    'peth_port_status' => 'pethPsePortDetectionStatus',
-    'peth_port_class'  => 'pethPsePortPowerClassifications',
+    # pethPsePortTable部分
+    'peth_port_admin'  => 'pethPsePortAdminEnable',             # PoE端口管理状态
+    'peth_port_status' => 'pethPsePortDetectionStatus',         # PoE端口检测状态
+    'peth_port_class'  => 'pethPsePortPowerClassifications',    # PoE端口功率分类
 
-    # pethMainPseTable
-    'peth_power_watts'       => 'pethMainPsePower',
-    'peth_power_status'      => 'pethMainPseOperStatus',
-    'peth_power_consumption' => 'pethMainPseConsumptionPower',
-    'peth_power_threshold'   => 'pethMainPseUsageThreshold',
+    # pethMainPseTable部分
+    'peth_power_watts'       => 'pethMainPsePower',               # 电源容量（瓦特）
+    'peth_power_status'      => 'pethMainPseOperStatus',          # 电源运行状态
+    'peth_power_consumption' => 'pethMainPseConsumptionPower',    # 电源消耗功率
+    'peth_power_threshold'   => 'pethMainPseUsageThreshold',      # 电源使用阈值
 );
 
+# 数据格式化映射 - PoE模块没有特殊格式化需求
 %MUNGE = ();
 
-# POWER-ETHERNET-MIB doesn't define a mapping of its
-# "module"/"port" index to ifIndex.  Different vendors
-# do this in different ways.  This is a poor fallback:
-# if all of the module values = 1, return the port number
-# on the assumption that port number = ifindex.
-# If there is a module != 1, this heuristic doesn't work
-# so returns undef.
+# POWER-ETHERNET-MIB没有定义其"模块"/"端口"索引到ifIndex的映射
+# 不同厂商以不同方式实现。这是一个较差的回退方案：
+# 如果所有模块值=1，返回端口号，假设端口号=ifindex
+# 如果有模块!=1，这种启发式方法不起作用，所以返回undef
 sub peth_port_ifindex {
+
+    # PoE端口接口索引映射方法 - 将PoE端口索引映射到接口索引
+    # 这是一个启发式方法，假设模块号=1时端口号等于接口索引
     my $peth    = shift;
     my $partial = shift;
 
-    my $peth_port_status = $peth->peth_port_status($partial);
+    # 获取PoE端口状态信息
+    my $peth_port_status  = $peth->peth_port_status($partial);
     my $peth_port_ifindex = {};
 
+    # 遍历端口状态，建立映射关系
     foreach my $i ( keys %$peth_port_status ) {
         my ( $module, $port ) = split( /\./, $i );
         if ( $module != 1 ) {
 
-            # This heuristic won't work, so say that we got nothing.
-            # If you have this case, you have to write a device-specific
-            # version of this function.
+            # 这种启发式方法不起作用，所以返回空
+            # 如果你有这种情况，必须编写设备特定版本的这个函数
             return;
         }
         $peth_port_ifindex->{$i} = $port;
@@ -89,24 +97,35 @@ sub peth_port_ifindex {
     return $peth_port_ifindex;
 }
 
-# Subclasses are encouraged to override this method to report
-# what has actually been negotiated with the device, if a
-# protocol with more values (e.g., CDP) has been used.
+# 鼓励子类重写此方法以报告与设备实际协商的内容
+# 如果使用了具有更多值的协议（例如CDP）
 sub peth_port_neg_power {
+
+    # PoE端口协商功率方法 - 计算端口协商的功率值（毫瓦）
+    # 基于802.3af功率分类标准计算最大功率
     my $peth    = shift;
     my $partial = shift;
 
+    # 获取PoE端口状态和功率分类信息
     my $peth_port_status = $peth->peth_port_status($partial);
-    my $peth_port_class = $peth->peth_port_class($partial);
+    my $peth_port_class  = $peth->peth_port_class($partial);
 
-    my $poemax = { 'class0' => 12950, 'class1' => 3840, 'class2' => 6490, 'class3' => 12950,
-		   'class4' => 25500 };
+    # 802.3af功率分类的最大功率值（毫瓦）
+    my $poemax = {
+        'class0' => 12950,    # 0级：最大12.95W
+        'class1' => 3840,     # 1级：最大3.84W
+        'class2' => 6490,     # 2级：最大6.49W
+        'class3' => 12950,    # 3级：最大12.95W
+        'class4' => 25500     # 4级：最大25.5W
+    };
 
     my $peth_port_neg_power = {};
+
+    # 遍历端口状态，计算协商功率
     foreach my $i ( keys %$peth_port_status ) {
-	if ($peth_port_status->{$i} eq 'deliveringPower') {
-	    $peth_port_neg_power->{$i} = $poemax->{ $peth_port_class->{$i} };
-	}
+        if ( $peth_port_status->{$i} eq 'deliveringPower' ) {
+            $peth_port_neg_power->{$i} = $poemax->{ $peth_port_class->{$i} };
+        }
     }
     return $peth_port_neg_power;
 }

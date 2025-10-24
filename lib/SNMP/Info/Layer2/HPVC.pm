@@ -35,11 +35,10 @@ use warnings;
 use Exporter;
 use SNMP::Info::Layer2;
 
-@SNMP::Info::Layer2::HPVC::ISA
-    = qw/SNMP::Info::Layer2 Exporter/;
+@SNMP::Info::Layer2::HPVC::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::HPVC::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -52,17 +51,16 @@ $VERSION = '3.974000';
 
 %GLOBALS = (
     %SNMP::Info::Layer2::GLOBALS,
-    'serial1'      => 'cpqSiSysSerialNum.0',
-    'os_ver'       => 'cpqHoSWRunningVersion.1',
-    'os_bin'       => 'cpqHoFwVerVersion.1',
-    'productname'  => 'cpqSiProductName.0',
+    'serial1'     => 'cpqSiSysSerialNum.0',
+    'os_ver'      => 'cpqHoSWRunningVersion.1',
+    'os_bin'      => 'cpqHoFwVerVersion.1',
+    'productname' => 'cpqSiProductName.0',
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer2::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer2::FUNCS, );
 
 %MUNGE = (
+
     # Inherit all the built in munging
     %SNMP::Info::Layer2::MUNGE,
 );
@@ -81,7 +79,6 @@ sub model {
     my $hp = shift;
     return $hp->productname();
 }
-
 
 1;
 __END__

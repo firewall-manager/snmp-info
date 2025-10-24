@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::IBMGbTor - SNMP Interface to IBM Rackswitch devices
-#
+# SNMP::Info::Layer3::IBMGbTor - IBM机架交换机SNMP接口模块
+# 本模块提供对IBM Rackswitch设备的SNMP信息获取功能
+# 支持IBM机架交换机的网络管理
+
+# 版权信息
 # Copyright (c) 2013 Eric Miller
 # All rights reserved.
 #
@@ -32,45 +35,51 @@ package SNMP::Info::Layer3::IBMGbTor;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
+# 导入IBM GbTor相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承LLDP和基础三层功能
 @SNMP::Info::Layer3::IBMGbTor::ISA
     = qw/SNMP::Info::LLDP SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::IBMGbTor::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层MIB和IBM专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
 
-    # LLDP MIBs not loaded to prevent possible unqualified namespace conflict
-    # with IBM definitions
-    'IBM-GbTOR-10G-L2L3-MIB' => 'lldpInfoRemoteDevicesLocalPort',
+    # 不加载LLDP MIB以防止与IBM定义的可能未限定命名空间冲突
+    'IBM-GbTOR-10G-L2L3-MIB' =>
+        'lldpInfoRemoteDevicesLocalPort',    # IBM GbTor 10G L2L3 MIB
 );
 
+# 定义全局变量，合并基础三层、LLDP和IBM专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
     %SNMP::Info::LLDP::GLOBALS,
-    'temp' => 'hwTempSensors',
-    'fan'  => 'hwFanSpeed',
+    'temp' => 'hwTempSensors',               # IBM温度传感器
+    'fan'  => 'hwFanSpeed',                  # IBM风扇速度
 
-    # Can't find the equivalent in IBM-GbTOR-10G-L2L3-MIB
-    # use a different strategy for lldp_sys_cap in hasLLDP()
+    # 在IBM-GbTOR-10G-L2L3-MIB中找不到等效项
+    # 在hasLLDP()中为lldp_sys_cap使用不同的策略
     #'lldp_sysname' => 'lldpLocSysName',
     #'lldp_sysdesc' => 'lldpLocSysDesc',
     #'lldp_sys_cap' => 'lldpLocSysCapEnabled',
 );
 
+# 定义函数映射，合并基础三层、LLDP和IBM专用函数
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS,
     %SNMP::Info::LLDP::FUNCS,
 
-    # IBM-GbTOR-10G-L2L3-MIB::portInfoTable
-    'sw_duplex' => 'portInfoMode',
+    # IBM-GbTOR-10G-L2L3-MIB::portInfoTable - IBM端口信息表
+    'sw_duplex' => 'portInfoMode',    # IBM端口双工模式
 
-    # Can't find the equivalent in IBM-GbTOR-10G-L2L3-MIB
+    # 在IBM-GbTOR-10G-L2L3-MIB中找不到等效项
     # not currently used in LLDP class
     #'lldp_lman_addr' => 'lldpLocManAddrIfId',
 
@@ -147,8 +156,8 @@ sub lldp_if {
         next unless $desc;
         my $port = $desc;
 
-    # If cross reference is successful use it, otherwise stick with
-    # lldpRemLocalPortNum
+        # If cross reference is successful use it, otherwise stick with
+        # lldpRemLocalPortNum
         if ( exists $r_i_alias{$desc} ) {
             $port = $r_i_alias{$desc};
         }
@@ -162,7 +171,7 @@ sub lldp_if {
 }
 
 sub lldp_platform {
-    my $ibm = shift;
+    my $ibm     = shift;
     my $partial = shift;
 
     return $ibm->lldpInfoRemoteDevicesSystemDescription($partial);

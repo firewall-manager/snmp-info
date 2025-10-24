@@ -37,28 +37,23 @@ use SNMP::Info::CDP;
 @SNMP::Info::Layer2::Hirschmann::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::Hirschmann::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $AUTOLOAD);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $AUTOLOAD );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer2::MIBS,
-    'HMPRIV-MGMT-SNMP-MIB' => 'hirschmann',
-);
+%MIBS
+    = ( %SNMP::Info::Layer2::MIBS, 'HMPRIV-MGMT-SNMP-MIB' => 'hirschmann', );
 
 %GLOBALS = (
     %SNMP::Info::Layer2::GLOBALS,
-    'h_serial_number' => 'hmSysGroupTable.hmSysGroupEntry.hmSysGroupSerialNum.1',
-    'os_version'      => 'hmSysVersion.0',
+    'h_serial_number' =>
+        'hmSysGroupTable.hmSysGroupEntry.hmSysGroupSerialNum.1',
+    'os_version' => 'hmSysVersion.0',
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer2::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer2::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer2::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer2::MUNGE, );
 
 sub os {
     return 'hirschmann';
@@ -66,18 +61,19 @@ sub os {
 
 sub serial {
     my $hirschmann = shift;
-    my $model = $hirschmann->model();
-    my $id = $hirschmann->id();
+    my $model      = $hirschmann->model();
+    my $id         = $hirschmann->id();
     my $serial;
 
-    return $hirschmann->h_serial_number() if ( $hirschmann->h_serial_number() );
+    return $hirschmann->h_serial_number()
+        if ( $hirschmann->h_serial_number() );
 
 }
 
 sub os_ver {
     my $hirschmann = shift;
-    my $model = $hirschmann->model();
-    my $id = $hirschmann->id();
+    my $model      = $hirschmann->model();
+    my $id         = $hirschmann->id();
 
     my $os_version = $hirschmann->os_version();
     if ( $os_version =~ m/(SW:\sL2.-\d{1,2}\.\d\.\d{2})/ ) {
@@ -95,14 +91,15 @@ sub vendor {
 
 sub model {
     my $hmodel = shift;
-    my $id    = $hmodel->id();
+    my $id     = $hmodel->id();
 
     my $model = &SNMP::translateObj($id) || $id;
 
     # model return by snmp is rs30 also if its a rs40
-    if (defined $model && $model !~ /rs30/) {
+    if ( defined $model && $model !~ /rs30/ ) {
         return uc $model;
-    } else {
+    }
+    else {
         return 'RS40-30';
     }
 
@@ -114,12 +111,13 @@ sub mac {
     my $i_descr    = $hirschmann->i_description();
     my $i_mac      = $hirschmann->i_mac();
 
-    # Return Interface MAC addresse of the switch (on the CPU pseudo interface)
+   # Return Interface MAC addresse of the switch (on the CPU pseudo interface)
     foreach my $entry ( sort keys %$i_descr ) {
         my $descr = $i_descr->{$entry};
-        if ($descr =~ m/(^CPU.)/) {
+        if ( $descr =~ m/(^CPU.)/ ) {
             my $sn = $i_mac->{$entry};
-#           next unless $sn;
+
+            #           next unless $sn;
             return $sn;
         }
     }

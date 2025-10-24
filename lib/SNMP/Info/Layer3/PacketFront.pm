@@ -37,7 +37,7 @@ use SNMP::Info::Layer3;
 @SNMP::Info::Layer3::PacketFront::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::PacketFront::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -65,20 +65,22 @@ sub vendor {
 }
 
 sub os {
+
     # Only DRGOS for now (not tested with other product lines than DRG series)
     my $pfront = shift;
-    my $descr   = $pfront->description();
+    my $descr  = $pfront->description();
     if ( $descr =~ /drgos/i ) {
         return 'drgos';
-    } else {
+    }
+    else {
         return;
     }
 }
 
 sub os_ver {
     my $pfront = shift;
-    my $descr   = $pfront->description();
-    my $os_ver  = undef;
+    my $descr  = $pfront->description();
+    my $os_ver = undef;
 
     if ( $descr =~ /Version:\sdrgos-(\w+)-([\w\-\.]+)/ ) {
         $os_ver = $2;
@@ -112,6 +114,7 @@ sub layers {
     my $pfront = shift;
 
     my $layers = $pfront->SUPER::layers();
+
     # Some models or software versions don't report L2 properly
     # so add L2 capability to the output if the device has bridge ports.
     my $bports = $pfront->b_ports();

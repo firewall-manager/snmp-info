@@ -37,44 +37,43 @@ use SNMP::Info::Layer2;
 @SNMP::Info::Layer2::Sixnet::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::Sixnet::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (%SNMP::Info::Layer2::MIBS, 'SIXNET-MIB' => 'sxid',);
+%MIBS = ( %SNMP::Info::Layer2::MIBS, 'SIXNET-MIB' => 'sxid', );
 
 %GLOBALS = (
-  %SNMP::Info::Layer2::GLOBALS,
-  'os_ver'     => 'firmwareRevision',
-  's_model'    => 'sxid',
-  'ps1_status' => 'p1status',
-  'ps2_status' => 'p2status',
+    %SNMP::Info::Layer2::GLOBALS,
+    'os_ver'     => 'firmwareRevision',
+    's_model'    => 'sxid',
+    'ps1_status' => 'p1status',
+    'ps2_status' => 'p2status',
 );
 
-%FUNCS = (%SNMP::Info::Layer2::FUNCS,);
+%FUNCS = ( %SNMP::Info::Layer2::FUNCS, );
 
-%MUNGE = (%SNMP::Info::Layer2::MUNGE,);
-
+%MUNGE = ( %SNMP::Info::Layer2::MUNGE, );
 
 sub vendor {
-  return 'sixnet';
+    return 'sixnet';
 }
 
 sub os {
-  return 'sixnet';
+    return 'sixnet';
 }
 
 sub model {
-  my $sixnet = shift;
+    my $sixnet = shift;
 
-  my $s_model = $sixnet->s_model();
-  return $s_model if defined $s_model;
+    my $s_model = $sixnet->s_model();
+    return $s_model if defined $s_model;
 
-  my $id = $sixnet->id();
-  return unless defined $id;
+    my $id = $sixnet->id();
+    return unless defined $id;
 
-  my $model = SNMP::translateObj($id);
-  return $model ? $model : $id;
+    my $model = SNMP::translateObj($id);
+    return $model ? $model : $id;
 }
 
 1;

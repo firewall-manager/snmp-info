@@ -40,7 +40,7 @@ use SNMP::Info::SONMP;
     = qw/SNMP::Info SNMP::Info::Bridge SNMP::Info::NortelStack SNMP::Info::SONMP Exporter/;
 @SNMP::Info::Layer2::Centillion::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -159,8 +159,8 @@ sub i_duplex {
         my $duplex = $port_duplex->{$iid};
         next unless defined $duplex;
 
-        $duplex = 'half' if $duplex =~ /half/i;
-        $duplex = 'full' if $duplex =~ /full/i;
+        $duplex           = 'half' if $duplex =~ /half/i;
+        $duplex           = 'full' if $duplex =~ /full/i;
         $i_duplex{$index} = $duplex;
     }
     return \%i_duplex;
@@ -179,9 +179,9 @@ sub i_duplex_admin {
         my $duplex = $port_admin->{$iid};
         next unless defined $duplex;
 
-        $duplex = 'half' if $duplex =~ /half/i;
-        $duplex = 'full' if $duplex =~ /full/i;
-        $duplex = 'auto' if $duplex =~ /auto/i;
+        $duplex                 = 'half' if $duplex =~ /half/i;
+        $duplex                 = 'full' if $duplex =~ /full/i;
+        $duplex                 = 'auto' if $duplex =~ /auto/i;
         $i_duplex_admin{$index} = $duplex;
     }
     return \%i_duplex_admin;
@@ -247,14 +247,14 @@ sub slot_offset {
 
 sub fw_mac {
     my $centillion = shift;
-    my $partial   = shift;
+    my $partial    = shift;
 
     return $centillion->SUPER::fw_mac($partial);
 }
 
 sub fw_port {
     my $centillion = shift;
-    my $partial   = shift;
+    my $partial    = shift;
 
     return $centillion->SUPER::fw_port($partial);
 }

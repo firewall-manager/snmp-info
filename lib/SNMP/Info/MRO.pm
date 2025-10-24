@@ -1,64 +1,79 @@
 package SNMP::Info::MRO;
 
+# 方法解析顺序模块 - 为SNMP::Info提供方法解析内省功能
+# 用于显示SNMP::Info中给定方法的实现位置和运行时使用的实现
+
 use warnings;
 use strict;
 
 our ($VERSION);
 $VERSION = '3.974000';
 
-use PPI;
-use Class::ISA;  ## no critic
-use Module::Info;
-use Module::Load ();
-# use Data::Printer;
+use PPI;                # Perl解析器接口
+use Class::ISA;         ## no critic  # 类继承分析
+use Module::Info;       # 模块信息获取
+use Module::Load ();    # 模块动态加载
+
+# use Data::Printer;  # 数据打印工具（已注释）
 
 sub _walk_global_data {
-    my $self = shift;
-    my $class = (ref $self ? ref $self : $self);
 
-    my $ppi = PPI::Document->new( file($class) );
+    # 遍历全局数据方法 - 递归分析模块中的全局数据哈希
+    # 用于解析%GLOBALS、%FUNCS、%MUNGE等哈希的继承关系
+    my $self  = shift;
+    my $class = ( ref $self ? ref $self : $self );
+
+    # 创建PPI文档对象用于解析Perl代码
+    my $ppi     = PPI::Document->new( file($class) );
     my $name    = shift or die "name (e.g. GLOBALS) required";
     my $results = shift || {};
     my $subref  = \&_walk_global_data;
 
-    # get the hash declaration
-    my $declaration = $ppi->find_first(sub {
-      my ($doc, $tok) = @_;
-      return ($tok->isa('PPI::Token::Symbol')
-              and $tok->symbol eq "\%$name");
-    });
+    # 获取哈希声明
+    my $declaration = $ppi->find_first(
+        sub {
+            my ( $doc, $tok ) = @_;
+            return (    $tok->isa('PPI::Token::Symbol')
+                    and $tok->symbol eq "\%$name" );
+        }
+    );
 
-    # get the hash content
+    # 获取哈希内容
     my $content = $declaration->snext_sibling->snext_sibling;
 
-    # get relevant tokens in the hash content
-    my @tokens = $content->find(sub {
-      my ($doc, $tok) = @_;
-      return ($tok->isa('PPI::Token::Symbol')
-              or $tok->isa('PPI::Token::Quote'));
-    });
+    # 获取哈希内容中的相关标记
+    my @tokens = $content->find(
+        sub {
+            my ( $doc, $tok ) = @_;
+            return (
+                       $tok->isa('PPI::Token::Symbol')
+                    or $tok->isa('PPI::Token::Quote')
+            );
+        }
+    );
 
     return $results unless scalar @tokens and ref $tokens[0] eq ref [];
     @tokens = @{ $tokens[0] };
 
-    # walk tokens and build final result
-    while (my $tok = splice(@tokens, 0, 1)) {
-        if ($tok->isa('PPI::Token::Quote')) {
-            my $token = $tok->string;
-            my $leaf = splice(@tokens, 0, 1);
-            my $extract = (($leaf =~ m/^&/) ? 'symbol' : 'string');
+    # 遍历标记并构建最终结果
+    while ( my $tok = splice( @tokens, 0, 1 ) ) {
+        if ( $tok->isa('PPI::Token::Quote') ) {
+            my $token   = $tok->string;
+            my $leaf    = splice( @tokens, 0, 1 );
+            my $extract = ( ( $leaf =~ m/^&/ ) ? 'symbol' : 'string' );
 
-            unshift @{ $results->{$token} },
-                     [ $class => $leaf->$extract ]
-              # we can sometimes see the same package twice
-              unless scalar grep { $_ eq $class }
-                            map  { $_->[0] }
-                                 @{ $results->{$token} };
+            # 避免重复添加同一个包
+            unshift @{ $results->{$token} }, [ $class => $leaf->$extract ]
+
+                # 我们有时会看到同一个包两次
+                unless scalar grep { $_ eq $class }
+                map { $_->[0] } @{ $results->{$token} };
         }
-        elsif ($tok->isa('PPI::Token::Symbol')) {
-            # recurse to get the results of the mentioned package
-            (my $otherpkg = $tok->symbol) =~ s/^\%(.+)::$name$/$1/;
-            $results = $subref->($otherpkg, $name, $results);
+        elsif ( $tok->isa('PPI::Token::Symbol') ) {
+
+            # 递归获取提到的包的结果
+            ( my $otherpkg = $tok->symbol ) =~ s/^\%(.+)::$name$/$1/;
+            $results = $subref->( $otherpkg, $name, $results );
         }
     }
 
@@ -68,12 +83,12 @@ sub _walk_global_data {
 sub _print_global_data {
     my $results = _walk_global_data(@_);
 
-    foreach my $key (sort keys %$results) {
+    foreach my $key ( sort keys %$results ) {
         print $key, "\n";
         my @defs = @{ $results->{$key} };
 
         my $first = 0;
-        while (my $classdef = splice(@defs, 0, 1)) {
+        while ( my $classdef = splice( @defs, 0, 1 ) ) {
             my $class = $classdef->[0];
             my $meth  = $classdef->[1];
 
@@ -175,23 +190,32 @@ list, if it exists:
 =cut
 
 sub all_methods {
-    my $self = shift;
-    my $class = (ref $self ? ref $self : $self);
 
-    my $results = subroutines( $class );
-    $results = { map { $_ => { subs => $results->{$_} } }
-                     keys %$results };
+    # 所有方法方法 - 返回模块中定义的所有方法及其位置
+    # 包括子程序、全局变量映射和函数映射
+    my $self  = shift;
+    my $class = ( ref $self ? ref $self : $self );
 
-    my $globals = globals( $class );
-    foreach my $key (keys %$globals) {
+    # 获取子程序信息
+    my $results = subroutines($class);
+    $results = {
+        map { $_ => { subs => $results->{$_} } }
+            keys %$results
+    };
+
+    # 添加全局变量映射信息
+    my $globals = globals($class);
+    foreach my $key ( keys %$globals ) {
         $results->{$key}->{globals} = $globals->{$key};
     }
 
-    my $funcs = funcs( $class );
-    foreach my $key (keys %$funcs) {
+    # 添加函数映射信息
+    my $funcs = funcs($class);
+    foreach my $key ( keys %$funcs ) {
         $results->{$key}->{funcs} = $funcs->{$key};
     }
 
+    # 注释掉的代码用于初始化空数组
     #foreach my $key (keys %$results) {
     #    $results->{$key}->{subs}    ||= [];
     #    $results->{$key}->{globals} ||= [];
@@ -225,16 +249,16 @@ used at runtime is always:
 =cut
 
 sub subroutines {
-    my $self = shift;
-    my $class = (ref $self ? ref $self : $self);
+    my $self    = shift;
+    my $class   = ( ref $self ? ref $self : $self );
     my $results = {};
 
     my @super = superclasses($class);
-    foreach my $parent (reverse @super) {
-        my %sh = Module::Info->new_from_module( $parent )->subroutines;
+    foreach my $parent ( reverse @super ) {
+        my %sh   = Module::Info->new_from_module($parent)->subroutines;
         my @subs = grep { $_ !~ m/^_/ }
-                   map { $_ =~ s/^.+:://; $_ }  ## no critic
-                   keys %sh;
+            map { $_ =~ s/^.+:://; $_ }    ## no critic
+            keys %sh;
 
         foreach my $sub (@subs) {
             unshift @{ $results->{$sub} }, $parent;
@@ -268,7 +292,7 @@ reverse order, such that the mapping used by SNMP::Info is always:
 
 =cut
 
-sub globals { _walk_global_data(shift, 'GLOBALS') }
+sub globals { _walk_global_data( shift, 'GLOBALS' ) }
 
 =item funcs( $module || $object )
 
@@ -279,7 +303,7 @@ See L<SNMP::Info::Layer3/"GLOBALS"> for further detail.
 
 =cut
 
-sub funcs { _walk_global_data(shift, 'FUNCS') }
+sub funcs { _walk_global_data( shift, 'FUNCS' ) }
 
 =item munge( $module || $object )
 
@@ -305,7 +329,7 @@ in reverse order, such that the munge subroutine used by SNMP::Info is always:
 
 =cut
 
-sub munge { _walk_global_data(shift, 'MUNGE') }
+sub munge { _walk_global_data( shift, 'MUNGE' ) }
 
 =item file( $module )
 
@@ -314,10 +338,10 @@ Returns the filename from which Perl will load the given module.
 =cut
 
 sub file {
-    my $self = shift;
-    my $class = (ref $self ? ref $self : $self);
+    my $self  = shift;
+    my $class = ( ref $self ? ref $self : $self );
 
-    return Module::Info->new_from_module( $class )->file;
+    return Module::Info->new_from_module($class)->file;
 }
 
 =item superclasses( $class || $object )
@@ -330,11 +354,11 @@ Note this B<requires> the L<Class::ISA> distribution to be installed.
 =cut
 
 sub superclasses {
-    my $self = shift;
-    my $class = (ref $self ? ref $self : $self);
+    my $self  = shift;
+    my $class = ( ref $self ? ref $self : $self );
 
-    Module::Load::load( $class );
-    return Class::ISA::self_and_super_path( $class );
+    Module::Load::load($class);
+    return Class::ISA::self_and_super_path($class);
 }
 
 =item print_globals( $module || $object )
@@ -343,7 +367,7 @@ Pretty print the output of C<globals()>.
 
 =cut
 
-sub print_globals { _print_global_data(shift, 'GLOBALS') }
+sub print_globals { _print_global_data( shift, 'GLOBALS' ) }
 
 =item print_funcs( $module || $object )
 
@@ -351,7 +375,7 @@ Pretty print the output of C<funcs()>.
 
 =cut
 
-sub print_funcs { _print_global_data(shift, 'FUNCS') }
+sub print_funcs { _print_global_data( shift, 'FUNCS' ) }
 
 =item print_munge( $module || $object )
 
@@ -359,7 +383,7 @@ Pretty print the output of C<munge()>.
 
 =cut
 
-sub print_munge { _print_global_data(shift, 'MUNGE') }
+sub print_munge { _print_global_data( shift, 'MUNGE' ) }
 
 =item print_superclasses( $class || $object )
 
@@ -368,7 +392,7 @@ Pretty print the output of C<superclasses()>.
 =cut
 
 sub print_superclasses {
-    print join ("\n", superclasses(@_)), "\n";
+    print join( "\n", superclasses(@_) ), "\n";
 }
 
 =back

@@ -29,6 +29,9 @@
 
 package SNMP::Info::SONMP;
 
+# SONMP（SynOptics网络管理协议）模块 - 提供对SYNOPTICS-ROOT-MIB的SNMP接口
+# 用于获取SynOptics设备的网络拓扑和邻居发现信息
+
 use warnings;
 use strict;
 use Exporter;
@@ -37,7 +40,7 @@ use SNMP::Info;
 @SNMP::Info::SONMP::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::SONMP::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 

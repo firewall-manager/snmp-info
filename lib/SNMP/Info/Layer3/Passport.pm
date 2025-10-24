@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Passport
-#
+# SNMP::Info::Layer3::Passport - Passport网络设备SNMP接口模块
+# 本模块提供对Passport网络设备的SNMP信息获取功能
+# 支持Passport交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2016 Eric Miller
 # All rights reserved.
 #
@@ -32,43 +35,56 @@ package SNMP::Info::Layer3::Passport;
 use warnings;
 use strict;
 use Exporter;
-use SNMP::Info::SONMP;
-use SNMP::Info::RapidCity;
-use SNMP::Info::Layer3;
 
+# 导入Passport相关的功能模块
+use SNMP::Info::SONMP
+    ;    # SONMP（Synchronous Optical Network Management Protocol）功能
+use SNMP::Info::RapidCity;    # RapidCity功能
+use SNMP::Info::Layer3;       # 基础三层功能
+
+# 定义继承关系，继承SONMP、RapidCity和基础三层功能
 @SNMP::Info::Layer3::Passport::ISA
     = qw/SNMP::Info::SONMP SNMP::Info::RapidCity
     SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Passport::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层、RapidCity和SONMP MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS, %SNMP::Info::RapidCity::MIBS,
     %SNMP::Info::SONMP::MIBS,
 );
 
+# 定义全局变量，合并基础三层、RapidCity和SONMP全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS, %SNMP::Info::RapidCity::GLOBALS,
     %SNMP::Info::SONMP::GLOBALS,
 );
 
+# 定义函数映射，合并基础三层、RapidCity和SONMP函数
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS, %SNMP::Info::RapidCity::FUNCS,
     %SNMP::Info::SONMP::FUNCS,
 );
 
+# 定义数据转换函数，合并基础三层、RapidCity和SONMP转换函数
 %MUNGE = (
     %SNMP::Info::Layer3::MUNGE, %SNMP::Info::RapidCity::MUNGE,
     %SNMP::Info::SONMP::MUNGE,
 );
 
+# 获取Passport设备的型号信息
+# 从系统对象ID中提取型号名称
 sub model {
     my $passport = shift;
-    my $id       = $passport->id();
 
+    # 获取系统对象ID
+    my $id = $passport->id();
+
+    # 检查设备是否支持sysObjectID
     unless ( defined $id ) {
         print
             " SNMP::Info::Layer3::Passport::model() - Device does not support sysObjectID\n"
@@ -127,7 +143,7 @@ sub i_index {
     # Get VLAN Virtual Router Interfaces
     if (!defined $partial
         || (defined $model
-            && (  ( $partial > 2000 && $model =~ /^8[8631]|16|VSP/ )
+            && (   ( $partial > 2000 && $model =~ /^8[8631]|16|VSP/ )
                 || ( $partial > 256 && $model =~ /^1[012][05]0/ ) )
         )
         )
@@ -148,7 +164,7 @@ sub i_index {
     if ( defined $model and $model =~ /^8[86]/ ) {
 
         my $cpu_index = $passport->rc_cpu_ifindex($partial) || {};
-        my $virt_ip = $passport->rc_virt_ip();
+        my $virt_ip   = $passport->rc_virt_ip();
 
         # Get CPU Ethernet Interfaces
         foreach my $cid ( keys %$cpu_index ) {
@@ -185,7 +201,7 @@ sub interfaces {
 
     if (!defined $partial
         || (defined $model
-            && (  ( $partial > 2000 && $model =~ /^8[8631]|16|VSP/ )
+            && (   ( $partial > 2000 && $model =~ /^8[8631]|16|VSP/ )
                 || ( $partial > 256 && $model =~ /^1[012][05]0/ ) )
         )
         )
@@ -232,7 +248,10 @@ sub interfaces {
         }
 
         else {
-            if ($model =~ /VSP/ and $i_descr->{$iid} and $i_descr->{$iid} =~ m<Port\s+(\d+(?:/\d+)*)>) {
+            if (    $model =~ /VSP/
+                and $i_descr->{$iid}
+                and $i_descr->{$iid} =~ m<Port\s+(\d+(?:/\d+)*)> )
+            {
                 my $ps = $1;
                 $ps =~ s|/|.|g;
                 $if{$iid} = $ps;
@@ -269,7 +288,7 @@ sub i_mac {
     # Get VLAN Virtual Router Interfaces
     if (!defined $partial
         || (defined $model
-            && (  ( $partial > 2000 && $model =~ /^8[8631]|16|VSP/ )
+            && (   ( $partial > 2000 && $model =~ /^8[8631]|16|VSP/ )
                 || ( $partial > 256 && $model =~ /^1[012][05]0/ ) )
         )
         )
@@ -330,7 +349,7 @@ sub i_description {
     my $partial  = shift;
 
     my $i_descr = $passport->orig_i_description($partial) || {};
-    my $model = $passport->model();
+    my $model   = $passport->model();
 
     my %descr;
     foreach my $iid ( keys %$i_descr ) {
@@ -343,7 +362,7 @@ sub i_description {
     # Get VLAN Virtual Router Interfaces
     if (!defined $partial
         || (defined $model
-            && (  ( $partial > 2000 && $model =~ /^8[8631]|16|VSP/ )
+            && (   ( $partial > 2000 && $model =~ /^8[8631]|16|VSP/ )
                 || ( $partial > 256 && $model =~ /^1[012][05]0/ ) )
         )
         )
@@ -370,9 +389,9 @@ sub i_name {
     my $partial  = shift;
 
     my $model      = $passport->model();
-    my $i_index    = $passport->i_index($partial) || {};
-    my $rc_alias   = $passport->rc_alias($partial) || {};
-    my $i_alias    = $passport->i_alias($partial) || {};
+    my $i_index    = $passport->i_index($partial)     || {};
+    my $rc_alias   = $passport->rc_alias($partial)    || {};
+    my $i_alias    = $passport->i_alias($partial)     || {};
     my $i_name2    = $passport->orig_i_name($partial) || {};
     my $v_name     = {};
     my $vlan_index = {};
@@ -380,13 +399,13 @@ sub i_name {
 
     if (!defined $partial
         || (defined $model
-            && (  ( $partial > 2000 && $model =~ /^8[8631]|16|VSP/ )
+            && (   ( $partial > 2000 && $model =~ /^8[8631]|16|VSP/ )
                 || ( $partial > 256 && $model =~ /^1[012][05]0/ ) )
         )
         )
     {
-        $v_name     = $passport->v_name()     || {};
-        $vlan_index = $passport->rc_vlan_if() || {};
+        $v_name       = $passport->v_name()     || {};
+        $vlan_index   = $passport->rc_vlan_if() || {};
         %reverse_vlan = reverse %$vlan_index;
     }
 
@@ -414,14 +433,17 @@ sub i_name {
         }
 
         elsif (
-            ( $iid > 2000 and defined $model and $model =~ /^8[8631]|16|VSP/ )
+            (       $iid > 2000
+                and defined $model
+                and $model =~ /^8[8631]|16|VSP/
+            )
             or (    $iid > 256
                 and defined $model
                 and $model =~ /^1[012][05]0/ )
             )
         {
-            my $vlan_idx = $reverse_vlan{$iid};
-            my $vlan_name  = $v_name->{$vlan_idx};
+            my $vlan_idx  = $reverse_vlan{$iid};
+            my $vlan_name = $v_name->{$vlan_idx};
             next unless defined $vlan_name;
 
             $i_name{$iid} = $vlan_name;
@@ -449,17 +471,19 @@ sub ip_index {
     my $passport = shift;
     my $partial  = shift;
 
-    my $model = $passport->model();
+    my $model    = $passport->model();
     my $ip_index = $passport->SUPER::ip_index($partial) || {};
 
     my %ip_index;
     foreach my $ip ( keys %$ip_index ) {
         my $iid = $ip_index->{$ip};
         next unless defined $iid;
+
         # Skip VSP default CPU addresses
-        next if ($ip =~ /^192\.168\.1\.1/);
+        next if ( $ip =~ /^192\.168\.1\.1/ );
+
         # Skip default CPU addresses
-        next if ($ip =~ /^192\.168\.168\.16[89]/);
+        next if ( $ip =~ /^192\.168\.168\.16[89]/ );
 
         $ip_index{$ip} = $iid;
     }
@@ -467,15 +491,16 @@ sub ip_index {
     # Only 8600 has CPU and Virtual Management IP
     if ( defined $model and $model =~ /^8[86]/ ) {
 
-        my $cpu_ip = $passport->rc_cpu_ip($partial) || {};
+        my $cpu_ip  = $passport->rc_cpu_ip($partial) || {};
         my $virt_ip = $passport->rc_virt_ip($partial);
 
         # Get CPU Ethernet IP
         foreach my $cid ( keys %$cpu_ip ) {
             my $c_ip = $cpu_ip->{$cid};
             next unless defined $c_ip;
+
             # Skip default CPU addresses
-            next if ($c_ip =~ /192\.168\.168\.16[89]/);
+            next if ( $c_ip =~ /192\.168\.168\.16[89]/ );
 
             $ip_index{$c_ip} = $cid;
         }
@@ -491,15 +516,17 @@ sub ip_netmask {
     my $passport = shift;
     my $partial  = shift;
 
-    my $model = $passport->model();
+    my $model   = $passport->model();
     my $ip_mask = $passport->SUPER::ip_netmask($partial) || {};
 
     my %ip_index;
     foreach my $iid ( keys %$ip_mask ) {
+
         # Skip VSP default CPU addresses
-        next if ($iid =~ /^192\.168\.1\./);
+        next if ( $iid =~ /^192\.168\.1\./ );
+
         # Skip default CPU addresses
-        next if ($iid =~ /^192\.168\.168\.16[89]/);
+        next if ( $iid =~ /^192\.168\.168\.16[89]/ );
         my $mask = $ip_mask->{$iid};
         next unless defined $mask;
 
@@ -509,8 +536,8 @@ sub ip_netmask {
     # Only 8600 has CPU and Virtual Management IP
     if ( defined $model and $model =~ /^8[86]/ ) {
 
-        my $cpu_ip    = $passport->rc_cpu_ip($partial)    || {};
-        my $cpu_mask  = $passport->rc_cpu_mask($partial)  || {};
+        my $cpu_ip    = $passport->rc_cpu_ip($partial)   || {};
+        my $cpu_mask  = $passport->rc_cpu_mask($partial) || {};
         my $virt_ip   = $passport->rc_virt_ip($partial);
         my $virt_mask = $passport->rc_virt_mask($partial) || {};
 
@@ -518,8 +545,9 @@ sub ip_netmask {
         foreach my $iid ( keys %$cpu_mask ) {
             my $c_ip = $cpu_ip->{$iid};
             next unless defined $c_ip;
+
             # Skip default CPU addresses
-            next if ($c_ip =~ /192\.168\.168\.16[89]/);
+            next if ( $c_ip =~ /192\.168\.168\.16[89]/ );
             my $c_mask = $cpu_mask->{$iid};
             next unless defined $c_mask;
 
@@ -601,8 +629,9 @@ sub index_factor {
 }
 
 sub slot_offset {
-    my $passport     = shift;
-    my $model        = $passport->model();
+    my $passport = shift;
+    my $model    = $passport->model();
+
     # Newer VSP 4K and 8K start at an index of 192 ~ slot 3 but really slot 1
     return -2
         if ( defined $model and $model =~ /^VSP[478]/ );
@@ -645,11 +674,11 @@ sub bp_index {
 # We have devices which support BRIDGE-MIB, Q-BRIDGE-MIB, and RAPID-CITY
 # exclusively.  Use standards-based first and fall back to RAPID-CITY.
 sub fw_mac {
-    my $passport  = shift;
-    my $partial   = shift;
+    my $passport = shift;
+    my $partial  = shift;
 
     my $qb = $passport->SUPER::fw_mac($partial);
-    return $qb if (ref {} eq ref $qb and scalar keys %$qb);
+    return $qb if ( ref {} eq ref $qb and scalar keys %$qb );
 
     my $qb_fw_port = $passport->rcBridgeTpFdbPort($partial);
     my $qb_fw_mac  = {};
@@ -661,31 +690,31 @@ sub fw_mac {
 }
 
 sub fw_port {
-    my $passport  = shift;
-    my $partial   = shift;
+    my $passport = shift;
+    my $partial  = shift;
 
     my $qb = $passport->SUPER::fw_port($partial);
-    return $qb if (ref {} eq ref $qb and scalar keys %$qb);
+    return $qb if ( ref {} eq ref $qb and scalar keys %$qb );
 
     return $passport->rcBridgeTpFdbPort($partial);
 }
 
 sub fw_status {
-    my $passport  = shift;
-    my $partial   = shift;
+    my $passport = shift;
+    my $partial  = shift;
 
     my $qb = $passport->SUPER::fw_status($partial);
-    return $qb if (ref {} eq ref $qb and scalar keys %$qb);
+    return $qb if ( ref {} eq ref $qb and scalar keys %$qb );
 
     return $passport->rcBridgeTpFdbStatus($partial);
 }
 
 sub qb_fw_vlan {
-    my $passport  = shift;
-    my $partial   = shift;
+    my $passport = shift;
+    my $partial  = shift;
 
     my $qb = $passport->SUPER::qb_fw_vlan($partial);
-    return $qb if (ref {} eq ref $qb and scalar keys %$qb);
+    return $qb if ( ref {} eq ref $qb and scalar keys %$qb );
 
     my $qb_fw_port = $passport->rcBridgeTpFdbPort($partial);
     my $qb_fw_vlan = {};
@@ -704,13 +733,12 @@ sub _rc_fdbtable_index {
     return ( $fdb_id, join( ':', map { sprintf "%02x", $_ } @values ) );
 }
 
-
 # Pseudo ENTITY-MIB methods
 
 sub e_index {
     my $passport = shift;
 
-    my $model = $passport->model();
+    my $model   = $passport->model();
     my $rc_ps_t = $passport->rc_ps_type() || {};
 
     # We're going to hack an index: Slot/Mda/Position
@@ -802,7 +830,7 @@ sub e_descr {
 
     my $model = $passport->model();
     my $rc_ps = $passport->rc_ps_detail() || {};
-    my $rc_ch = $passport->chassis() || '';
+    my $rc_ch = $passport->chassis()      || '';
     $rc_ch =~ s/a//;
 
     my %rc_e_descr;
@@ -937,7 +965,7 @@ sub e_type {
 sub e_name {
     my $passport = shift;
 
-    my $model = $passport->model();
+    my $model    = $passport->model();
     my $rc_e_idx = $passport->e_index() || {};
 
     my %rc_e_name;
@@ -948,7 +976,7 @@ sub e_name {
             next;
         }
 
-        my $mod = int( substr( $iid, -4, 2 ) );
+        my $mod  = int( substr( $iid, -4, 2 ) );
         my $slot = substr( $iid, -6, 2 );
 
         if ( $iid =~ /^9(\d)/ and length $iid > 5 ) {
@@ -1126,8 +1154,8 @@ sub e_pos {
             $rc_e_pos{$iid} = -1;
             next;
         }
-        my $sub = int( substr( $iid, -2, 2 ) );
-        my $mod = int( substr( $iid, -4, 2 ) );
+        my $sub  = int( substr( $iid, -2, 2 ) );
+        my $mod  = int( substr( $iid, -4, 2 ) );
         my $slot = substr( $iid, -6, 2 );
         if ( $iid =~ /(00){2}$/ ) {
             $rc_e_pos{$iid} = $slot;

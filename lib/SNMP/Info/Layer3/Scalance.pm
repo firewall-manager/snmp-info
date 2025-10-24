@@ -1,4 +1,6 @@
-# SNMP::Info::Layer3::Scalance - SNMP Interface to Siemens Scalance
+# SNMP::Info::Layer3::Scalance - Siemens Scalance网络设备SNMP接口模块
+# 本模块提供对Siemens Scalance网络设备的SNMP信息获取功能
+# 支持Siemens Scalance交换机和路由器的网络管理
 #
 # Copyright (c) 2019 Christoph Handel GSI Helmholtzzentrum fuer
 # Schwerionenforschung
@@ -17,7 +19,7 @@
 #     * Redistributions in binary form must reproduce the above copyright
 #       notice, this list of conditions and the following disclaimer in the
 #       documentation and/or other materials provided with the distribution.
-#     * Neither the name of the University of California, Santa Cruz , 
+#     * Neither the name of the University of California, Santa Cruz ,
 #       the GSI Helmholtzzentrum fuer Schwerionenforschung, nor the
 #       names of its contributors may be used to endorse or promote products
 #       derived from this software without specific prior written permission
@@ -48,41 +50,44 @@ use SNMP::Info::MAU;
     SNMP::Info::Layer3
     SNMP::Info::MAU
     Exporter
-/;
+    /;
 @SNMP::Info::Layer3::Scalance::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %PORTSTAT, %MODEL_MAP, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %PORTSTAT, %MODEL_MAP, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层、MAU和Scalance专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
     %SNMP::Info::MAU::MIBS,
-    'SN-MSPS-SCX-MIB' => 'snMsps',
-    'AUTOMATION-SYSTEM-MIB' => 'automationManufacturerId',
+    'SN-MSPS-SCX-MIB'       => 'snMsps',    # Siemens MSPS SCX MIB
+    'AUTOMATION-SYSTEM-MIB' => 'automationManufacturerId',    # 自动化系统MIB
 );
 
+# 定义全局变量，合并基础三层、MAU和Scalance专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
     %SNMP::Info::MAU::GLOBALS,
-    'serial1'      => 'automationSerialNumber.0',
-    'ps1_status' => 'snMspsPowerSupply1State.0',
-    'ps2_status' => 'snMspsPowerSupply2State.0',
-    'os_ver'   => 'automationSwRevision.0',
+    'serial1'    => 'automationSerialNumber.0',               # Scalance序列号
+    'ps1_status' => 'snMspsPowerSupply1State.0',              # Scalance电源1状态
+    'ps2_status' => 'snMspsPowerSupply2State.0',              # Scalance电源2状态
+    'os_ver'     => 'automationSwRevision.0',                 # Scalance软件版本
 );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-    %SNMP::Info::MAU::FUNCS,
-);
+# 定义函数映射，合并基础三层和MAU函数
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, %SNMP::Info::MAU::FUNCS, );
 
+# 定义数据转换函数，合并基础三层和MAU转换函数
 %MUNGE = (
-    # Inherit all the built in munging
+
+    # 继承所有内置的数据转换
     %SNMP::Info::Layer3::MUNGE,
     %SNMP::Info::MAU::MUNGE,
 );
 
 sub layers {
+
     # at least x500 reports value 72, which is layer 4+7
     # but it sure is a bridge and can do 2 and 3
     return '00000111';
@@ -98,38 +103,43 @@ sub vendor {
 
 sub model {
     my $scalance = shift;
+
     # object id is only the general class (x500, x400, etc)
     # extract something meaningful from the description
     # my $id = $scalance->id();
     my $description = $scalance->description();
-    # Siemens, SIMATIC NET, SCALANCE XR524-8C 2PS, 6GK5 524-8GS00-4AR2, HW: Version 1,...
+
+# Siemens, SIMATIC NET, SCALANCE XR524-8C 2PS, 6GK5 524-8GS00-4AR2, HW: Version 1,...
     $description =~ s/.*?(SCALANCE .*?),.*/$1/;
     return $description;
 }
 
 sub mac {
+
     # use dot1dBaseBridgeAddress
     my $scalance = shift;
     return $scalance->b_mac();
 }
 
 sub os_ver {
+
     # clean up os_ver string
     my $scalance = shift;
-    my $result = $scalance->SUPER::os_ver();
+    my $result   = $scalance->SUPER::os_ver();
     $result =~ s/^V//;
     return $result;
 }
 
 sub i_description {
-    # munge interface descriptions, from
-    #
-    # Siemens, SIMATIC NET, SCALANCE XR524-8C 2PS, 6GK5 524-8GS00-4AR2, 
-    #    HW: Version 1, FW: Version V06.02.02, SERIAL, Ethernet Port, R0/S0/X1 P16
-    #
-    # to
-    #
-    # R0/S0/X1 P16
+
+# munge interface descriptions, from
+#
+# Siemens, SIMATIC NET, SCALANCE XR524-8C 2PS, 6GK5 524-8GS00-4AR2,
+#    HW: Version 1, FW: Version V06.02.02, SERIAL, Ethernet Port, R0/S0/X1 P16
+#
+# to
+#
+# R0/S0/X1 P16
 
     my $scalance = shift;
 
@@ -139,8 +149,9 @@ sub i_description {
         my $descr = $orig->{$iid};
         my $short;
         ($short) = $descr =~ /.*(?:Port, |VLAN, )(.*)$/;
-        if ( ! $short ) {
-            # splitting at VLAN/PORT failed, just the part after the last comma
+        if ( !$short ) {
+
+           # splitting at VLAN/PORT failed, just the part after the last comma
             ($short) = $descr =~ /.*, (.*)$/;
         }
         $result{$iid} = $short;
@@ -152,15 +163,14 @@ sub lldp_ip {
     my $scalance = shift;
     my %result;
     my $remotes = $scalance->lldp_rem_sysname();
-    foreach my $port ( keys %$remotes) {
-	my $ip = gethostbyname($remotes->{$port});
-	if ($ip) {
-	    $result{$port} = inet_ntoa($ip);
-	}
+    foreach my $port ( keys %$remotes ) {
+        my $ip = gethostbyname( $remotes->{$port} );
+        if ($ip) {
+            $result{$port} = inet_ntoa($ip);
+        }
     }
-    return \%result
-};
-
+    return \%result;
+}
 
 1;
 __END__

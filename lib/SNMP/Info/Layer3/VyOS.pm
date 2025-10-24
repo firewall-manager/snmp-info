@@ -1,6 +1,7 @@
-package SNMP::Info::Layer3::VyOS;
-
-# SNMP::Info::Layer3::VyOS
+# SNMP::Info::Layer3::VyOS - VyOS路由器SNMP接口模块
+#
+# 本模块提供对VyOS路由器的SNMP信息获取功能
+# 支持VyOS开源网络操作系统的网络管理
 #
 # Copyright (c) 2013 Eric Miller
 # All rights reserved.
@@ -29,6 +30,7 @@ package SNMP::Info::Layer3::VyOS;
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+package SNMP::Info::Layer3::VyOS;
 
 use strict;
 use warnings;
@@ -38,17 +40,13 @@ use SNMP::Info::Layer3;
 @SNMP::Info::Layer3::VyOS::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::VyOS::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer2::MIBS, %SNMP::Info::Layer3::MIBS,
-);
+%MIBS = ( %SNMP::Info::Layer2::MIBS, %SNMP::Info::Layer3::MIBS, );
 
-%GLOBALS = (
-    %SNMP::Info::Layer2::GLOBALS, %SNMP::Info::Layer3::GLOBALS,
-);
+%GLOBALS = ( %SNMP::Info::Layer2::GLOBALS, %SNMP::Info::Layer3::GLOBALS, );
 
 %FUNCS = ( %SNMP::Info::Layer2::FUNCS, %SNMP::Info::Layer3::FUNCS, );
 
@@ -63,9 +61,10 @@ sub os {
 
     my $ver = $vyos->description() || '';
 
-    if((lc $ver) =~ /vyos/){
+    if ( ( lc $ver ) =~ /vyos/ ) {
         return 'VyOS';
-    }else{
+    }
+    else {
         return 'Vyatta';
     }
 }
@@ -85,7 +84,7 @@ sub os_ver {
 
     my $ver = $vyos->description() || '';
 
-    my @myver = reverse split(/ /, $ver);
+    my @myver = reverse split( / /, $ver );
 
     return $myver[0];
 }

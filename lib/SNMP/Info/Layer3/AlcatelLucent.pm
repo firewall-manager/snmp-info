@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::AlcatelLucent
-#
+# SNMP::Info::Layer3::AlcatelLucent - 阿尔卡特朗讯网络设备SNMP接口模块
+# 本模块提供对阿尔卡特朗讯网络设备的SNMP信息获取功能
+# 支持阿尔卡特朗讯交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2008 Bill Fenner
 #
 # Redistribution and use in source and binary forms, with or without
@@ -32,95 +35,117 @@ use strict;
 use warnings;
 
 use Exporter;
-use SNMP::Info::Layer3;
-use SNMP::Info::MAU;
-use SNMP::Info::AMAP;
-# Use LLDP
-# (or at least try.  The versions I've seen have two problems:
-# 1. they report ifIndex values as 'local'; we don't support ifIndex
-#    but *could*
-# 2. They report 0.0.0.0 as the management address
-# )
-use SNMP::Info::LLDP;
 
+# 导入阿尔卡特朗讯相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+use SNMP::Info::MAU;       # MAU（介质连接单元）功能
+use SNMP::Info::AMAP;      # AMAP（地址映射）功能
+
+# 使用LLDP
+# （或者至少尝试。我看到的版本有两个问题：
+# 1. 它们将ifIndex值报告为'local'；我们不支持ifIndex但*可以*支持
+# 2. 它们将0.0.0.0报告为管理地址
+# ）
+use SNMP::Info::LLDP;    # LLDP（链路层发现协议）功能
+
+# 定义继承关系，继承多个功能模块
 @SNMP::Info::Layer3::AlcatelLucent::ISA = qw/SNMP::Info::AMAP SNMP::Info::LLDP
     SNMP::Info::MAU SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::AlcatelLucent::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并所有继承模块的MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
     %SNMP::Info::MAU::MIBS,
     %SNMP::Info::LLDP::MIBS,
     %SNMP::Info::AMAP::MIBS,
-    'ALCATEL-IND1-DEVICES'     => 'familyOmniSwitch7000',
-    'ALCATEL-IND1-CHASSIS-MIB' => 'chasEntPhysOperStatus',
-    'ALU-POWER-ETHERNET-MIB'   => 'pethPsePortDetectionStatus',
+    'ALCATEL-IND1-DEVICES'     => 'familyOmniSwitch7000',      # 阿尔卡特朗讯设备MIB
+    'ALCATEL-IND1-CHASSIS-MIB' => 'chasEntPhysOperStatus',     # 阿尔卡特朗讯机箱MIB
+    'ALU-POWER-ETHERNET-MIB' => 'pethPsePortDetectionStatus',  # 阿尔卡特朗讯PoE MIB
 );
 
-# Alcatel provides their own version of the POWER-ETHERNET-MIB,
-# off in vendor-space, without renaming any of the objects.
-# This means we have to *not* load the POWER-ETHERNET-MIB
-# but can then still use the standard PowerEthernet module,
-# but cannot try both so we hope Alcatel doesn't stop supporting
-# their private version even if they get around to supporting the
-# standard.
+# 阿尔卡特朗讯提供他们自己的POWER-ETHERNET-MIB版本，
+# 在厂商空间中，没有重命名任何对象。
+# 这意味着我们必须*不*加载标准的POWER-ETHERNET-MIB
+# 但仍然可以使用标准的PowerEthernet模块，
+# 但不能同时尝试两者，所以我们希望阿尔卡特朗讯不会停止支持
+# 他们的私有版本，即使他们开始支持标准版本。
 delete $MIBS{'POWER-ETHERNET-MIB'};
 
+# 定义全局变量，合并所有继承模块的全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS, %SNMP::Info::MAU::GLOBALS,
-    %SNMP::Info::LLDP::GLOBALS, %SNMP::Info::AMAP::GLOBALS,
+    %SNMP::Info::LLDP::GLOBALS,   %SNMP::Info::AMAP::GLOBALS,
 );
 
+# 定义函数映射，合并所有继承模块的函数
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS, %SNMP::Info::MAU::FUNCS,
-    %SNMP::Info::LLDP::FUNCS, %SNMP::Info::AMAP::FUNCS,
+    %SNMP::Info::LLDP::FUNCS,   %SNMP::Info::AMAP::FUNCS,
 );
 
+# 定义数据转换函数，合并所有继承模块的转换函数
 %MUNGE = (
     %SNMP::Info::Layer3::MUNGE, %SNMP::Info::MAU::MUNGE,
-    %SNMP::Info::LLDP::MUNGE, %SNMP::Info::AMAP::MUNGE,
+    %SNMP::Info::LLDP::MUNGE,   %SNMP::Info::AMAP::MUNGE,
 );
 
-# use MAU-MIB for admin. duplex and admin. speed
+# 使用MAU-MIB获取管理双工模式和管理速度
+# 将阿尔卡特朗讯的双工管理方法指向MAU模块的方法
 *SNMP::Info::Layer3::AlcatelLucent::i_duplex_admin
     = \&SNMP::Info::MAU::mau_i_duplex_admin;
+
+# 将阿尔卡特朗讯的速度管理方法指向MAU模块的方法
 *SNMP::Info::Layer3::AlcatelLucent::i_speed_admin
     = \&SNMP::Info::MAU::mau_i_speed_admin;
 
+# 获取阿尔卡特朗讯设备的型号信息
+# 从系统对象ID中提取并清理型号名称
 sub model {
-    my $alu   = shift;
-    my $id    = $alu->id();
+    my $alu = shift;
+
+    # 获取系统对象ID
+    my $id = $alu->id();
+
+    # 使用SNMP对象ID翻译功能获取型号名称
     my $model = &SNMP::translateObj($id);
 
+    # 如果翻译失败，返回原始ID
     return $id unless defined $model;
 
+    # 清理型号名称，移除device前缀
     $model =~ s/^device//;
 
+    # 返回清理后的型号名称
     return $model;
 }
 
+# 获取阿尔卡特朗讯设备的操作系统信息
+# 返回固定的AOS操作系统标识
 sub os {
     return 'AOS';
 }
 
+# 获取阿尔卡特朗讯设备的厂商信息
+# 返回固定的阿尔卡特朗讯厂商标识
 sub vendor {
     return 'alcatel-lucent';
 }
 
 sub os_ver {
-   my $alu = shift;
+    my $alu = shift;
 
-   my $descr = $alu->description();
-   if (defined ($descr)) {
-     return $1 if $descr =~ m/\b(\d[\.\d]+R\d+) (?:GA|Service Release), /;
-   }
+    my $descr = $alu->description();
+    if ( defined($descr) ) {
+        return $1 if $descr =~ m/\b(\d[\.\d]+R\d+) (?:GA|Service Release), /;
+    }
 
-   # No clue what this will try but hey
-   return $alu->SUPER::os_ver();
+    # No clue what this will try but hey
+    return $alu->SUPER::os_ver();
 }
 
 # ps1_type, ps1_status, ps2_type, ps2_status:

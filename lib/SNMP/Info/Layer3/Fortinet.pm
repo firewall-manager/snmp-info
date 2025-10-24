@@ -1,4 +1,7 @@
-# SNMP::Info::Layer3::Fortinet
+# SNMP::Info::Layer3::Fortinet - Fortinet防火墙设备SNMP接口模块
+#
+# 本模块提供对Fortinet防火墙设备的SNMP信息获取功能
+# 支持FortiGate系列防火墙和网络安全设备的网络管理
 #
 # Copyright (c) 2014 Eric Miller
 # All rights reserved.
@@ -32,40 +35,36 @@ package SNMP::Info::Layer3::Fortinet;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
-use SNMP::Info::Aggregate 'agg_ports_ifstack';
+
+# 导入Fortinet相关的功能模块
+use SNMP::Info::Layer3;                           # 基础三层功能
+use SNMP::Info::Aggregate 'agg_ports_ifstack';    # 聚合端口功能
 
 @SNMP::Info::Layer3::Fortinet::ISA = qw/
     SNMP::Info::Layer3
     SNMP::Info::Aggregate
     Exporter
-/;
+    /;
 @SNMP::Info::Layer3::Fortinet::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE);
+our ( $VERSION, %GLOBALS, %FUNCS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
 %MIBS = (
     %SNMP::Info::Layer3::MIBS,
     %SNMP::Info::Aggregate::MIBS,
-    'FORTINET-CORE-MIB'      => 'fnSysSerial',
-    'FORTINET-FORTIGATE-MIB' => 'fgVdMaxVdoms',
+    'FORTINET-CORE-MIB'                       => 'fnSysSerial',
+    'FORTINET-FORTIGATE-MIB'                  => 'fgVdMaxVdoms',
     'FORTINET-FORTIMANAGER-FORTIANALYZER-MIB' => 'fmSysVersion',
-    'FORTINET-FORTIAUTHENTICATOR-MIB' => 'facSysVersion',
+    'FORTINET-FORTIAUTHENTICATOR-MIB'         => 'facSysVersion',
 );
 
-%GLOBALS = (
-    %SNMP::Info::Layer3::GLOBALS,
-);
+%GLOBALS = ( %SNMP::Info::Layer3::GLOBALS, );
 
-%FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer3::MUNGE, );
 
 sub vendor {
     return 'fortinet';
@@ -96,7 +95,7 @@ sub interfaces {
 
 sub model {
     my $fortinet = shift;
-    my $id = $fortinet->id() || '';
+    my $id       = $fortinet->id() || '';
 
     my $model = &SNMP::translateObj($id);
 
@@ -110,21 +109,35 @@ sub os {
     return 'fortios';
 }
 
+# 获取Fortinet设备的FortiOS版本信息
+# 支持多种Fortinet设备类型的版本获取
 sub os_ver {
     my $fortinet = shift;
 
-    my $ver = $fortinet->fgSysVersion() || $fortinet->fmSysVersion() || $fortinet->facSysVersion() || '';
+    # 尝试从多个Fortinet MIB获取版本信息
+    # 按优先级顺序尝试不同的版本字段
+    my $ver = $fortinet->fgSysVersion()    # FortiGate系统版本
+        || $fortinet->fmSysVersion()       # FortiManager系统版本
+        || $fortinet->facSysVersion()      # FortiAnalyzer系统版本
+        || '';
 
+    # 使用正则表达式提取版本号
+    # 匹配数字和点号的组合，如：6.0.1, 5.6.3
     if ( $ver =~ /(\d+[\.\d]+)/ ) {
         return $1;
     }
 
+    # 如果正则匹配失败，返回原始版本字符串
     return $ver;
 }
 
+# 获取Fortinet设备的序列号
+# 从Fortinet专用MIB获取设备序列号信息
 sub serial {
     my $fortinet = shift;
 
+    # 使用Fortinet网络MIB获取系统序列号
+    # fnSysSerial: Fortinet网络系统序列号
     return $fortinet->fnSysSerial();
 }
 

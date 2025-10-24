@@ -37,25 +37,17 @@ use SNMP::Info::Layer7;
 @SNMP::Info::Layer7::Arbor::ISA       = qw/SNMP::Info::Layer7 Exporter/;
 @SNMP::Info::Layer7::Arbor::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer7::MIBS,
-);
+%MIBS = ( %SNMP::Info::Layer7::MIBS, );
 
-%GLOBALS = (
-    %SNMP::Info::Layer7::GLOBALS,
-);
+%GLOBALS = ( %SNMP::Info::Layer7::GLOBALS, );
 
-%FUNCS = (
-    %SNMP::Info::Layer7::FUNCS,
-    );
+%FUNCS = ( %SNMP::Info::Layer7::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer7::MUNGE,
-    );
+%MUNGE = ( %SNMP::Info::Layer7::MUNGE, );
 
 sub vendor {
     return 'arbor';
@@ -66,36 +58,35 @@ sub os {
 }
 
 sub serial {
-  my $Arbor = shift;
-  my $descr = $Arbor->description() || '';
-  my $serial = undef;
+    my $Arbor  = shift;
+    my $descr  = $Arbor->description() || '';
+    my $serial = undef;
 
-  $serial = $1 if ( $descr =~ /Serial Number: ([\w\-]+)/i );
-  $serial = $1 if ( $descr =~ /Serial: ([\w\-]+)/i );
+    $serial = $1 if ( $descr =~ /Serial Number: ([\w\-]+)/i );
+    $serial = $1 if ( $descr =~ /Serial: ([\w\-]+)/i );
 
-  return $serial;
+    return $serial;
 }
 
 sub model {
-  my $Arbor = shift;
-  my $descr = $Arbor->description() || '';
-  my $model = undef;
+    my $Arbor = shift;
+    my $descr = $Arbor->description() || '';
+    my $model = undef;
 
-  $model = $1 if ( $descr =~ /Model: ([\w\-]+) /i );
+    $model = $1 if ( $descr =~ /Model: ([\w\-]+) /i );
 
-  return $model;
+    return $model;
 }
 
 sub os_ver {
-  my $Arbor = shift;
-  my $descr = $Arbor->description() || '';
-  my $os_ver = undef;
+    my $Arbor  = shift;
+    my $descr  = $Arbor->description() || '';
+    my $os_ver = undef;
 
-  $os_ver = $1 if ( $descr =~ /Peakflow \w+ ([\.\d]+) /i );
+    $os_ver = $1 if ( $descr =~ /Peakflow \w+ ([\.\d]+) /i );
 
-  return $os_ver;
+    return $os_ver;
 }
-
 
 1;
 

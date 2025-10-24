@@ -1,46 +1,77 @@
 #!/usr/bin/perl -w
 # $Id$
 
+# ============================================================================
+# 版本号批量更新工具
+# ============================================================================
+# 用途：批量更新SNMP::Info模块中所有.pm文件的版本号
+# 功能：递归扫描lib目录，更新$VERSION变量和版本字符串
+# 输入：新版本号作为命令行参数
+# 输出：更新后的.pm文件
+# ============================================================================
+
 use File::Glob qw/bsd_glob/;
 
+# 递归获取lib目录下的所有.pm文件
 my @pms = glob_rec("./lib");
 
+# 获取新版本号，如果没有提供则退出
 $new_version = shift @ARGV || die "missing new version\n";
 
+# 遍历所有.pm文件进行版本号更新
 foreach my $p (@pms) {
     print "$p\n";
 
+    # 备份原文件
     rename($p,"$p.orig");
     open (O,"<$p.orig") or die;
     open (P,">$p") or die "Can't open $p for write. $!\n";
 
+    # 逐行处理文件内容
     while (<O>) {
+        # 更新$VERSION变量（匹配格式：$VERSION = 'x.x.x';）
         s/^\s*\$VERSION\s+=\s*'[^']+'\s*;/\$VERSION = '$new_version';/;
+        
+        # 更新版本字符串（匹配格式：SNMP::Info - Version x.x.x）
         s/^SNMP::Info - Version [\d.]+$/SNMP::Info - Version $new_version/;
+        
+        # 输出处理后的行
         print P;
     }
 
+    # 关闭文件并删除备份
     close O;
     close P or die "Can't write $p. $!\n";
     unlink("$p.orig");
-    #last;
+    #last;  # 注释掉，处理所有文件
 }
 
+# ============================================================================
+# 递归文件扫描函数
+# ============================================================================
+# 功能：递归扫描目录，收集所有.pm文件
+# 输入：目录路径
+# 输出：.pm文件路径数组
+# ============================================================================
 sub glob_rec {
-    my $dir = shift;
+    my $dir = shift;  # 获取目录路径
 
+    # 获取目录下的所有文件和子目录
     my @files = bsd_glob("$dir/*");
 
-    my @pms;
+    my @pms;  # 存储.pm文件的数组
 
+    # 遍历所有文件和目录
     foreach my $f (@files) {
-        next if $f eq '\.$';
+        next if $f eq '\.$';  # 跳过当前目录标记
 
         if (-d $f) {
+            # 如果是目录，递归扫描
             push @pms, glob_rec($f);
             next;
         }
 
+        # 如果是.pm文件，添加到结果数组
         push @pms,$f if $f =~ /.pm$/;
     }
 

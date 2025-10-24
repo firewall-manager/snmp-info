@@ -29,6 +29,9 @@
 
 package SNMP::Info::AMAP;
 
+# AMAP（Alcatel交换机间协议）模块 - 提供对ALCATEL-IND1-INTERSWITCH-PROTOCOL-MIB的SNMP接口
+# 用于获取Alcatel设备间的AMAP协议信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -37,19 +40,19 @@ use SNMP::Info;
 @SNMP::Info::AMAP::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::AMAP::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-  'ALCATEL-IND1-INTERSWITCH-PROTOCOL-MIB' => 'aipAMAPRemDeviceType',
-);
+%MIBS
+    = ( 'ALCATEL-IND1-INTERSWITCH-PROTOCOL-MIB' => 'aipAMAPRemDeviceType', );
 
 %GLOBALS = (
 
 );
 
 %FUNCS = (
+
     # ALCATEL-IND1-INTERSWITCH-PROTOCOL-MIB::aipAMAPRemHostname
     'amap_rem_sysname' => 'aipAMAPRemHostname',
 );

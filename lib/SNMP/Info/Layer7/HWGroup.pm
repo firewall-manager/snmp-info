@@ -37,14 +37,11 @@ use SNMP::Info::Layer7;
 @SNMP::Info::Layer7::HWGroup::ISA       = qw/SNMP::Info::Layer7/;
 @SNMP::Info::Layer7::HWGroup::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer7::MIBS,
-    'HWG-STE-MIB' => 'hwgroup',
-);
+%MIBS = ( %SNMP::Info::Layer7::MIBS, 'HWG-STE-MIB' => 'hwgroup', );
 
 %GLOBALS = (%SNMP::Info::Layer7::GLOBALS);
 

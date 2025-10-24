@@ -1,4 +1,7 @@
-# SNMP::Info::Layer3::Huawei
+# SNMP::Info::Layer3::Huawei - 华为网络设备SNMP接口模块
+#
+# 本模块提供对华为网络设备的SNMP信息获取功能
+# 支持华为交换机和路由器的网络管理
 #
 # Copyright (c) 2018 Jeroen van Ingen and Eric Miller
 # All rights reserved.
@@ -32,236 +35,309 @@ package SNMP::Info::Layer3::Huawei;
 use strict;
 use warnings;
 use Exporter;
+
+# 导入基础三层功能模块
 use SNMP::Info::Layer3;
+
+# 导入IEEE 802.3ad链路聚合功能模块
 use SNMP::Info::IEEE802dot3ad;
 
+# 定义继承关系，继承IEEE 802.3ad、基础三层功能和导出器
 @SNMP::Info::Layer3::Huawei::ISA = qw/
     SNMP::Info::IEEE802dot3ad
     SNMP::Info::Layer3
     Exporter
     /;
+
+# 定义导出函数
 @SNMP::Info::Layer3::Huawei::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层、IEEE 802.3ad和华为专用MIB
 %MIBS = (
-    %SNMP::Info::Layer3::MIBS,
-    %SNMP::Info::IEEE802dot3ad::MIBS,
-    'HUAWEI-MIB'               => 'quidway',
-    'HUAWEI-PORT-MIB'          => 'hwEthernetDuplex',
-    'HUAWEI-IF-EXT-MIB'        => 'hwTrunkIfIndex',
-    'HUAWEI-L2IF-MIB'          => 'hwL2IfPortIfIndex',
-    'HUAWEI-POE-MIB'           => 'hwPoePower',
-    'HUAWEI-SYS-MAN-MIB'       => 'hwPatchVersion',
-    'HUAWEI-ENTITY-EXTENT-MIB' => 'hwEntityFanState',
+    %SNMP::Info::Layer3::MIBS,           # 基础三层MIB
+    %SNMP::Info::IEEE802dot3ad::MIBS,    # IEEE 802.3ad链路聚合MIB
+    'HUAWEI-MIB'               => 'quidway',              # 华为基础MIB
+    'HUAWEI-PORT-MIB'          => 'hwEthernetDuplex',     # 华为端口MIB
+    'HUAWEI-IF-EXT-MIB'        => 'hwTrunkIfIndex',       # 华为接口扩展MIB
+    'HUAWEI-L2IF-MIB'          => 'hwL2IfPortIfIndex',    # 华为二层接口MIB
+    'HUAWEI-POE-MIB'           => 'hwPoePower',           # 华为PoE MIB
+    'HUAWEI-SYS-MAN-MIB'       => 'hwPatchVersion',       # 华为系统管理MIB
+    'HUAWEI-ENTITY-EXTENT-MIB' => 'hwEntityFanState',     # 华为实体扩展MIB
 );
 
-%GLOBALS = ( %SNMP::Info::Layer3::GLOBALS, );
+# 定义全局变量映射，合并基础三层全局变量
+%GLOBALS = (
+    %SNMP::Info::Layer3::GLOBALS,                         # 基础三层全局变量
+);
 
+# 定义函数映射，合并基础三层、IEEE 802.3ad和华为专用函数
 %FUNCS = (
-    %SNMP::Info::Layer3::FUNCS,
-    %SNMP::Info::IEEE802dot3ad::FUNCS,
+    %SNMP::Info::Layer3::FUNCS,                           # 基础三层函数
+    %SNMP::Info::IEEE802dot3ad::FUNCS,                    # IEEE 802.3ad函数
 
-    # HUAWEI-PORT-MIB::hwEthernetTable
-    'hw_eth_speed_admin' => 'hwEthernetSpeedSet',
-    'hw_eth_duplex'      => 'hwEthernetDuplex',
-    'hw_eth_auto'        => 'hwEthernetNegotiation',
-    'hw_eth_frame_len'   => 'hwEthernetJumboframeMaxLength',
+    # HUAWEI-PORT-MIB::hwEthernetTable - 华为以太网表
+    'hw_eth_speed_admin' => 'hwEthernetSpeedSet',               # 以太网速度设置
+    'hw_eth_duplex'      => 'hwEthernetDuplex',                 # 以太网双工
+    'hw_eth_auto'        => 'hwEthernetNegotiation',            # 以太网自动协商
+    'hw_eth_frame_len'   => 'hwEthernetJumboframeMaxLength',    # 以太网巨帧最大长度
 
-    # HUAWEI-PORT-MIB::hwPhysicalPortTable
-    'hw_phy_port_slot' => 'hwPhysicalPortInSlot',
+    # HUAWEI-PORT-MIB::hwPhysicalPortTable - 华为物理端口表
+    'hw_phy_port_slot' => 'hwPhysicalPortInSlot',               # 物理端口插槽
 
-    # HUAWEI-IF-EXT-MIB::hwTrunkIfTable
-    'hw_trunk_if_idx' => 'hwTrunkIfIndex',
-    'hw_trunk_entry'  => 'hwTrunkValidEntry',
+    # HUAWEI-IF-EXT-MIB::hwTrunkIfTable - 华为中继接口表
+    'hw_trunk_if_idx' => 'hwTrunkIfIndex',                      # 中继接口索引
+    'hw_trunk_entry'  => 'hwTrunkValidEntry',                   # 中继有效条目
 
-    # HUAWEI-L2IF-MIB::hwL2IfTable
-    'hw_l2if_port_idx' => 'hwL2IfPortIfIndex',
+    # HUAWEI-L2IF-MIB::hwL2IfTable - 华为二层接口表
+    'hw_l2if_port_idx' => 'hwL2IfPortIfIndex',                  # 二层接口端口索引
 
-    # HUAWEI-POE-MIB::hwPoePortTable
-    'hw_peth_port_admin'  => 'hwPoePortEnable',
-    'hw_peth_port_status' => 'hwPoePortPowerStatus',
-    'hw_peth_port_class'  => 'hwPoePortPdClass',
-    'hw_peth_port_power'  => 'hwPoePortConsumingPower',
+    # HUAWEI-POE-MIB::hwPoePortTable - 华为PoE端口表
+    'hw_peth_port_admin'  => 'hwPoePortEnable',                 # PoE端口管理状态
+    'hw_peth_port_status' => 'hwPoePortPowerStatus',            # PoE端口电源状态
+    'hw_peth_port_class'  => 'hwPoePortPdClass',                # PoE端口设备类别
+    'hw_peth_port_power'  => 'hwPoePortConsumingPower',         # PoE端口消耗功率
 
-    # HUAWEI-POE-MIB::hwPoeSlotTable
-    'peth_power_watts'       => 'hwPoeSlotMaximumPower',
-    'peth_power_consumption' => 'hwPoeSlotConsumingPower',
-    'peth_power_threshold'   => 'hwPoeSlotPowerUtilizationThreshold',
+    # HUAWEI-POE-MIB::hwPoeSlotTable - 华为PoE插槽表
+    'peth_power_watts'       => 'hwPoeSlotMaximumPower',        # PoE插槽最大功率
+    'peth_power_consumption' => 'hwPoeSlotConsumingPower',      # PoE插槽消耗功率
+    'peth_power_threshold'   =>
+        'hwPoeSlotPowerUtilizationThreshold',                   # PoE插槽功率利用率阈值
 
-    # HUAWEI-ENTITY-EXTENT-MIB::hwFanStatusTable
-    'hw_fan_state' => 'hwEntityFanState',
-    'hw_fan_descr' => 'hwEntityFanDesc',
+    # HUAWEI-ENTITY-EXTENT-MIB::hwFanStatusTable - 华为风扇状态表
+    'hw_fan_state' => 'hwEntityFanState',                       # 风扇状态
+    'hw_fan_descr' => 'hwEntityFanDesc',                        # 风扇描述
 
-    # HUAWEI-ENTITY-EXTENT-MIB::hwPwrStatusTable
-    'hw_pwr_state' => 'hwEntityPwrState',
-    'hw_pwr_descr' => 'hwEntityPwrDesc',
+    # HUAWEI-ENTITY-EXTENT-MIB::hwPwrStatusTable - 华为电源状态表
+    'hw_pwr_state' => 'hwEntityPwrState',                       # 电源状态
+    'hw_pwr_descr' => 'hwEntityPwrDesc',                        # 电源描述
 
-    # HUAWEI-SYS-MAN-MIB::hwPatchFileTable
-    'hw_patch_version' => 'hwPatchVersion',
+    # HUAWEI-SYS-MAN-MIB::hwPatchFileTable - 华为补丁文件表
+    'hw_patch_version' => 'hwPatchVersion',                     # 补丁版本
 );
 
+# 定义数据转换函数映射，合并基础三层、IEEE 802.3ad和华为专用转换函数
 %MUNGE = (
-    %SNMP::Info::Layer3::MUNGE,
-    %SNMP::Info::IEEE802dot3ad::MUNGE,
-    'hw_peth_port_admin' => \&SNMP::Info::Layer3::Huawei::munge_hw_peth_admin,
-    'peth_power_watts'   => \&SNMP::Info::Layer3::Huawei::munge_hw_peth_power,
+    %SNMP::Info::Layer3::MUNGE,           # 基础三层数据转换
+    %SNMP::Info::IEEE802dot3ad::MUNGE,    # IEEE 802.3ad数据转换
+    'hw_peth_port_admin' =>
+        \&SNMP::Info::Layer3::Huawei::munge_hw_peth_admin,    # PoE端口管理状态转换
+    'peth_power_watts' =>
+        \&SNMP::Info::Layer3::Huawei::munge_hw_peth_power,    # PoE功率转换
     'peth_power_consumption' =>
-        \&SNMP::Info::Layer3::Huawei::munge_hw_peth_power,
+        \&SNMP::Info::Layer3::Huawei::munge_hw_peth_power,    # PoE功率消耗转换
     'hw_peth_port_status' =>
-        \&SNMP::Info::Layer3::Huawei::munge_hw_peth_status,
-    'hw_peth_port_class' => \&SNMP::Info::Layer3::Huawei::munge_hw_peth_class,
+        \&SNMP::Info::Layer3::Huawei::munge_hw_peth_status,    # PoE端口状态转换
+    'hw_peth_port_class' =>
+        \&SNMP::Info::Layer3::Huawei::munge_hw_peth_class,     # PoE端口类别转换
 );
 
+# 获取华为设备的厂商信息
+# 返回固定的华为厂商标识
 sub vendor {
     return "huawei";
 }
 
+# 获取华为设备的操作系统信息
+# 从系统描述中识别华为的操作系统类型
 sub os {
     my $huawei = shift;
-    my $descr  = $huawei->description();
 
-    if ( defined ($descr) && $descr =~ /\b(VRP)\b/ ) {
+    # 获取系统描述信息
+    my $descr = $huawei->description();
+
+    # 检查是否为VRP操作系统
+    # VRP (Versatile Routing Platform) 是华为的主要网络操作系统
+    if ( defined($descr) && $descr =~ /\b(VRP)\b/ ) {
         return $1;
-    }elsif ( defined ($descr) && $descr =~ /\b(YunShan OS)\b/i ) {
+    }
+
+    # 检查是否为云山操作系统
+    # YunShan OS 是华为的云操作系统
+    elsif ( defined($descr) && $descr =~ /\b(YunShan OS)\b/i ) {
         return "YunShan OS";
-    } else {
+    }
+
+    # 如果无法识别，返回默认的华为标识
+    else {
         return "huawei";
     }
 }
 
+# 获取华为设备的操作系统版本
+# 从系统描述中提取版本信息，优先使用统一的V600R023C10SPC500格式
 sub os_ver {
     my $huawei = shift;
 
-    my $patchstr = $huawei->_os_patch(); 
-    # Prefer extracting uniform V600R023C10SPC500-style version strings from sysDescr first
-    # we trim the base kernel version like 5.170 to make the netdisco inventory page nicer
+    # 获取补丁版本信息
+    my $patchstr = $huawei->_os_patch();
+
+    # 优先从sysDescr中提取统一的V600R023C10SPC500格式版本字符串
+    # 我们修剪基础内核版本如5.170，使netdisco库存页面更美观
     my $descr = $huawei->description();
     if ( defined $descr && $descr =~ /(V\d{3}[A-Za-z0-9]+)/ ) {
-        return $patchstr ? ($1 . " ".$patchstr) : $1;
-        #return $1 + $patchstr;
-    }else{
-        # if there is no version in the V\d{3}-style, use the old approach of returning more
+
+        # 如果有补丁信息，组合版本和补丁信息
+        return $patchstr ? ( $1 . " " . $patchstr ) : $1;
+    }
+    else {
+        # 如果没有V\d{3}格式的版本，使用旧方法返回更多信息
         return $huawei->_os_ver_legacy();
     }
 }
 
+# 获取华为设备的补丁版本信息
+# 补丁基于发布版本，例如：
+#   os_ver               hw_patch_version
+#   V600R023C10SPC500 -> V600R023HP1501 -> Hot Patch 1501
+#   V200R011C10SPC600 -> V200R011SPC102 -> Service Pack Collection 102
+#   V200R011C10SPC600 -> V200R011SPH033 -> Special Patch Hotfix 033
+#   V200R022C00SPC100 -> V200R022CO0SPC100B189 -> APs are somehow different, this is AP Build 189 - just use B189
+#   V200R023C00SPC100 -> V200R023CO0SPH180 -> APs without baseline in patch name, use SPH180
+#
+# 我们只返回最后一段，如HP1501
 sub _os_patch {
     my $huawei = shift;
 
-    # Patches are based on the release, e.g. 
-    #   os_ver               hw_patch_version 
-    #   V600R023C10SPC500 -> V600R023HP1501 -> Hot Patch 1501 
-    #   V200R011C10SPC600 -> V200R011SPC102 -> Service Pack Collection 102
-    #   V200R011C10SPC600 -> V200R011SPH033 -> Special Patch Hotfix 033
-    #   V200R022C00SPC100 -> V200R022CO0SPC100B189 -> APs are somehow different, this is AP Build 189 - just use B189
-    #   V200R023C00SPC100 -> V200R023CO0SPH180 -> APs without baseline in patch name, use SPH180
-    # 
-    # we only return the last segment like HP1501
-
+    # 获取补丁版本信息
     my $patches = $huawei->hw_patch_version();
 
-    # hwPatchTable.hwPatchEntry.hwPatchVersion should only return one row (at a somewhat random-looking index),
-    # but we join up multiple results just in case
-    my $patchstr = join ' ',
-      map {
+    # hwPatchTable.hwPatchEntry.hwPatchVersion应该只返回一行（在某个看起来随机的索引处）
+    # 但为了安全起见，我们连接多个结果
+    my $patchstr = join ' ', map {
         my $s = $_;
-        $s =~ s/^V\d{3}R\d{3}//;   # drop VRP prefix
-        $s =~ s/.*?([A-Z]+\d+)$/$1/; # only use last suffix to skip the extra bits in APs
+        $s =~ s/^V\d{3}R\d{3}//;       # 删除VRP前缀
+        $s =~ s/.*?([A-Z]+\d+)$/$1/    # 只使用最后的后缀，跳过AP中的额外位
+            ;
         $s;
-      } values %$patches;
+    } values %$patches;
 
     return $patchstr;
 }
 
-
+# 获取华为设备的传统操作系统版本
+# 从实体MIB或系统描述中提取版本信息
 sub _os_ver_legacy {
     my $huawei = shift;
 
+    # 首先尝试从实体MIB获取版本信息
     my $entity_os = $huawei->entity_derived_os_ver();
     if ( defined $entity_os and $entity_os !~ /^\s*$/ ) {
         return $entity_os;
     }
 
+    # 如果实体MIB没有版本信息，从系统描述中提取
     my $descr  = $huawei->description();
     my $os_ver = undef;
 
-    if (defined ($descr) && $descr =~ /Version\s            # Start match on Version string
-                   ([\d\.]+)            # Capture the primary version in 1
-                   ,?                   # There may be a comma
-                   \s                   # Always a space
-                   (?:Release|Feature)? # Don't capture stanza if present
-                   (?:\(\w+)?           # If paren & model don't capture
-                   \s                   # Always a space
-                   (\w+)                # If 2nd part of version capture in 2
+    # 使用正则表达式匹配版本格式
+    if (defined($descr)
+        && $descr =~ /Version\s            # 在Version字符串上开始匹配
+                   ([\d\.]+)            # 在1中捕获主版本
+                   ,?                   # 可能有逗号
+                   \s                   # 总是有空格
+                   (?:Release|Feature)? # 如果存在则不捕获段落
+                   (?:\(\w+)?           # 如果有括号和型号则不捕获
+                   \s                   # 总是有空格
+                   (\w+)                # 如果版本的第二部分在2中捕获
                    /xi
         )
     {
+        # 如果有第二部分的版本，组合它们
         $os_ver = $2 ? "$1 $2" : $1;
     }
 
     return $os_ver;
 }
 
+# 获取华为设备的MAC地址
+# 返回设备的基础MAC地址
 sub mac {
-    my $huawei  = shift;
+    my $huawei = shift;
 
     return $huawei->b_mac();
 }
 
+# 获取需要忽略的接口列表
+# 忽略内部回环和控制台接口
 sub i_ignore {
     my $huawei  = shift;
     my $partial = shift;
 
+    # 获取接口信息
     my $interfaces = $huawei->interfaces($partial) || {};
 
     my %i_ignore;
+
+    # 遍历所有接口，查找需要忽略的接口
     foreach my $if ( keys %$interfaces ) {
 
-        # lo0 etc
+        # 忽略内部回环和控制台接口（inloopback0、console0等）
         if ( $interfaces->{$if} =~ /\b(inloopback|console)\d*\b/ix ) {
             $i_ignore{$if}++;
         }
     }
+
+    # 返回需要忽略的接口哈希表
+    # 键：接口索引，值：忽略标志
     return \%i_ignore;
 }
 
+# 获取网桥端口索引映射
+# 返回ifIndex和网桥表之间的映射，使用hwL2IfPortIfIndex获得最完整的映射
 sub bp_index {
     my $huawei = shift;
 
+    # 获取华为二层接口端口索引
     my $hw_index = $huawei->hw_l2if_port_idx();
+
+    # 如果华为索引可用且有数据，使用华为索引
     return $hw_index
         if ( ref {} eq ref $hw_index and scalar keys %$hw_index );
 
+    # 否则回退到父类的bp_index方法
     return $huawei->SUPER::bp_index();
 }
 
+# 获取接口双工设置
+# 返回接口当前链路双工的映射
 sub i_duplex {
     my $huawei  = shift;
     my $partial = shift;
 
+    # 获取华为以太网双工信息
     my $hw_duplex = $huawei->hw_eth_duplex($partial);
+
+    # 如果华为双工信息可用且有数据，使用华为双工信息
     return $hw_duplex
         if ( ref {} eq ref $hw_duplex and scalar keys %$hw_duplex );
 
+    # 否则回退到父类的i_duplex方法
     return $huawei->SUPER::i_duplex($partial);
 }
 
+# 获取接口双工管理设置
+# 返回接口管理双工设置的哈希表
 sub i_duplex_admin {
     my $huawei  = shift;
     my $partial = shift;
 
+    # 获取华为以太网双工和自动协商信息
     my $hw_duplex_admin = $huawei->hw_eth_duplex($partial) || {};
     my $hw_auto         = $huawei->hw_eth_auto($partial)   || {};
 
     my %i_duplex_admin;
+
+    # 遍历所有接口，计算双工管理设置
     foreach my $if ( keys %$hw_duplex_admin ) {
         my $duplex = $hw_duplex_admin->{$if};
         next unless defined $duplex;
         my $auto = $hw_auto->{$if} || 'disabled';
 
+        # 根据双工和自动协商设置确定管理状态
         my $string = 'other';
         $string = 'half' if ( $duplex =~ /half/i and $auto =~ /disabled/i );
         $string = 'full' if ( $duplex =~ /full/i and $auto =~ /disabled/i );
@@ -269,6 +345,9 @@ sub i_duplex_admin {
 
         $i_duplex_admin{$if} = $string;
     }
+
+    # 返回接口双工管理设置哈希表
+    # 键：接口索引，值：双工管理设置
     return \%i_duplex_admin;
 }
 
@@ -443,9 +522,9 @@ sub fan {
 
         foreach my $k ( keys %$state ) {
             next if $state->{$k} and $state->{$k} eq 'normal';
-            my ($slot, $num) = split(/\./, $k);
+            my ( $slot, $num ) = split( /\./, $k );
             my $descr = "Slot $slot,Fan $num";
-            $descr = $fan->{$k} if ($fan->{$k});
+            $descr = $fan->{$k} if ( $fan->{$k} );
 
             push @messages, "$descr: $state->{$k}";
         }
@@ -470,7 +549,7 @@ sub ps1_status {
         my ( $slot, $num ) = split( /\./, $i );
         next unless $num == 1;
         my $descr = "Slot $slot,PS $num";
-        $descr = $pwr_descr->{$i} if ($pwr_descr->{$i});
+        $descr = $pwr_descr->{$i} if ( $pwr_descr->{$i} );
 
         $ret .= $s . $descr . ": " . $pwr_state->{$i};
         $s = ", ";
@@ -491,7 +570,7 @@ sub ps2_status {
         my ( $slot, $num ) = split( /\./, $i );
         next unless $num == 2;
         my $descr = "Slot $slot,PS $num";
-        $descr = $pwr_descr->{$i} if ($pwr_descr->{$i});
+        $descr = $pwr_descr->{$i} if ( $pwr_descr->{$i} );
 
         $ret .= $s . $descr . ": " . $pwr_state->{$i};
         $s = ", ";

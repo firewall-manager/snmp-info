@@ -46,7 +46,7 @@ use SNMP::Info::Layer2;
     Exporter/;
 @SNMP::Info::Layer2::C1900::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -147,8 +147,8 @@ sub i_duplex {
         my $duplex = $c1900_p_duplex->{$if};
         next unless defined $duplex;
 
-        $duplex = 'half' if $duplex =~ /half/i;
-        $duplex = 'full' if $duplex =~ /full/i;
+        $duplex        = 'half' if $duplex =~ /half/i;
+        $duplex        = 'full' if $duplex =~ /full/i;
         $i_duplex{$if} = $duplex;
     }
     return \%i_duplex;
@@ -165,10 +165,10 @@ sub i_duplex_admin {
         my $duplex = $c1900_p_admin->{$if};
         next unless defined $duplex;
 
-        $duplex = 'half' if $duplex =~ /disabled/i;
-        $duplex = 'full' if $duplex =~ /flow control/i;
-        $duplex = 'full' if $duplex =~ /enabled/i;
-        $duplex = 'auto' if $duplex =~ /auto/i;
+        $duplex              = 'half' if $duplex =~ /disabled/i;
+        $duplex              = 'full' if $duplex =~ /flow control/i;
+        $duplex              = 'full' if $duplex =~ /enabled/i;
+        $duplex              = 'auto' if $duplex =~ /auto/i;
         $i_duplex_admin{$if} = $duplex;
     }
     return \%i_duplex_admin;
@@ -223,8 +223,10 @@ sub i_vlan {
         return {};
     }
 
-    my $member_of = $c1900->bridgeGroupMemberPortOfBridgeGroup()
-        || $c1900->vlanMemberPortOfVlan() || {};
+    my $member_of
+        = $c1900->bridgeGroupMemberPortOfBridgeGroup()
+        || $c1900->vlanMemberPortOfVlan()
+        || {};
 
     my $i_pvid = {};
     foreach my $idx ( keys %$member_of ) {
@@ -245,8 +247,10 @@ sub i_vlan_membership {
     my $c1900   = shift;
     my $partial = shift;
 
-    my $member_of = $c1900->bridgeGroupMemberPortOfBridgeGroup()
-        || $c1900->vlanMemberPortOfVlan() || {};
+    my $member_of
+        = $c1900->bridgeGroupMemberPortOfBridgeGroup()
+        || $c1900->vlanMemberPortOfVlan()
+        || {};
 
     my $i_vlan_membership = {};
     foreach my $idx ( keys %$member_of ) {
@@ -270,7 +274,7 @@ sub bp_index {
     my $partial = shift;
 
     my $if_index = $c1900->i_index($partial);
-    my $index = $c1900->orig_bp_index($partial) || {};
+    my $index    = $c1900->orig_bp_index($partial) || {};
     foreach my $iid ( keys %$if_index ) {
         $index->{$iid} = $iid if ( !defined $index->{$iid} );
     }

@@ -32,6 +32,9 @@
 
 package SNMP::Info::IEEE802_Bridge;
 
+# IEEE 802.1Q网桥模块 - 提供对IEEE8021-Q-BRIDGE-MIB的SNMP接口
+# 用于获取IEEE 802.1Q VLAN网桥的信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -40,16 +43,14 @@ use SNMP::Info;
 @SNMP::Info::IEEE802_Bridge::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::IEEE802_Bridge::EXPORT_OK = qw//;
 
-our ($VERSION, $DEBUG, %MIBS, %FUNCS, %GLOBALS, %MUNGE, $INIT);
+our ( $VERSION, $DEBUG, %MIBS, %FUNCS, %GLOBALS, %MUNGE, $INIT );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    'IEEE8021-Q-BRIDGE-MIB' => 'ieee8021QBridgeVlanCurrentEgressPorts',
-);
+%MIBS
+    = ( 'IEEE8021-Q-BRIDGE-MIB' => 'ieee8021QBridgeVlanCurrentEgressPorts', );
 
-%GLOBALS = (
-);
+%GLOBALS = ();
 
 %FUNCS = (
     'iqb_i_vlan'        => 'ieee8021QBridgePvid',

@@ -43,35 +43,27 @@ use SNMP::Info::Entity;
     Exporter/;
 @SNMP::Info::Layer7::CiscoIPS::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
 %MIBS = ( %SNMP::Info::Layer7::MIBS, %SNMP::Info::Entity::MIBS, );
 
-%GLOBALS
-    = ( %SNMP::Info::Layer7::GLOBALS, %SNMP::Info::Entity::GLOBALS, );
+%GLOBALS = ( %SNMP::Info::Layer7::GLOBALS, %SNMP::Info::Entity::GLOBALS, );
 
-%FUNCS = (
-    %SNMP::Info::Layer7::FUNCS,
-    %SNMP::Info::Entity::FUNCS,
-);
+%FUNCS = ( %SNMP::Info::Layer7::FUNCS, %SNMP::Info::Entity::FUNCS, );
 
-%MUNGE = (
-    %SNMP::Info::Layer7::MUNGE,
-    %SNMP::Info::Entity::MUNGE,
-);
+%MUNGE = ( %SNMP::Info::Layer7::MUNGE, %SNMP::Info::Entity::MUNGE, );
 
-my ($serial, $descr, $model);
+my ( $serial, $descr, $model );
 
 sub _fetch_info {
     my $self = shift;
-    foreach my $id ( keys %{ $self->e_id() } ){
+    foreach my $id ( keys %{ $self->e_id() } ) {
 
-        if (
-            $self->e_name->{$id} =~ m/^Module$/ and
-            $self->e_model->{$id} =~ m/IPS/
-        ) {
+        if (    $self->e_name->{$id} =~ m/^Module$/
+            and $self->e_model->{$id} =~ m/IPS/ )
+        {
             $serial = $self->e_serial->{$id};
             $descr  = $self->e_descr->{$id};
             $model  = $self->e_model->{$id};
@@ -111,13 +103,13 @@ sub productname {
 }
 
 sub b_mac {
-    my ( $self ) = shift;
+    my ($self) = shift;
 
-    foreach my $mac ( values %{$self->i_mac()} ){
+    foreach my $mac ( values %{ $self->i_mac() } ) {
 
         next unless defined $mac;
         next unless $mac =~ m/^e4:d3:f1/;
-        return  $mac;
+        return $mac;
     }
 
     return '';
@@ -126,7 +118,7 @@ sub b_mac {
 sub e_index {
     my $self = shift();
     my %index;
-    foreach my $id ( keys %{$self->e_id} ){
+    foreach my $id ( keys %{ $self->e_id } ) {
         $index{$id} = $id;
     }
     return \%index;

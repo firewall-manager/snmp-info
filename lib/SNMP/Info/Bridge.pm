@@ -32,6 +32,9 @@
 
 package SNMP::Info::Bridge;
 
+# 网桥模块 - 提供对BRIDGE-MIB、Q-BRIDGE-MIB、RSTP-MIB的SNMP接口
+# 用于获取网桥、VLAN和生成树协议相关信息
+
 use strict;
 use warnings;
 use Exporter;
@@ -40,32 +43,34 @@ use SNMP::Info;
 @SNMP::Info::Bridge::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::Bridge::EXPORT_OK = qw//;
 
-our ($VERSION, $DEBUG, %MIBS, %FUNCS, %GLOBALS, %MUNGE, $INIT);
+our ( $VERSION, $DEBUG, %MIBS, %FUNCS, %GLOBALS, %MUNGE, $INIT );
 
 $VERSION = '3.974000';
 
+# MIB文件定义 - 使用多个MIB获取网桥相关信息
 %MIBS = (
-    'BRIDGE-MIB'   => 'dot1dBaseBridgeAddress',
-    'Q-BRIDGE-MIB' => 'dot1qPvid',
-    'RSTP-MIB'     => 'dot1dStpPortOperEdgePort',
+    'BRIDGE-MIB'   => 'dot1dBaseBridgeAddress',      # 基础网桥MIB
+    'Q-BRIDGE-MIB' => 'dot1qPvid',                   # Q网桥MIB（VLAN）
+    'RSTP-MIB'     => 'dot1dStpPortOperEdgePort',    # 快速生成树MIB
 );
 
+# 全局变量映射 - 网桥和生成树协议全局信息
 %GLOBALS = (
-    'b_mac'   => 'dot1dBaseBridgeAddress',
-    'b_ports' => 'dot1dBaseNumPorts',
-    'b_type'  => 'dot1dBaseType',
+    'b_mac'   => 'dot1dBaseBridgeAddress',           # 网桥MAC地址
+    'b_ports' => 'dot1dBaseNumPorts',                # 网桥端口数量
+    'b_type'  => 'dot1dBaseType',                    # 网桥类型
 
-    # Spanning Tree Protocol
-    'stp_ver'       => 'dot1dStpProtocolSpecification',
-    'stp_time'      => 'dot1dStpTimeSinceTopologyChange',
-    'stp_root'      => 'dot1dStpDesignatedRoot',
-    'stp_root_port' => 'dot1dStpRootPort',
-    'stp_priority'  => 'dot1dStpPriority',
+    # 生成树协议
+    'stp_ver'       => 'dot1dStpProtocolSpecification',      # STP协议规范
+    'stp_time'      => 'dot1dStpTimeSinceTopologyChange',    # STP拓扑变化时间
+    'stp_root'      => 'dot1dStpDesignatedRoot',             # STP指定根
+    'stp_root_port' => 'dot1dStpRootPort',                   # STP根端口
+    'stp_priority'  => 'dot1dStpPriority',                   # STP优先级
 
     # Q-BRIDGE-MIB
-    'qb_vlans_max'       => 'dot1qMaxSupportedVlans',
-    'qb_vlans'           => 'dot1qNumVlans',
-    'qb_next_vlan_index' => 'dot1qNextFreeLocalVlanIndex',
+    'qb_vlans_max'       => 'dot1qMaxSupportedVlans',         # 最大支持VLAN数
+    'qb_vlans'           => 'dot1qNumVlans',                  # VLAN数量
+    'qb_next_vlan_index' => 'dot1qNextFreeLocalVlanIndex',    # 下一个空闲VLAN索引
 );
 
 %FUNCS = (
@@ -184,15 +189,16 @@ sub qb_fw_vlan {
     my $qb_fw_port = $bridge->qb_fw_port($partial);
     my $qb_fdb_ids = $bridge->qb_fdb_index() || {};
 
-
     my $qb_fw_vlan = {};
     foreach my $idx ( keys %$qb_fw_port ) {
         my ( $fdb_id, $mac ) = _qb_fdbtable_index($idx);
+
         # Many devices do not populate the dot1qVlanCurrentTable, so default
         # to FDB ID = VID, but if we have a mapping use it.
         my $vlan = $fdb_id;
+
         # defined as test since some devices have a vlan 0
-        if (defined $qb_fdb_ids->{$fdb_id}) {
+        if ( defined $qb_fdb_ids->{$fdb_id} ) {
             $vlan = $qb_fdb_ids->{$fdb_id};
         }
         $qb_fw_vlan->{$idx} = $vlan;
@@ -201,74 +207,115 @@ sub qb_fw_vlan {
 }
 
 sub qb_i_vlan_t {
-    my $bridge  = shift;
-    my $partial = shift;
 
-    my $qb_i_vlan      = $bridge->qb_i_vlan($partial);
-    my $qb_i_vlan_type = $bridge->qb_i_vlan_type($partial);
+    # Q-Bridge接口VLAN类型解析方法 - 解析接口的VLAN配置和类型
+    my $bridge  = shift;    # 网桥对象
+    my $partial = shift;    # 部分查询标志
 
-    my $i_vlan = {};
+    # 获取接口的VLAN ID和VLAN类型信息
+    my $qb_i_vlan      = $bridge->qb_i_vlan($partial);         # 接口VLAN ID
+    my $qb_i_vlan_type = $bridge->qb_i_vlan_type($partial);    # 接口VLAN类型
 
+    my $i_vlan = {};                                           # 返回的接口VLAN信息哈希
+
+    # 遍历所有接口
     foreach my $if ( keys %$qb_i_vlan ) {
-        my $vlan = $qb_i_vlan->{$if};
-        my $tagged = $qb_i_vlan_type->{$if} || '';
+        my $vlan   = $qb_i_vlan->{$if};                        # 接口的VLAN ID
+        my $tagged = $qb_i_vlan_type->{$if} || '';             # 接口的VLAN类型
         next unless defined $vlan;
+
+        # 根据VLAN类型确定接口模式
+        # admitOnlyVlanTagged: 只允许带标签的VLAN（中继模式）
+        # 其他情况：访问模式，返回具体的VLAN ID
         $i_vlan->{$if} = $tagged eq 'admitOnlyVlanTagged' ? 'trunk' : $vlan;
     }
     return $i_vlan;
 }
 
 sub qb_fdb_index {
-    my $bridge  = shift;
-    my $partial = shift;
 
-    # Some devices may not implement TimeFilter in a standard manner
-    # appearing to loop on this request.  Override in the device class,
-    # see Enterasys for example.
+    # Q-Bridge FDB索引解析方法 - 解析VLAN FDB表索引
+    my $bridge  = shift;    # 网桥对象
+    my $partial = shift;    # 部分查询标志
+
+    # 某些设备可能没有以标准方式实现TimeFilter
+    # 在此请求上出现循环。在设备类中重写此方法
+    # 例如参见Enterasys设备类
     my $qb_fdb_ids = $bridge->dot1qVlanFdbId() || {};
 
-    # Strip the TimeFilter
+    # 去除TimeFilter前缀
+    # TimeFilter格式：时间戳.VLAN_ID
     my $vl_fdb_index = {};
-    for my $fdb_entry (keys(%$qb_fdb_ids)) {
-        (my $vlan = $fdb_entry) =~ s/^\d+\.//;
-        $vl_fdb_index->{$qb_fdb_ids->{$fdb_entry}} = $vlan;
+    for my $fdb_entry ( keys(%$qb_fdb_ids) ) {
+
+        # 提取VLAN ID：去除时间戳前缀（数字.）
+        ( my $vlan = $fdb_entry ) =~ s/^\d+\.//;
+
+        # 建立FDB ID到VLAN的映射
+        $vl_fdb_index->{ $qb_fdb_ids->{$fdb_entry} } = $vlan;
     }
 
     return $vl_fdb_index;
 }
 
-# Most devices now support Q-BRIDGE-MIB, fall back to
-# BRIDGE-MIB for those that don't.
+# 大多数设备现在支持Q-BRIDGE-MIB，对于不支持的设备回退到BRIDGE-MIB
 sub fw_mac {
-    my $bridge = shift;
 
-    unless ($bridge->can('cisco_comm_indexing') && $bridge->cisco_comm_indexing()){
+    # 转发数据库MAC地址获取方法 - 获取网桥转发表中的MAC地址
+    my $bridge = shift;    # 网桥对象
+
+    # 检查是否使用Cisco通用索引（某些Cisco设备需要特殊处理）
+    unless ( $bridge->can('cisco_comm_indexing')
+        && $bridge->cisco_comm_indexing() )
+    {
+        # 尝试使用Q-Bridge MIB获取MAC地址
         my $qb = $bridge->qb_fw_mac();
-        return $qb if (ref {} eq ref $qb and scalar keys %$qb);
+
+        # 如果返回有效数据，则使用Q-Bridge结果
+        return $qb if ( ref {} eq ref $qb and scalar keys %$qb );
     }
 
+    # 回退到标准的BRIDGE-MIB方法
     return $bridge->SUPER::fw_mac();
 }
 
 sub fw_port {
-    my $bridge = shift;
 
-    unless ($bridge->can('cisco_comm_indexing') && $bridge->cisco_comm_indexing()){
+    # 转发数据库端口获取方法 - 获取网桥转发表中的端口信息
+    my $bridge = shift;    # 网桥对象
+
+    # 检查是否使用Cisco通用索引
+    unless ( $bridge->can('cisco_comm_indexing')
+        && $bridge->cisco_comm_indexing() )
+    {
+        # 尝试使用Q-Bridge MIB获取端口信息
         my $qb = $bridge->qb_fw_port();
-        return $qb if (ref {} eq ref $qb and scalar keys %$qb);
+
+        # 如果返回有效数据，则使用Q-Bridge结果
+        return $qb if ( ref {} eq ref $qb and scalar keys %$qb );
     }
 
+    # 回退到标准的BRIDGE-MIB方法
     return $bridge->SUPER::fw_port();
 }
 
 sub fw_status {
-    my $bridge = shift;
 
-    unless ($bridge->can('cisco_comm_indexing') && $bridge->cisco_comm_indexing()){
+    # 转发数据库状态获取方法 - 获取网桥转发表中的条目状态
+    my $bridge = shift;    # 网桥对象
+
+    # 检查是否使用Cisco通用索引
+    unless ( $bridge->can('cisco_comm_indexing')
+        && $bridge->cisco_comm_indexing() )
+    {
+        # 尝试使用Q-Bridge MIB获取状态信息
         my $qb = $bridge->qb_fw_status();
-        return $qb if (ref {} eq ref $qb and scalar keys %$qb);
+
+        # 如果返回有效数据，则使用Q-Bridge结果
+        return $qb if ( ref {} eq ref $qb and scalar keys %$qb );
     }
 
+    # 回退到标准的BRIDGE-MIB方法
     return $bridge->SUPER::fw_status();
 }
 
@@ -302,8 +349,8 @@ sub i_stp_port {
     my %i_stp_port;
 
     foreach my $index ( keys %$stp_p_port ) {
-        my $bport  = $stp_p_port->{$index};
-        my $iid    = $bp_index->{$index};
+        my $bport = $stp_p_port->{$index};
+        my $iid   = $bp_index->{$index};
         next unless defined $iid;
         next unless defined $bport;
         $i_stp_port{$iid} = $bport;
@@ -321,8 +368,8 @@ sub i_stp_id {
     my %i_stp_id;
 
     foreach my $index ( keys %$stp_p_id ) {
-        my $bport  = $stp_p_id->{$index};
-        my $iid    = $bp_index->{$index};
+        my $bport = $stp_p_id->{$index};
+        my $iid   = $bp_index->{$index};
         next unless defined $iid;
         next unless defined $bport;
         $i_stp_id{$iid} = $bport;
@@ -340,8 +387,8 @@ sub i_stp_bridge {
     my %i_stp_bridge;
 
     foreach my $index ( keys %$stp_p_bridge ) {
-        my $bport  = $stp_p_bridge->{$index};
-        my $iid    = $bp_index->{$index};
+        my $bport = $stp_p_bridge->{$index};
+        my $iid   = $bp_index->{$index};
         next unless defined $iid;
         next unless defined $bport;
         $i_stp_bridge{$iid} = $bport;
@@ -401,7 +448,7 @@ sub i_vlan_membership {
     # VLANs.  However, some devices do not populate the table.
     my $v_ports = $bridge->qb_cv_egress() || $bridge->qb_v_egress();
 
-    return $bridge->_vlan_hoa($v_ports, $partial);
+    return $bridge->_vlan_hoa( $v_ports, $partial );
 }
 
 sub i_vlan_membership_untagged {
@@ -412,7 +459,7 @@ sub i_vlan_membership_untagged {
     # VLANs.  However, some devices do not populate the table.
     my $v_ports = $bridge->qb_cv_untagged() || $bridge->qb_v_untagged();
 
-    return $bridge->_vlan_hoa($v_ports, $partial);
+    return $bridge->_vlan_hoa( $v_ports, $partial );
 }
 
 sub _vlan_hoa {
@@ -429,7 +476,7 @@ sub _vlan_hoa {
         my $vlan;
 
         # Strip TimeFilter if we're using VlanCurrentTable
-        ($vlan = $idx) =~ s/^(\d+\.)*//g;
+        ( $vlan = $idx ) =~ s/^(\d+\.)*//g;
 
         # Convert portlist bit array to bp_index array
         for ( my $i = 0; $i <= $#$portlist; $i++ ) {
@@ -523,7 +570,7 @@ sub _validate_vlan_param {
     }
 
     #Check that VLAN exists on device
-    my $vtp_vlans = $bridge->load_qb_cv_stat() || $bridge->load_qb_v_stat();
+    my $vtp_vlans   = $bridge->load_qb_cv_stat() || $bridge->load_qb_v_stat();
     my $vlan_exists = 0;
 
     foreach my $iid ( keys %$vtp_vlans ) {

@@ -2,6 +2,16 @@
 #
 # make_snmpdata.pl
 #
+# ============================================================================
+# SNMP数据收集工具
+# ============================================================================
+# 用途：为SNMP::Info测试框架收集SNMP数据
+# 功能：连接到网络设备，遍历指定的MIB模块，输出SNMP数据
+# 输出：可用于测试框架的SNMP数据文件
+# 作者：Eric Miller
+# 版权：2012 Eric Miller，保留所有权利
+# ============================================================================
+#
 # Copyright (c) 2012 Eric Miller
 # All rights reserved.
 #
@@ -29,6 +39,7 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+# 导入必要的模块
 use strict;
 use warnings;
 use Carp;
@@ -36,97 +47,124 @@ use Getopt::Long;
 use Pod::Usage;
 use SNMP;
 
+# 设置输出缓冲，确保实时输出
 local $| = 1;
 
-my $mibdirs = ['/usr/local/share/snmp/mibs'];
-my $comm    = 'public';
-my $ver     = '2c';
-my $dev;
-my $ignore = 0;
-my $help   = 0;
+# 默认配置参数
+my $mibdirs = ['/usr/local/share/snmp/mibs'];  # MIB文件目录
+my $comm    = 'public';                        # SNMP社区字符串
+my $ver     = '2c';                            # SNMP版本
+my $dev;                                      # 目标设备IP地址
+my $ignore = 0;                               # 是否忽略SNMP配置文件
+my $help   = 0;                               # 帮助标志
 
+# 解析命令行参数
 GetOptions(
-    'community=s' => \$comm,
-    'device=s'    => \$dev,
-    'ignore'      => \$ignore,
-    'mibdir=s'   => \$mibdirs,
-    'version'     => \$ver,
-    'help|?'      => sub { pod2usage(2); },
+    'community=s' => \$comm,    # SNMP社区字符串
+    'device=s'    => \$dev,     # 目标设备IP地址
+    'ignore'      => \$ignore,  # 忽略SNMP配置文件
+    'mibdir=s'   => \$mibdirs,  # MIB文件目录
+    'version'     => \$ver,     # SNMP版本
+    'help|?'      => sub { pod2usage(2); },  # 显示帮助
 ) or pod2usage(2);
 
+# 验证必需参数
 unless ( defined $dev && $ver =~ /[1|2c]/ ) {
     pod2usage(1);
 }
 
+# 根据ignore标志设置环境变量
 local $ENV{'SNMPCONFPATH'} = ''        if $ignore;
 local $ENV{'MIBDIRS'}      = "$mibdirs" if $ignore;
 
+# 添加MIB目录到SNMP模块
 SNMP::addMibDirs($mibdirs);
 
-# Connect to Device
+# 连接到目标设备
 my $sess = SNMP::Session->new(
-    'UseEnums'       => 1,
-    'RetryNoSuch'    => 1,
-    'DestHost'       => $dev,
-    'Community'      => $comm,
-    'Version'        => $ver,
-    'UseSprintValue' => 1
+    'UseEnums'       => 1,        # 使用枚举值
+    'RetryNoSuch'    => 1,        # 重试NoSuch错误
+    'DestHost'       => $dev,      # 目标主机
+    'Community'      => $comm,     # 社区字符串
+    'Version'        => $ver,      # SNMP版本
+    'UseSprintValue' => 1          # 使用格式化输出
 );
 
+# 测试连接，获取系统描述
 my $sysdescr = $sess->get('sysDescr.0');
 unless ( defined $sysdescr ) {
     die "Couldn't connect to $dev via snmp.\n";
 }
 
+# 加载指定的MIB模块
 SNMP::loadModules(@ARGV);
 
-# Create a hash of MIB Modules for which we want results
+# 创建要查询的MIB模块哈希表
 my %mib_hash = map {$_ => 1} @ARGV;
-# Add the common MIB Modules we always want
+
+# 添加常用的MIB模块（总是需要）
 my @common_mibs = ('SNMPv2-MIB', 'IF-MIB');
 foreach my $mib (@common_mibs) {
     $mib_hash{$mib} = 1;
 }
 
+# 遍历所有MIB对象，只处理指定的模块
 foreach my $key ( sort( keys %SNMP::MIB ) ) {
     my $module = $SNMP::MIB{$key}{moduleID} || '';
-    # IMPORTS pulls in many modules we don't want to walk
-    # Only walk those we've specified
+    
+    # IMPORTS会引入很多我们不需要遍历的模块
+    # 只遍历我们指定的模块
     next unless (defined $mib_hash{$module});
+    
+    # 检查访问权限，只处理可读或可创建的对象
     my $access = $SNMP::MIB{$key}{'access'} || '';
     next unless ( $access =~ /Read|Create/x );
 
+    # 获取对象的标签并执行SNMP遍历
     my $label = SNMP::translateObj( $key, 0, 1 ) || '';
     snmpwalk($label);
 }
 
+# ============================================================================
+# SNMP遍历函数
+# ============================================================================
+# 功能：使用getnext操作遍历指定的SNMP对象
+# 输入：对象标签（如sysDescr）
+# 输出：格式化的SNMP数据行
+# ============================================================================
 sub snmpwalk {
-    return unless defined $sess;
-    my $label    = shift;
-    my $var      = SNMP::Varbind->new( [$label] );
-    my $e        = 0;
-    my $last_iid = '';
-    my %seen     = ();
+    return unless defined $sess;  # 确保会话存在
+    
+    my $label    = shift;         # 获取对象标签
+    my $var      = SNMP::Varbind->new( [$label] );  # 创建变量绑定
+    my $e        = 0;             # 错误标志
+    my $last_iid = '';            # 上一个实例ID
+    my %seen     = ();            # 已见过的实例ID哈希
+    
+    # 使用getnext遍历对象
     while ( !$e ) {
-        $sess->getnext($var);
-        $e = $sess->{ErrorNum};
+        $sess->getnext($var);     # 获取下一个对象
+        $e = $sess->{ErrorNum};   # 检查错误号
 
+        # 如果对象标签不匹配，说明遍历结束
         return if $var->[0] ne $label;
-        my $iid = $var->[1];
-        my $val = $var->[2];
+        
+        my $iid = $var->[1];      # 实例ID
+        my $val = $var->[2];      # 值
         return unless defined $iid;
 
-        # Check to see if we've already seen this IID (looping)
+        # 检查是否已经见过此实例ID（防止循环）
         if ( defined $seen{$iid} and $seen{$iid} ) {
             warn "Looping on $label iid:$iid.  Skipped.\n";
             return;
         }
         else { $seen{$iid}++; }
 
-        # why is it looping?
+        # 检查是否与上一个实例ID相同（防止重复）
         return if $last_iid eq $iid;
         $last_iid = $iid;
 
+        # 输出格式化的数据行
         my $line = "$label.$iid = $val";
         print "$line\n";
     }

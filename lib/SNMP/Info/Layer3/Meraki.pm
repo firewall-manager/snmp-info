@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Meraki
-#
+# SNMP::Info::Layer3::Meraki - Cisco Meraki网络设备SNMP接口模块
+# 本模块提供对Cisco Meraki网络设备的SNMP信息获取功能
+# 支持Meraki交换机和无线设备的网络管理
+
+# 版权信息
 # Copyright (c) 2024 SNMP::Info Developers
 # All rights reserved.
 #
@@ -27,36 +30,41 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
-# I whipped this up from the suggestions in the included link and other pm files.
+# 我从包含的链接和其他pm文件的建议中创建了这个模块
 # https://sourceforge.net/p/netdisco/mailman/message/37257000/
-# - custom addition 4/25/24
+# - 自定义添加 4/25/24
 
 package SNMP::Info::Layer3::Meraki;
 
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::Layer3;
 
+# 导入Meraki相关的功能模块
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承基础三层功能
 @SNMP::Info::Layer3::Meraki::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::Meraki::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
-%MIBS = (
-    %SNMP::Info::Layer2::MIBS, %SNMP::Info::Layer3::MIBS,
-);
+# 定义所需的MIB信息，合并二层和三层MIB
+%MIBS = ( %SNMP::Info::Layer2::MIBS, %SNMP::Info::Layer3::MIBS, );
 
-%GLOBALS = (
-    %SNMP::Info::Layer2::GLOBALS, %SNMP::Info::Layer3::GLOBALS,
-);
+# 定义全局变量，合并二层和三层的全局变量
+%GLOBALS = ( %SNMP::Info::Layer2::GLOBALS, %SNMP::Info::Layer3::GLOBALS, );
 
+# 定义函数映射，合并二层和三层的函数
 %FUNCS = ( %SNMP::Info::Layer2::FUNCS, %SNMP::Info::Layer3::FUNCS, );
 
+# 定义数据转换函数，合并二层和三层的转换函数
 %MUNGE = ( %SNMP::Info::Layer2::MUNGE, %SNMP::Info::Layer3::MUNGE, );
 
+# 获取Meraki设备的网络层信息
+# 返回网络层标识（00000110表示支持二层和三层功能）
 sub layers {
     return '00000110';
 }

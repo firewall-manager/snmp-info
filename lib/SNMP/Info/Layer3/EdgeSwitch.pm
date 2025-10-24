@@ -35,7 +35,7 @@ use SNMP::Info::Layer3;
 @SNMP::Info::Layer3::EdgeSwitch::ISA       = qw/SNMP::Info::Layer3 Exporter/;
 @SNMP::Info::Layer3::EdgeSwitch::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -46,9 +46,9 @@ $VERSION = '3.974000';
 
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS,
-    'inv_mach_model'  => 'agentInventoryMachineModel',
-    'serial1'=> 'agentInventorySerialNumber',
-    'sw_ver' => 'agentInventorySoftwareVersion',
+    'inv_mach_model' => 'agentInventoryMachineModel',
+    'serial1'        => 'agentInventorySerialNumber',
+    'sw_ver'         => 'agentInventorySoftwareVersion',
 );
 
 %FUNCS = ( %SNMP::Info::Layer3::FUNCS, );
@@ -60,7 +60,7 @@ sub vendor {
 }
 
 sub model {
-    my $es = shift;
+    my $es    = shift;
     my $model = $es->inv_mach_model();
 
     return $model if defined($model);
@@ -71,15 +71,17 @@ sub os {
 }
 
 sub os_ver {
-    my $es = shift;
-    my $os_ver = $es->sw_ver();
+    my $es        = shift;
+    my $os_ver    = $es->sw_ver();
     my $os_string = $es->sys_descr();
-    if (defined ($os_ver)) {
+    if ( defined($os_ver) ) {
         return $os_ver;
-    } elsif (defined ($os_string) && $os_string =~ /^EFOS, ([\.0-9]+),/) {
+    }
+    elsif ( defined($os_string) && $os_string =~ /^EFOS, ([\.0-9]+),/ ) {
         return $1;
-    } else {
-        return ''; # perhaps we can try sysDescr or some other object...
+    }
+    else {
+        return '';    # perhaps we can try sysDescr or some other object...
     }
 }
 

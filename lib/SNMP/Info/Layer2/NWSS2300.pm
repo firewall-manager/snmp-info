@@ -33,11 +33,10 @@ use warnings;
 use Exporter;
 use SNMP::Info::Layer2;
 
-@SNMP::Info::Layer2::NWSS2300::ISA
-    = qw/SNMP::Info::Layer2 Exporter/;
+@SNMP::Info::Layer2::NWSS2300::ISA       = qw/SNMP::Info::Layer2 Exporter/;
 @SNMP::Info::Layer2::NWSS2300::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -62,18 +61,19 @@ $VERSION = '3.974000';
     %SNMP::Info::Layer2::FUNCS,
 
     # NTWS-AP-STATUS-MIB::ntwsApStatApStatusTable
-    'nwss2300_ap_mac'      => 'ntwsApStatApStatusBaseMac',
-    'nwss2300_ap_name'     => 'ntwsApStatApStatusApName',
-    'nwss2300_ap_ip'       => 'ntwsApStatApStatusIpAddress',
+    'nwss2300_ap_mac'  => 'ntwsApStatApStatusBaseMac',
+    'nwss2300_ap_name' => 'ntwsApStatApStatusApName',
+    'nwss2300_ap_ip'   => 'ntwsApStatApStatusIpAddress',
+
     #'nwss2300_ap_loc'      => 'bsnAPLocation',
-    'nwss2300_ap_sw'       => 'ntwsApStatApStatusSoftwareVer',
-    'nwss2300_ap_fw'       => 'ntwsApStatApStatusBootVer',
-    'nwss2300_ap_model'    => 'ntwsApStatApStatusModel',
-    'nwss2300_ap_type'     => 'ntwsApStatApStatusModel',
-    'nwss2300_ap_status'   => 'ntwsApStatApStatusApState',
-    'nwss2300_ap_vendor'   => 'ntwsApStatApStatusManufacturerId',
-    'nwss2300_ap_num'      => 'ntwsApStatApStatusApNum',
-    'nwss2300_ap_dapnum'   => 'ntwsApStatApStatusPortOrDapNum',
+    'nwss2300_ap_sw'     => 'ntwsApStatApStatusSoftwareVer',
+    'nwss2300_ap_fw'     => 'ntwsApStatApStatusBootVer',
+    'nwss2300_ap_model'  => 'ntwsApStatApStatusModel',
+    'nwss2300_ap_type'   => 'ntwsApStatApStatusModel',
+    'nwss2300_ap_status' => 'ntwsApStatApStatusApState',
+    'nwss2300_ap_vendor' => 'ntwsApStatApStatusManufacturerId',
+    'nwss2300_ap_num'    => 'ntwsApStatApStatusApNum',
+    'nwss2300_ap_dapnum' => 'ntwsApStatApStatusPortOrDapNum',
 
     # NTWS-AP-STATUS-MIB::ntwsApStatRadioStatusTable
     'nwss2300_apif_mac'    => 'ntwsApStatRadioStatusBaseMac',
@@ -83,48 +83,49 @@ $VERSION = '3.974000';
     'nwss2300_apif_admin'  => 'ntwsApStatRadioStatusRadioMode',
 
     # NTWS-AP-STATUS-MIB::ntwsApStatRadioServiceTable
-    'nwss2300_apif_prof'   => 'ntwsApStatRadioServServiceProfileName',
+    'nwss2300_apif_prof' => 'ntwsApStatRadioServServiceProfileName',
 
     # NTWS-AP-CONFIG-MIB::ntwsApConfServiceProfileTable
-    'nwss2300_ess_bcast'   => 'ntwsApConfServProfBeaconEnabled',
+    'nwss2300_ess_bcast' => 'ntwsApConfServProfBeaconEnabled',
 
     # NTWS-AP-CONFIG-MIB::ntwsApConfRadioConfigTable
-    'nwss2300_apcr_txpwr'  => 'ntwsApConfRadioConfigTxPower',
-    'nwss2300_apcr_ch'     => 'ntwsApConfRadioConfigChannel',
-    'nwss2300_apcr_mode'   => 'ntwsApConfRadioConfigRadioMode',
+    'nwss2300_apcr_txpwr' => 'ntwsApConfRadioConfigTxPower',
+    'nwss2300_apcr_ch'    => 'ntwsApConfRadioConfigChannel',
+    'nwss2300_apcr_mode'  => 'ntwsApConfRadioConfigRadioMode',
 
     # NTWS-AP-CONFIG-MIB::ntwsApConfApConfigTable
-    'nwss2300_apc_descr'   => 'ntwsApConfApConfigDescription',
-    'nwss2300_apc_loc'     => 'ntwsApConfApConfigLocation',
-    'nwss2300_apc_name'    => 'ntwsApConfApConfigApName',
-    'nwss2300_apc_model'   => 'ntwsApConfApConfigApModelName',
-    'nwss2300_apc_serial'  => 'ntwsApConfApConfigApSerialNum',
+    'nwss2300_apc_descr'  => 'ntwsApConfApConfigDescription',
+    'nwss2300_apc_loc'    => 'ntwsApConfApConfigLocation',
+    'nwss2300_apc_name'   => 'ntwsApConfApConfigApName',
+    'nwss2300_apc_model'  => 'ntwsApConfApConfigApModelName',
+    'nwss2300_apc_serial' => 'ntwsApConfApConfigApSerialNum',
 
     # NTWS-CLIENT-SESSION-MIB::ntwsClSessClientSessionTable
-    'nwss2300_sta_slot'    => 'ntwsClSessClientSessRadioNum',
-    'nwss2300_sta_serial'  => 'ntwsClSessClientSessApSerialNum',
-    'nwss2300_sta_ssid'    => 'ntwsClSessClientSessSsid',
-    'nwss2300_sta_ip'      => 'ntwsClSessClientSessIpAddress',
+    'nwss2300_sta_slot'   => 'ntwsClSessClientSessRadioNum',
+    'nwss2300_sta_serial' => 'ntwsClSessClientSessApSerialNum',
+    'nwss2300_sta_ssid'   => 'ntwsClSessClientSessSsid',
+    'nwss2300_sta_ip'     => 'ntwsClSessClientSessIpAddress',
 
     # NTWS-AP-STATUS-MIB::ntwsApStatRadioServiceTable
-    'nwss2300_apif_bssid'  => 'ntwsApStatRadioServBssid',
+    'nwss2300_apif_bssid' => 'ntwsApStatRadioServBssid',
 
     # NTWS-CLIENT-SESSION-MIB::ntwsClSessClientSessionStatisticsTable
     # Pretend to have the CISCO-DOT11-MIB for signal strengths, etc.
     'cd11_sigstrength' => 'ntwsClSessClientSessStatsLastRssi',
     'cd11_sigqual'     => 'ntwsClSessClientSessStatsLastSNR',
     'cd11_txrate'      => 'ntwsClSessClientSessStatsLastRate',
+
     # These are supposed to be there...
-    'cd11_rxbyte'      => 'ntwsClSessClientSessStatsUniOctetIn',
-    'cd11_txbyte'      => 'ntwsClSessClientSessStatsUniOctetOut',
-    'cd11_rxpkt'       => 'ntwsClSessClientSessStatsUniPktIn',
-    'cd11_txpkt'       => 'ntwsClSessClientSessStatsUniPktOut',
+    'cd11_rxbyte' => 'ntwsClSessClientSessStatsUniOctetIn',
+    'cd11_txbyte' => 'ntwsClSessClientSessStatsUniOctetOut',
+    'cd11_rxpkt'  => 'ntwsClSessClientSessStatsUniPktIn',
+    'cd11_txpkt'  => 'ntwsClSessClientSessStatsUniPktOut',
 );
 
 %MUNGE = (
     %SNMP::Info::Layer2::MUNGE,
-    'nwss2300_apif_mac'      => \&SNMP::Info::munge_mac,
-    'nwss2300_apif_bssid'    => \&SNMP::Info::munge_mac,
+    'nwss2300_apif_mac'   => \&SNMP::Info::munge_mac,
+    'nwss2300_apif_bssid' => \&SNMP::Info::munge_mac,
 );
 
 sub layers {
@@ -141,15 +142,16 @@ sub vendor {
 
 sub serial {
     my $nwss2300 = shift;
-    my $ser = $nwss2300->ntwsSerialNumber();
-#    my $ser = $nwss2300->nws_serial();
+    my $ser      = $nwss2300->ntwsSerialNumber();
+
+    #    my $ser = $nwss2300->nws_serial();
 
     return $ser;
 }
 
 sub model {
     my $nwss2300 = shift;
-    my $id = $nwss2300->id();
+    my $id       = $nwss2300->id();
 
     unless ( defined $id ) {
         print
@@ -177,7 +179,8 @@ sub _ap_serial {
         next unless $iid;
 
         my $serial = join( '', map { sprintf "%c", $_ } split /\./, $iid );
-	# Remove any control characters to include nulls
+
+        # Remove any control characters to include nulls
         $serial =~ s/[\c@-\c_]//g;
 
         $ap_serial{$iid} = "$serial";
@@ -205,8 +208,8 @@ sub i_index {
 
     # Get Attached APs as Interfaces
     foreach my $ap_id ( keys %$ap_index ) {
-	
-	my $mac = $ap_index->{$ap_id};
+
+        my $mac = $ap_index->{$ap_id};
         next unless ($mac);
 
         $if_index{$ap_id} = $mac;
@@ -255,8 +258,8 @@ sub i_description {
         elsif ( $index =~ /(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/ ) {
             my $idx = $iid;
             $idx =~ s/\.(\d+)$//;
-	    my $radio = $1;
-	    $radio--;
+            my $radio = $1;
+            $radio--;
             my $name = $ap_name->{$idx};
             next unless defined $name;
             $i_name{$iid} = "Radio-$radio: $name";
@@ -280,8 +283,8 @@ sub i_type {
     my $nwss2300 = shift;
     my $partial  = shift;
 
-    my $i_index   = $nwss2300->i_index($partial)     || {};
-    my $i_type    = $nwss2300->orig_i_type($partial) || {};
+    my $i_index = $nwss2300->i_index($partial)     || {};
+    my $i_type  = $nwss2300->orig_i_type($partial) || {};
 
     my %i_type;
     foreach my $iid ( keys %$i_index ) {
@@ -295,7 +298,8 @@ sub i_type {
         }
 
         elsif ( $index =~ /(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/ ) {
-	    # Match to an ifType
+
+            # Match to an ifType
             $i_type{$iid} = 'capwapWtpVirtualRadio';
         }
 
@@ -308,14 +312,14 @@ sub i_type {
 
 sub i_up {
     my $nwss2300 = shift;
-    my $partial   = shift;
+    my $partial  = shift;
 
     return $nwss2300->i_up_admin($partial);
 }
 
 sub i_up_admin {
     my $nwss2300 = shift;
-    my $partial   = shift;
+    my $partial  = shift;
 
     my $i_index = $nwss2300->i_index($partial)             || {};
     my $i_up    = $nwss2300->orig_i_up($partial)           || {};
@@ -402,7 +406,7 @@ sub fw_mac {
 
         my $mac = join( ':', map { sprintf "%02x", $_ } split /\./, $iid );
         next unless $mac =~ /^([0-9A-F][0-9A-F]:){5}[0-9A-F][0-9A-F]$/i;
-	
+
         $fw_mac{$iid} = $mac;
     }
     return \%fw_mac;
@@ -412,22 +416,22 @@ sub fw_port {
     my $nwss2300 = shift;
     my $partial  = shift;
 
-    my $slots      = $nwss2300->nwss2300_sta_slot($partial) || {};
+    my $slots      = $nwss2300->nwss2300_sta_slot($partial)   || {};
     my $serials    = $nwss2300->nwss2300_sta_serial($partial) || {};
-    my $ap_serials = $nwss2300->_ap_serial($partial) || {};
+    my $ap_serials = $nwss2300->_ap_serial($partial)          || {};
     my %serial_iid = reverse %$ap_serials;
 
     my %fw_port;
     foreach my $iid ( keys %$slots ) {
         my $slot = $slots->{$iid};
         next unless defined $slot;
-	$slot =~ s/radio-//i;
-	
+        $slot =~ s/radio-//i;
+
         my $serial = $serials->{$iid};
         next unless defined $serial;
-	my $index = $serial_iid{$serial};
-	next unless defined $index;
-	
+        my $index = $serial_iid{$serial};
+        next unless defined $index;
+
         $fw_port{$iid} = "$index.$slot";
     }
     return \%fw_port;
@@ -443,34 +447,33 @@ sub i_ssidlist {
     my %i_ssidlist;
     foreach my $iid ( keys %$i_index ) {
 
-	# Skip non-radio interfaces
-	next if $iid =~ /^\d+$/;
+        # Skip non-radio interfaces
+        next if $iid =~ /^\d+$/;
 
-	foreach my $idx ( keys %$apif_bssid ) {
-	    next unless ( $idx =~ /^$iid\./ );
-	    my $bssid_mac = $apif_bssid->{$idx};
-	    next unless $bssid_mac;
+        foreach my $idx ( keys %$apif_bssid ) {
+            next unless ( $idx =~ /^$iid\./ );
+            my $bssid_mac = $apif_bssid->{$idx};
+            next unless $bssid_mac;
 
-	    # Give the SSID a numeric value based upon tail of BSSID
-	    my $id;
-	    if ( $bssid_mac =~ /:([0-9A-F]{1,2})$/i ) {
-		$id = hex $1;
-	    }
-	    next unless ( defined $id and $id =~ /\d+/ );
-	    my $ssid_oid = $idx;
-	    $ssid_oid =~ s/^$iid\.//;
+            # Give the SSID a numeric value based upon tail of BSSID
+            my $id;
+            if ( $bssid_mac =~ /:([0-9A-F]{1,2})$/i ) {
+                $id = hex $1;
+            }
+            next unless ( defined $id and $id =~ /\d+/ );
+            my $ssid_oid = $idx;
+            $ssid_oid =~ s/^$iid\.//;
 
-	    my $ssid
-		= join( '', map { sprintf "%c", $_ } split /\./, $ssid_oid );
+            my $ssid
+                = join( '', map { sprintf "%c", $_ } split /\./, $ssid_oid );
 
-	    # Remove any control characters including nulls
-	    $ssid =~ s/[\c@-\c_]//g;
-	    $i_ssidlist{"$iid.$id"} = $ssid;
-	}
+            # Remove any control characters including nulls
+            $ssid =~ s/[\c@-\c_]//g;
+            $i_ssidlist{"$iid.$id"} = $ssid;
+        }
     }
     return \%i_ssidlist;
 }
-
 
 # Can't find in MIB
 #
@@ -502,10 +505,11 @@ sub dot11_cur_tx_pwr_mw {
     my $dot11_cur_tx_pwr_mw = {};
     foreach my $idx ( keys %$cur ) {
         my $pwr_dbm = $cur->{$idx};
-	next unless $pwr_dbm;
-	#Convert to milliWatts = 10(dBm/10)
-        my $pwr = int (10 ** ($pwr_dbm / 10));
-	
+        next unless $pwr_dbm;
+
+        #Convert to milliWatts = 10(dBm/10)
+        my $pwr = int( 10**( $pwr_dbm / 10 ) );
+
         $dot11_cur_tx_pwr_mw->{$idx} = $pwr;
     }
     return $dot11_cur_tx_pwr_mw;
@@ -517,7 +521,10 @@ sub e_index {
     my $nwss2300 = shift;
 
     # Try new first, fall back to depreciated
-    my $ap_num = $nwss2300->nwss2300_ap_num() || $nwss2300->nwss2300_ap_dapnum() || {};
+    my $ap_num
+        = $nwss2300->nwss2300_ap_num()
+        || $nwss2300->nwss2300_ap_dapnum()
+        || {};
 
     my %e_index;
 
@@ -526,8 +533,8 @@ sub e_index {
 
     # We're going to hack an index to capture APs
     foreach my $idx ( keys %$ap_num ) {
-	my $number = $ap_num->{$idx};
-	next unless $number =~ /\d+/;
+        my $number = $ap_num->{$idx};
+        next unless $number =~ /\d+/;
 
         $e_index{$idx} = $number;
     }
@@ -624,6 +631,7 @@ sub e_fwver {
     my $ap_fw = $nwss2300->nwss2300_ap_fw() || {};
 
     my %e_fwver;
+
     # APs
     foreach my $iid ( keys %$ap_fw ) {
         my $fw = $ap_fw->{$iid};
@@ -662,7 +670,7 @@ sub e_serial {
     my %e_serial;
 
     # Chassis
-    $e_serial{1} = $nwss2300->serial()  || '';
+    $e_serial{1} = $nwss2300->serial() || '';
 
     # APs
     foreach my $iid ( keys %$ap_serial ) {
@@ -745,9 +753,9 @@ sub at_paddr {
 
     my $ret = {};
     foreach my $idx ( keys %$mac2ip ) {
-	next if ( $mac2ip->{ $idx } eq '0.0.0.0' );
-	my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
-	$ret->{$idx} = $mac;
+        next if ( $mac2ip->{$idx} eq '0.0.0.0' );
+        my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
+        $ret->{$idx} = $mac;
     }
     return $ret;
 }
@@ -759,25 +767,24 @@ sub at_netaddr {
 
     my $ret = {};
     foreach my $idx ( keys %$mac2ip ) {
-	next if ( $mac2ip->{ $idx } eq '0.0.0.0' );
-	$ret->{$idx} = $mac2ip->{ $idx };
+        next if ( $mac2ip->{$idx} eq '0.0.0.0' );
+        $ret->{$idx} = $mac2ip->{$idx};
     }
     return $ret;
 }
 
 # Client MAC
 sub cd11_mac {
-    my $nwss2300 = shift;
+    my $nwss2300         = shift;
     my $cd11_sigstrength = $nwss2300->cd11_sigstrength();
 
     my $ret = {};
     foreach my $idx ( keys %$cd11_sigstrength ) {
-	my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
-	$ret->{$idx} = $mac
+        my $mac = join( ":", map { sprintf "%02x", $_ } split /\./, $idx );
+        $ret->{$idx} = $mac;
     }
     return $ret;
 }
-
 
 1;
 __END__

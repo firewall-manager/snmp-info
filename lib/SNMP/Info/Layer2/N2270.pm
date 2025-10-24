@@ -40,31 +40,27 @@ use SNMP::Info::Airespace;
     = qw/SNMP::Info::Layer2 SNMP::Info::SONMP SNMP::Info::Airespace Exporter/;
 @SNMP::Info::Layer2::N2270::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $AUTOLOAD, $INIT, $DEBUG);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE, $AUTOLOAD, $INIT, $DEBUG );
 
 $VERSION = '3.974000';
 
 %MIBS = (
-    %SNMP::Info::Layer2::MIBS,
-    %SNMP::Info::SONMP::MIBS,
+    %SNMP::Info::Layer2::MIBS, %SNMP::Info::SONMP::MIBS,
     %SNMP::Info::Airespace::MIBS,
 );
 
 %GLOBALS = (
-    %SNMP::Info::Layer2::GLOBALS,
-    %SNMP::Info::SONMP::GLOBALS,
+    %SNMP::Info::Layer2::GLOBALS, %SNMP::Info::SONMP::GLOBALS,
     %SNMP::Info::Airespace::GLOBALS,
 );
 
 %FUNCS = (
-    %SNMP::Info::Layer2::FUNCS,
-    %SNMP::Info::SONMP::FUNCS,
+    %SNMP::Info::Layer2::FUNCS, %SNMP::Info::SONMP::FUNCS,
     %SNMP::Info::Airespace::FUNCS,
 );
 
 %MUNGE = (
-    %SNMP::Info::Layer2::MUNGE,
-    %SNMP::Info::SONMP::MUNGE,
+    %SNMP::Info::Layer2::MUNGE, %SNMP::Info::SONMP::MUNGE,
     %SNMP::Info::Airespace::MUNGE,
 );
 

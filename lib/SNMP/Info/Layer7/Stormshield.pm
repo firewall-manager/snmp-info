@@ -38,120 +38,119 @@ use Data::Dumper;
 @SNMP::Info::Layer7::Stormshield::ISA       = qw/SNMP::Info::Layer7 Exporter/;
 @SNMP::Info::Layer7::Stormshield::EXPORT_OK = qw//;
 
-our ($VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE);
+our ( $VERSION, %GLOBALS, %MIBS, %FUNCS, %MUNGE );
 
 $VERSION = '3.974000';
 
 %MIBS = (
     %SNMP::Info::Layer7::MIBS,
-    'STORMSHIELD-HA-MIB'     => 'snsFwSerial',
-    'STORMSHIELD-IF-MIB'     => 'snsifUserName',
+    'STORMSHIELD-HA-MIB'       => 'snsFwSerial',
+    'STORMSHIELD-IF-MIB'       => 'snsifUserName',
     'STORMSHIELD-PROPERTY-MIB' => 'snsSerialNumber',
 );
 
-
 # use qualified names to avoid leaf conflicts. There is PROPERTY, HA and some DEPRECATED mibs
-# with identical symbols 
+# with identical symbols
 
 %GLOBALS = (
     %SNMP::Info::Layer7::GLOBALS,
-    'propmib_serial'   => 'STORMSHIELD_PROPERTY_MIB__snsSerialNumber',
-    'propmib_model'    => 'STORMSHIELD_PROPERTY_MIB__snsModel',
-    'propmib_version'  => 'STORMSHIELD_PROPERTY_MIB__snsVersion',
-    'propmib_systemname'  => 'STORMSHIELD_PROPERTY_MIB__snsSystemName',
+    'propmib_serial'     => 'STORMSHIELD_PROPERTY_MIB__snsSerialNumber',
+    'propmib_model'      => 'STORMSHIELD_PROPERTY_MIB__snsModel',
+    'propmib_version'    => 'STORMSHIELD_PROPERTY_MIB__snsVersion',
+    'propmib_systemname' => 'STORMSHIELD_PROPERTY_MIB__snsSystemName',
 );
 
 %FUNCS = (
     %SNMP::Info::Layer7::FUNCS,
+
     # HA MIB
-    'hamib_serial' => 'STORMSHIELD_HA_MIB__snsFwSerial',
-    'hamib_model'  => 'STORMSHIELD_HA_MIB__snsModel', 
-    'hamib_version' => 'STORMSHIELD_HA_MIB__snsVersion',
+    'hamib_serial'    => 'STORMSHIELD_HA_MIB__snsFwSerial',
+    'hamib_model'     => 'STORMSHIELD_HA_MIB__snsModel',
+    'hamib_version'   => 'STORMSHIELD_HA_MIB__snsVersion',
     'hamib_halicense' => 'STORMSHIELD_HA_MIB__snsHALicence',
+
     # can't use, MAX-ACCESS	not-accessible
     #'hamib_nodeindex' => 'STORMSHIELD_HA_MIB__snsNodeIndex',
 
     # use STORMSHIELD_IF_MIB
     # it uses different indexes than ifXEntry so we need to take care
-    # of not mixing things up. 
+    # of not mixing things up.
     'ifmib_interfaces' => 'STORMSHIELD_IF_MIB__snsifDrvName',
-    'i_name' => 'STORMSHIELD_IF_MIB__snsifName',
-    'i_alias' => 'STORMSHIELD_IF_MIB__snsifName',
-    'i_description' => 'STORMSHIELD_IF_MIB__snsifUserName',
-    'i_type' => 'STORMSHIELD_IF_MIB__snsifType',
-    'i_index' => 'STORMSHIELD_IF_MIB__snsifIndex',
+    'i_name'           => 'STORMSHIELD_IF_MIB__snsifName',
+    'i_alias'          => 'STORMSHIELD_IF_MIB__snsifName',
+    'i_description'    => 'STORMSHIELD_IF_MIB__snsifUserName',
+    'i_type'           => 'STORMSHIELD_IF_MIB__snsifType',
+    'i_index'          => 'STORMSHIELD_IF_MIB__snsifIndex',
 
     # regular interface tables
     '_mib2_i_description' => 'IF-MIB__ifDescr',
 
-    );
+);
 
-%MUNGE = (
-    %SNMP::Info::Layer7::MUNGE
-    );
+%MUNGE = (%SNMP::Info::Layer7::MUNGE);
 
 sub _ifindex_conversion {
-  my $Stormshield = shift;
+    my $Stormshield = shift;
 
-  # return a table that maps ifTable indexes to snsifTable indexes, so we can look up STORMSHIELD_IF_MIB data using standard IF-MIB indexes
+# return a table that maps ifTable indexes to snsifTable indexes, so we can look up STORMSHIELD_IF_MIB data using standard IF-MIB indexes
 
-  # .iso.org.dod.internet.private.enterprises.stormshield.stormshieldMIB.snsif.snsifTable.snsifEntry.snsifDrvName.1 = STRING: "tun0"
-  # .iso.org.dod.internet.private.enterprises.stormshield.stormshieldMIB.snsif.snsifTable.snsifEntry.snsifDrvName.4 = STRING: "igc7"
-  # .iso.org.dod.internet.private.enterprises.stormshield.stormshieldMIB.snsif.snsifTable.snsifEntry.snsifDrvName.5 = STRING: "igc6"
+# .iso.org.dod.internet.private.enterprises.stormshield.stormshieldMIB.snsif.snsifTable.snsifEntry.snsifDrvName.1 = STRING: "tun0"
+# .iso.org.dod.internet.private.enterprises.stormshield.stormshieldMIB.snsif.snsifTable.snsifEntry.snsifDrvName.4 = STRING: "igc7"
+# .iso.org.dod.internet.private.enterprises.stormshield.stormshieldMIB.snsif.snsifTable.snsifEntry.snsifDrvName.5 = STRING: "igc6"
 
-  # .iso.org.dod.internet.mgmt.mib-2.interfaces.ifTable.ifEntry.ifDescr.7 = STRING: "igc6"
-  # .iso.org.dod.internet.mgmt.mib-2.interfaces.ifTable.ifEntry.ifDescr.8 = STRING: "igc7"
-  # .iso.org.dod.internet.mgmt.mib-2.interfaces.ifTable.ifEntry.ifDescr.12 = STRING: "tun0"
+# .iso.org.dod.internet.mgmt.mib-2.interfaces.ifTable.ifEntry.ifDescr.7 = STRING: "igc6"
+# .iso.org.dod.internet.mgmt.mib-2.interfaces.ifTable.ifEntry.ifDescr.8 = STRING: "igc7"
+# .iso.org.dod.internet.mgmt.mib-2.interfaces.ifTable.ifEntry.ifDescr.12 = STRING: "tun0"
 
-  my $snsif = $Stormshield->ifmib_interfaces() || {};
-  my $mib2if_desc = $Stormshield->_mib2_i_description() || {};
-  my $mib2if = {reverse %$mib2if_desc};
-  my $map_m2s = {};
+    my $snsif       = $Stormshield->ifmib_interfaces()    || {};
+    my $mib2if_desc = $Stormshield->_mib2_i_description() || {};
+    my $mib2if      = { reverse %$mib2if_desc };
+    my $map_m2s     = {};
 
-  foreach my $si ( keys %$snsif ) {
-    my $sv = $snsif->{$si};
-    my $mib_index = $mib2if->{$sv};
-    if (defined $mib_index) {
-      $map_m2s->{$mib_index} = $si;
+    foreach my $si ( keys %$snsif ) {
+        my $sv        = $snsif->{$si};
+        my $mib_index = $mib2if->{$sv};
+        if ( defined $mib_index ) {
+            $map_m2s->{$mib_index} = $si;
+        }
     }
-  }
 
-  # now for e.g. ifDescr.8 (igc7):
-  # this will return $map_m2s->{8} = 4, the STORMSHIELD_IF_MIB index for igc7
-  return $map_m2s;
+   # now for e.g. ifDescr.8 (igc7):
+   # this will return $map_m2s->{8} = 4, the STORMSHIELD_IF_MIB index for igc7
+    return $map_m2s;
 }
 
 sub _map_table {
-  # get STORMSHIELD_IF_MIB data and map it to standard IF-MIB indexes
-  my ($Stormshield, $snsif_method) = @_;
-  my $map_m2s = $Stormshield->_ifindex_conversion();
-  
-  # Map method names to their SNMP attribute names
-  my %method_to_attr = (
-    'i_name' => 'snsifName',
-    'i_alias' => 'snsifName', 
-    'i_description' => 'snsifUserName',
-    'i_type' => 'snsifType',
-    'i_index' => 'snsifIndex',
-  );
-  
-  my $attr_name = $method_to_attr{$snsif_method};
-  
-  # Get the raw SNMP data by calling the attribute method directly
-  my $snsif_data = {};
-  if ($attr_name && $Stormshield->can($attr_name)) {
-    $snsif_data = $Stormshield->$attr_name() || {};
-  }
-  
-  my $out = {};
 
-  foreach my $mib_index ( keys %$map_m2s ) {
-    my $snsif_index = $map_m2s->{$mib_index};
-    $out->{$mib_index} = $snsif_data->{$snsif_index};
-  }
-  return $out;
+    # get STORMSHIELD_IF_MIB data and map it to standard IF-MIB indexes
+    my ( $Stormshield, $snsif_method ) = @_;
+    my $map_m2s = $Stormshield->_ifindex_conversion();
+
+    # Map method names to their SNMP attribute names
+    my %method_to_attr = (
+        'i_name'        => 'snsifName',
+        'i_alias'       => 'snsifName',
+        'i_description' => 'snsifUserName',
+        'i_type'        => 'snsifType',
+        'i_index'       => 'snsifIndex',
+    );
+
+    my $attr_name = $method_to_attr{$snsif_method};
+
+    # Get the raw SNMP data by calling the attribute method directly
+    my $snsif_data = {};
+    if ( $attr_name && $Stormshield->can($attr_name) ) {
+        $snsif_data = $Stormshield->$attr_name() || {};
+    }
+
+    my $out = {};
+
+    foreach my $mib_index ( keys %$map_m2s ) {
+        my $snsif_index = $map_m2s->{$mib_index};
+        $out->{$mib_index} = $snsif_data->{$snsif_index};
+    }
+    return $out;
 }
-
 
 sub vendor {
     return 'stormshield';
@@ -168,155 +167,155 @@ sub name {
 
 sub serial {
 
-  my $Stormshield = shift;
-  return $Stormshield->propmib_serial() // '';
+    my $Stormshield = shift;
+    return $Stormshield->propmib_serial() // '';
 }
-
 
 sub model {
-  my $Stormshield = shift;
-  return $Stormshield->propmib_model() // '';
+    my $Stormshield = shift;
+    return $Stormshield->propmib_model() // '';
 }
-
 
 sub os_ver {
-  my $Stormshield = shift;
-  return $Stormshield->propmib_version() // '';
+    my $Stormshield = shift;
+    return $Stormshield->propmib_version() // '';
 }
-
 
 sub e_index {
 
-  my $Stormshield = shift;
-  my $hamib_serials = $Stormshield->hamib_serial() || ();
-  my %e_index;
-  foreach my $iid (keys %$hamib_serials) {
-    $e_index{$iid} = $iid;
-  }
+    my $Stormshield   = shift;
+    my $hamib_serials = $Stormshield->hamib_serial() || ();
+    my %e_index;
+    foreach my $iid ( keys %$hamib_serials ) {
+        $e_index{$iid} = $iid;
+    }
 
-  return \%e_index;
+    return \%e_index;
 }
 
 sub e_class {
 
-  my $Stormshield = shift;
-  my $hamib_serials = $Stormshield->hamib_serial() || ();
-  my %e_index;
-  foreach my $iid (keys %$hamib_serials) {
-    $e_index{$iid} = "chassis";
-  }
+    my $Stormshield   = shift;
+    my $hamib_serials = $Stormshield->hamib_serial() || ();
+    my %e_index;
+    foreach my $iid ( keys %$hamib_serials ) {
+        $e_index{$iid} = "chassis";
+    }
 
-  return \%e_index;
+    return \%e_index;
 }
 
 sub e_name {
 
-  my $Stormshield = shift;
-  my $hamib_serials = $Stormshield->hamib_serial() || ();
-  my %e_index;
-  foreach my $iid (keys %$hamib_serials) {
-    $e_index{$iid} = "chassis." . $iid;
-  }
+    my $Stormshield   = shift;
+    my $hamib_serials = $Stormshield->hamib_serial() || ();
+    my %e_index;
+    foreach my $iid ( keys %$hamib_serials ) {
+        $e_index{$iid} = "chassis." . $iid;
+    }
 
-  return \%e_index;
+    return \%e_index;
 }
 
 sub e_vendor {
 
-  my $Stormshield = shift;
-  my $hamib_serials = $Stormshield->hamib_serial() || ();
-  my %e_index;
-  foreach my $iid (keys %$hamib_serials) {
-    $e_index{$iid} = $Stormshield->vendor();
-  }
+    my $Stormshield   = shift;
+    my $hamib_serials = $Stormshield->hamib_serial() || ();
+    my %e_index;
+    foreach my $iid ( keys %$hamib_serials ) {
+        $e_index{$iid} = $Stormshield->vendor();
+    }
 
-  return \%e_index;
+    return \%e_index;
 }
 
 sub e_descr {
 
-  my $Stormshield = shift;
-  my $hamib_models = $Stormshield->hamib_model() || ();
-  my $hamib_halicense = $Stormshield->hamib_halicense() || ();
-  my $hamib_serials = $Stormshield->hamib_serial() || ();
-  my $hamib_version = $Stormshield->hamib_version() || ();
-  my %e_index;
-  foreach my $iid (keys %$hamib_models) {
-    $e_index{$iid} = $hamib_models->{$iid} . " " . $hamib_halicense->{$iid} . " " . $hamib_serials->{$iid} . " " . $hamib_version->{$iid};
-  }
+    my $Stormshield     = shift;
+    my $hamib_models    = $Stormshield->hamib_model()     || ();
+    my $hamib_halicense = $Stormshield->hamib_halicense() || ();
+    my $hamib_serials   = $Stormshield->hamib_serial()    || ();
+    my $hamib_version   = $Stormshield->hamib_version()   || ();
+    my %e_index;
+    foreach my $iid ( keys %$hamib_models ) {
+        $e_index{$iid}
+            = $hamib_models->{$iid} . " "
+            . $hamib_halicense->{$iid} . " "
+            . $hamib_serials->{$iid} . " "
+            . $hamib_version->{$iid};
+    }
 
-  return \%e_index;
+    return \%e_index;
 }
 
 sub e_model {
 
-  my $Stormshield = shift;
-  my $hamib_models = $Stormshield->hamib_model() || ();
-  my %e_index;
-  foreach my $iid (keys %$hamib_models) {
-    $e_index{$iid} = $hamib_models->{$iid};
-  }
+    my $Stormshield  = shift;
+    my $hamib_models = $Stormshield->hamib_model() || ();
+    my %e_index;
+    foreach my $iid ( keys %$hamib_models ) {
+        $e_index{$iid} = $hamib_models->{$iid};
+    }
 
-  return \%e_index;
+    return \%e_index;
 }
 
 sub e_swver {
 
-  my $Stormshield = shift;
-  my $hamib_version = $Stormshield->hamib_version() || ();
-  my %e_index;
-  foreach my $iid (keys %$hamib_version) {
-    $e_index{$iid} = $hamib_version->{$iid};
-  }
+    my $Stormshield   = shift;
+    my $hamib_version = $Stormshield->hamib_version() || ();
+    my %e_index;
+    foreach my $iid ( keys %$hamib_version ) {
+        $e_index{$iid} = $hamib_version->{$iid};
+    }
 
-  return \%e_index;
+    return \%e_index;
 }
-
 
 sub e_serial {
 
-  my $Stormshield = shift;
-  my $hamib_serials = $Stormshield->hamib_serial() || ();
-  my %e_index;
-  foreach my $iid (keys %$hamib_serials) {
-    $e_index{$iid} = $hamib_serials->{$iid};
-  }
+    my $Stormshield   = shift;
+    my $hamib_serials = $Stormshield->hamib_serial() || ();
+    my %e_index;
+    foreach my $iid ( keys %$hamib_serials ) {
+        $e_index{$iid} = $hamib_serials->{$iid};
+    }
 
-  return \%e_index;
+    return \%e_index;
 }
 
 # Interface methods - all grouped together
 sub interfaces {
-  # return standard IF-MIB interface names keyed by standard IF-MIB indexes
-  my $Stormshield = shift;
-  return $Stormshield->_mib2_i_description();
-}
 
+    # return standard IF-MIB interface names keyed by standard IF-MIB indexes
+    my $Stormshield = shift;
+    return $Stormshield->_mib2_i_description();
+}
 
 # STORMSHIELD_IF_MIB specific methods that map to standard IF-MIB indexes
 sub i_name {
-  my $Stormshield = shift;
-  return $Stormshield->_map_table('i_name');
+    my $Stormshield = shift;
+    return $Stormshield->_map_table('i_name');
 }
 
 sub i_alias {
-  my $Stormshield = shift;
-  return $Stormshield->_map_table('i_alias');
+    my $Stormshield = shift;
+    return $Stormshield->_map_table('i_alias');
 }
 
 sub i_description {
-  my $Stormshield = shift;
-  return $Stormshield->_map_table('i_description');
+    my $Stormshield = shift;
+    return $Stormshield->_map_table('i_description');
 }
 
 sub i_type {
-  my $Stormshield = shift;
-  return $Stormshield->_map_table('i_type');
+    my $Stormshield = shift;
+    return $Stormshield->_map_table('i_type');
 }
 
 sub i_index {
-  my $Stormshield = shift;
-  return $Stormshield->_map_table('i_index');
+    my $Stormshield = shift;
+    return $Stormshield->_map_table('i_index');
 }
 
 1;

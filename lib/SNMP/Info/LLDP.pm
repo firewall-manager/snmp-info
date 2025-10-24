@@ -29,6 +29,9 @@
 
 package SNMP::Info::LLDP;
 
+# LLDP（链路层发现协议）模块 - 提供对LLDP-MIB的SNMP接口
+# 用于获取LLDP邻居发现信息，包括设备类型、端口信息等
+
 use strict;
 use warnings;
 use Exporter;
@@ -37,7 +40,7 @@ use SNMP::Info;
 @SNMP::Info::LLDP::ISA       = qw/SNMP::Info Exporter/;
 @SNMP::Info::LLDP::EXPORT_OK = qw//;
 
-our ($VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE);
+our ( $VERSION, %FUNCS, %GLOBALS, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
@@ -49,14 +52,15 @@ $VERSION = '3.974000';
 );
 
 %GLOBALS = (
-    'lldp_sysname' => 'lldpLocSysName',
-    'lldp_sysdesc' => 'lldpLocSysDesc',
-    'lldp_sys_cap' => 'lldpLocSysCapEnabled',
-    'lldp_loc_id_type'  => 'lldpLocChassisIdSubtype',
-    'lldp_loc_id_os'    => 'lldpLocChassisId',
+    'lldp_sysname'     => 'lldpLocSysName',
+    'lldp_sysdesc'     => 'lldpLocSysDesc',
+    'lldp_sys_cap'     => 'lldpLocSysCapEnabled',
+    'lldp_loc_id_type' => 'lldpLocChassisIdSubtype',
+    'lldp_loc_id_os'   => 'lldpLocChassisId',
 );
 
 %FUNCS = (
+
     # LLDP-MIB::lldpLocManAddrTable
     'lldp_lman_addr' => 'lldpLocManAddrIfId',
 
@@ -135,9 +139,9 @@ sub lldp_if {
     my $lldp    = shift;
     my $partial = shift;
 
-    my $addr    = $lldp->lldp_rem_pid($partial) || {};
-    my $i_descr = $lldp->i_description()        || {};
-    my $i_alias = $lldp->i_alias()              || {};
+    my $addr      = $lldp->lldp_rem_pid($partial) || {};
+    my $i_descr   = $lldp->i_description()        || {};
+    my $i_alias   = $lldp->i_alias()              || {};
     my %r_i_descr = reverse %$i_descr;
     my %r_i_alias = reverse %$i_alias;
 
@@ -191,15 +195,22 @@ sub lldp_ip {
 }
 
 sub lldp_ipv6 {
-    my $lldp    = shift;
-    my $partial = shift;
 
+    # LLDP IPv6地址获取方法 - 获取LLDP邻居的IPv6地址信息
+    my $lldp    = shift;    # LLDP对象
+    my $partial = shift;    # 部分查询标志
+
+    # 获取远程管理地址信息
     my $rman_addr = $lldp->lldp_rman_addr($partial) || {};
 
-    my %lldp_ipv6;
+    my %lldp_ipv6;          # 返回的IPv6地址哈希
     foreach my $key ( keys %$rman_addr ) {
+
+        # 解析地址索引，获取邻居索引、协议类型和地址
         my ( $index, $proto, $addr ) = $lldp->_lldp_addr_index($key);
         next unless defined $index;
+
+        # 只处理IPv6地址（协议类型2）
         next unless $proto == 2;
         $lldp_ipv6{$index} = $addr;
     }
@@ -207,34 +218,48 @@ sub lldp_ipv6 {
 }
 
 sub lldp_mac {
-    my $lldp    = shift;
-    my $partial = shift;
 
+    # LLDP MAC地址获取方法 - 获取LLDP邻居的MAC地址信息
+    my $lldp    = shift;    # LLDP对象
+    my $partial = shift;    # 部分查询标志
+
+    # 获取远程管理地址信息
     my $rman_addr = $lldp->lldp_rman_addr($partial) || {};
 
-    my %lldp_ipv6;
+    my %lldp_mac;           # 返回的MAC地址哈希
     foreach my $key ( keys %$rman_addr ) {
+
+        # 解析地址索引，获取邻居索引、协议类型和地址
         my ( $index, $proto, $addr ) = $lldp->_lldp_addr_index($key);
         next unless defined $index;
+
+        # 只处理MAC地址（协议类型6）
         next unless $proto == 6;
-        $lldp_ipv6{$index} = $addr;
+        $lldp_mac{$index} = $addr;
     }
-    return \%lldp_ipv6;
+    return \%lldp_mac;
 }
 
 sub lldp_addr {
-    my $lldp    = shift;
-    my $partial = shift;
 
+    # LLDP地址获取方法 - 获取LLDP邻居的所有地址信息
+    my $lldp    = shift;    # LLDP对象
+    my $partial = shift;    # 部分查询标志
+
+    # 获取远程管理地址信息
     my $rman_addr = $lldp->lldp_rman_addr($partial) || {};
 
-    my %lldp_ip;
+    my %lldp_addr;          # 返回的地址哈希
     foreach my $key ( keys %$rman_addr ) {
+
+        # 解析地址索引，获取邻居索引、协议类型和地址
         my ( $index, $proto, $addr ) = $lldp->_lldp_addr_index($key);
         next unless defined $index;
-        $lldp_ip{$index} = $addr;
+
+        # 包含所有类型的地址
+        $lldp_addr{$index} = $addr;
     }
-    return \%lldp_ip;
+    return \%lldp_addr;
 }
 
 sub lldp_port {
@@ -266,7 +291,7 @@ sub lldp_port {
 
           # May need to format other types in the future, i.e. Network address
             if ( $type =~ /mac/ ) {
-                $port = SNMP::Info::munge_mac($port)
+                $port = SNMP::Info::munge_mac($port);
             }
         }
 
@@ -286,14 +311,15 @@ sub lldp_port {
 }
 
 sub _lldp_id_string {
-    my $lldp    = shift;
-    my $id    = shift;
-    my $type    = shift;
+    my $lldp = shift;
+    my $id   = shift;
+    my $type = shift;
 
     # May need to format other types in the future
     if ( $type =~ /mac/ ) {
-        $id = SNMP::Info::munge_mac($id)
-    } elsif ( $type eq 'networkAddress' ) {
+        $id = SNMP::Info::munge_mac($id);
+    }
+    elsif ( $type eq 'networkAddress' ) {
         if ( length( unpack( 'H*', $id ) ) == 10 ) {
 
             # IP address - first octet is IANA Address Family Number, need
@@ -322,7 +348,7 @@ sub lldp_id {
         my $type = $ch_type->{$key};
         next unless $type;
 
-        $id = $lldp->_lldp_id_string($id, $type);
+        $id = $lldp->_lldp_id_string( $id, $type );
         $lldp_id{$key} = $id;
     }
     return \%lldp_id;
@@ -332,7 +358,7 @@ sub lldp_loc_id {
     my $lldp    = shift;
     my $ch_type = $lldp->lldp_loc_id_type();
     my $ch      = $lldp->lldp_loc_id_os();
-    return $lldp->_lldp_id_string($ch, $ch_type);
+    return $lldp->_lldp_id_string( $ch, $ch_type );
 }
 
 sub lldp_platform {
@@ -393,7 +419,7 @@ sub lldp_media_cap {
     # Encoded as BITS which Perl Net-SNMP implementation doesn't seem to
     # be able to enumerate for us, so we have to get it from the MIB
     # and enumerate ourselves
-    my $oid = SNMP::translateObj( 'lldpXMedRemCapCurrent', 0, 1 ) || '';
+    my $oid   = SNMP::translateObj( 'lldpXMedRemCapCurrent', 0, 1 ) || '';
     my $enums = (
         ( ref {} eq ref $SNMP::MIB{$oid}{'enums'} )
         ? $SNMP::MIB{$oid}{'enums'}
@@ -441,7 +467,7 @@ sub _lldp_addr_index {
     my $lldp = shift;
     my $idx  = shift;
 
-    my @oids = split( /\./, $idx );
+    my @oids  = split( /\./, $idx );
     my $index = join( '.', splice( @oids, 0, 3 ) );
     my $proto = shift(@oids);
     shift(@oids) if scalar @oids > 4;    # $length

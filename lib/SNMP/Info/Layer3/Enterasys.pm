@@ -1,5 +1,8 @@
-# SNMP::Info::Layer3::Enterasys - SNMP Interface to Enterasys devices
-#
+# SNMP::Info::Layer3::Enterasys - Enterasys网络设备SNMP接口模块
+# 本模块提供对Enterasys网络设备的SNMP信息获取功能
+# 支持Enterasys交换机和路由器的网络管理
+
+# 版权信息
 # Copyright (c) 2008 Eric Miller
 # All rights reserved.
 #
@@ -32,45 +35,57 @@ package SNMP::Info::Layer3::Enterasys;
 use strict;
 use warnings;
 use Exporter;
-use SNMP::Info::MAU;
-use SNMP::Info::CDP;
-use SNMP::Info::Layer3;
 
+# 导入Enterasys相关的功能模块
+use SNMP::Info::MAU;       # MAU（介质连接单元）功能
+use SNMP::Info::CDP;       # CDP（Cisco发现协议）功能
+use SNMP::Info::Layer3;    # 基础三层功能
+
+# 定义继承关系，继承MAU、CDP和基础三层功能
 @SNMP::Info::Layer3::Enterasys::ISA = qw/SNMP::Info::MAU
     SNMP::Info::CDP SNMP::Info::Layer3
     Exporter/;
 @SNMP::Info::Layer3::Enterasys::EXPORT_OK = qw//;
 
-our ($VERSION, $DEBUG, %GLOBALS, %FUNCS, $INIT, %MIBS, %MUNGE);
+our ( $VERSION, $DEBUG, %GLOBALS, %FUNCS, $INIT, %MIBS, %MUNGE );
 
 $VERSION = '3.974000';
 
+# 定义所需的MIB信息，合并基础三层、CDP、MAU和Enterasys专用MIB
 %MIBS = (
     %SNMP::Info::Layer3::MIBS, %SNMP::Info::CDP::MIBS,
     %SNMP::Info::MAU::MIBS,
-    'ENTERASYS-OIDS-MIB' => 'etsysOidDevice',
+    'ENTERASYS-OIDS-MIB' => 'etsysOidDevice',    # Enterasys OID MIB
 );
 
+# 定义全局变量，合并基础三层、CDP、MAU和Enterasys专用全局变量
 %GLOBALS = (
     %SNMP::Info::Layer3::GLOBALS, %SNMP::Info::CDP::GLOBALS,
     %SNMP::Info::MAU::GLOBALS,
-    'mac' => 'dot1dBaseBridgeAddress',
+    'mac' => 'dot1dBaseBridgeAddress',           # Enterasys MAC地址
 );
 
+# 定义函数映射，合并基础三层、CDP和MAU函数
 %FUNCS = (
     %SNMP::Info::Layer3::FUNCS, %SNMP::Info::CDP::FUNCS,
     %SNMP::Info::MAU::FUNCS,
 );
 
+# 定义数据转换函数，合并基础三层、CDP和MAU转换函数
 %MUNGE = (
     %SNMP::Info::Layer3::MUNGE, %SNMP::Info::CDP::MUNGE,
     %SNMP::Info::MAU::MUNGE,
 );
 
+# 获取Enterasys设备的型号信息
+# 从系统对象ID中提取型号名称
 sub model {
     my $enterasys = shift;
-    my $id        = $enterasys->id();
 
+    # 获取系统对象ID
+    my $id = $enterasys->id();
+
+    # 检查设备是否支持sysObjectID
     unless ( defined $id ) {
         print
             " SNMP::Info::Layer3::Enterasys::model() - Device does not support sysObjectID\n"
@@ -78,19 +93,28 @@ sub model {
         return;
     }
 
+    # 使用SNMP对象ID翻译功能获取型号名称
     my $model = &SNMP::translateObj($id);
 
-    $model =~ s/^etsysOidDev//i;
-    $model =~ s/^etsysOidPhy//i;
+    # 清理型号名称，移除Enterasys OID前缀
+    $model =~ s/^etsysOidDev//i;    # 移除设备OID前缀
+    $model =~ s/^etsysOidPhy//i;    # 移除物理OID前缀
+
+    # 如果翻译失败，返回原始ID
     return $id unless defined $model;
 
+    # 返回清理后的型号名称
     return $model;
 }
 
+# 获取Enterasys设备的厂商信息
+# 返回固定的Enterasys厂商标识
 sub vendor {
     return 'enterasys';
 }
 
+# 获取Enterasys设备的操作系统信息
+# 返回固定的Enterasys操作系统标识
 sub os {
     return 'enterasys';
 }
@@ -156,15 +180,15 @@ sub i_duplex_admin {
 #  TimeFilter
 
 sub qb_fdb_index {
-    my $bridge  = shift;
+    my $bridge = shift;
 
     my $qb_fdb_ids = $bridge->dot1qVlanFdbId(0) || {};
 
     # Strip the TimeFilter
     my $vl_fdb_index = {};
-    for my $fdb_entry (keys(%$qb_fdb_ids)) {
-        (my $vlan = $fdb_entry) =~ s/^\d+\.//;
-        $vl_fdb_index->{$qb_fdb_ids->{$fdb_entry}} = $vlan;
+    for my $fdb_entry ( keys(%$qb_fdb_ids) ) {
+        ( my $vlan = $fdb_entry ) =~ s/^\d+\.//;
+        $vl_fdb_index->{ $qb_fdb_ids->{$fdb_entry} } = $vlan;
     }
 
     return $vl_fdb_index;
@@ -177,7 +201,7 @@ sub i_vlan_membership {
     # dot1qVlanCurrentTable TimeFilter index
     my $v_ports = $bridge->qb_cv_egress(0) || $bridge->qb_v_egress();
 
-    return $bridge->_vlan_hoa($v_ports, $partial);
+    return $bridge->_vlan_hoa( $v_ports, $partial );
 }
 
 sub i_vlan_membership_untagged {
@@ -187,7 +211,7 @@ sub i_vlan_membership_untagged {
     # dot1qVlanCurrentTable TimeFilter index
     my $v_ports = $bridge->qb_cv_untagged(0) || $bridge->qb_v_untagged();
 
-    return $bridge->_vlan_hoa($v_ports, $partial);
+    return $bridge->_vlan_hoa( $v_ports, $partial );
 }
 
 sub lldp_ip {
@@ -203,8 +227,8 @@ sub lldp_if {
     my $lldp    = shift;
     my $partial = shift || 0;
 
-    my $addr    = $lldp->lldp_rem_pid($partial) || {};
-    my $i_descr = $lldp->ifName() || {};
+    my $addr      = $lldp->lldp_rem_pid($partial) || {};
+    my $i_descr   = $lldp->ifName()               || {};
     my %r_i_descr = reverse %$i_descr;
 
     my %lldp_if;
@@ -212,11 +236,13 @@ sub lldp_if {
         my @aOID = split( '\.', $key );
         my $port = $aOID[1];
         next unless $port;
+
         # Local LLDP port may not equate to ifIndex
         # Cross reference lldpLocPortId with ifName to get ifIndex
         my $lldp_desc = $lldp->lldpLocPortId($port);
-        my $desc = $lldp_desc->{$port};
-        # If cross reference is successful use it, otherwise stick with lldpRemLocalPortNum
+        my $desc      = $lldp_desc->{$port};
+
+# If cross reference is successful use it, otherwise stick with lldpRemLocalPortNum
         if ( exists $r_i_descr{$desc} ) {
             $port = $r_i_descr{$desc};
         }
@@ -237,14 +263,14 @@ sub lldp_id {
     my $enterasys = shift;
     my $partial   = shift || 0;
 
-    return  $enterasys->SUPER::lldp_id($partial);
+    return $enterasys->SUPER::lldp_id($partial);
 }
 
 sub lldp_platform {
     my $enterasys = shift;
     my $partial   = shift || 0;
 
-    return  $enterasys->SUPER::lldp_rem_sysdesc($partial);
+    return $enterasys->SUPER::lldp_rem_sysdesc($partial);
 }
 
 1;
